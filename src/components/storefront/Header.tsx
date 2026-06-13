@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import {
   ShoppingBag, Heart, Search, Menu, X, Sun, Moon, User, ChevronDown,
-  MapPin, Phone, Mail, LogOut, Package, Settings, Globe, LayoutDashboard
+  MapPin, Phone, Mail, LogOut, Package, Settings, Globe, LayoutDashboard, Headphones
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +36,11 @@ export default function Header() {
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const logout = useAuthStore((s) => s.logout);
+
+  const handleLogout = async () => {
+    await logout();
+    closeMobileMenu();
+  };
   const navigate = useUIStore((s) => s.navigate);
   const viewProduct = useUIStore((s) => s.viewProduct);
   const viewCategory = useUIStore((s) => s.viewCategory);
@@ -136,6 +141,7 @@ export default function Header() {
                       { label: 'Shop', view: 'shop' as const },
                       { label: 'Flash Deals', view: 'shop' as const, data: { filter: 'deals' } },
                       { label: 'Blog', view: 'blog' as const },
+                      { label: 'Support', view: 'support' as const },
                     ].map((item) => (
                       <button
                         key={item.label}
@@ -170,7 +176,7 @@ export default function Header() {
                         </button>
                         <button
                           className="w-full text-left px-3 py-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm transition-colors"
-                          onClick={() => { logout(); closeMobileMenu(); }}
+                          onClick={() => { handleLogout(); }}
                         >
                           Logout
                         </button>
@@ -240,6 +246,12 @@ export default function Header() {
                 onClick={() => navigate('blog')}
               >
                 Blog
+              </button>
+              <button
+                className="px-3 py-2 text-sm font-medium rounded-md hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
+                onClick={() => navigate('support')}
+              >
+                Support
               </button>
             </nav>
 
@@ -371,11 +383,19 @@ export default function Header() {
                     <DropdownMenuItem onClick={() => navigate('customer', { tab: 'settings' })} className="cursor-pointer">
                       <Settings className="h-4 w-4 mr-2" /> Settings
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('support')} className="cursor-pointer">
+                      <Headphones className="h-4 w-4 mr-2" /> Support
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate('admin')} className="cursor-pointer">
                       <LayoutDashboard className="h-4 w-4 mr-2" /> Admin Panel
                     </DropdownMenuItem>
+                    {user?.vendorProfile && (
+                      <DropdownMenuItem onClick={() => navigate('vendor-panel')} className="cursor-pointer">
+                        <Package className="h-4 w-4 mr-2" /> Vendor Dashboard
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={logout} className="cursor-pointer text-red-500">
+                    <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500">
                       <LogOut className="h-4 w-4 mr-2" /> Logout
                     </DropdownMenuItem>
                   </DropdownMenuContent>

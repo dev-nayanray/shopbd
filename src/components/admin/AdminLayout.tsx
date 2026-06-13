@@ -24,6 +24,21 @@ import {
   Store,
   Menu,
   X,
+  Warehouse,
+  CreditCard,
+  Truck,
+  Layout,
+  Sparkles,
+  Shield,
+  Gift,
+  Zap,
+  UserCheck,
+  ClipboardList,
+  RefreshCw,
+  AlertTriangle,
+  Receipt,
+  Globe,
+  MessageCircle,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -66,6 +81,20 @@ import { AdminOrders } from './AdminOrders';
 import { AdminCustomers } from './AdminCustomers';
 import { AdminAnalytics } from './AdminAnalytics';
 import { AdminSettings } from './AdminSettings';
+import { AdminVendors } from './AdminVendors';
+import { AdminVendorApprovals } from './AdminVendorApprovals';
+import { AdminInventory } from './AdminInventory';
+import { AdminInventoryLogs } from './AdminInventoryLogs';
+import { AdminStockAdjustments } from './AdminStockAdjustments';
+import { AdminPurchaseOrders } from './AdminPurchaseOrders';
+import { AdminPayments } from './AdminPayments';
+import { AdminPaymentRefunds } from './AdminPaymentRefunds';
+import { AdminShipping } from './AdminShipping';
+import { AdminCms } from './AdminCms';
+import { AdminMarketing } from './AdminMarketing';
+import { AdminAiTools } from './AdminAiTools';
+import { AdminSupport } from './AdminSupport';
+import { AdminSecurity } from './AdminSecurity';
 
 interface NavItem {
   id: AdminSection;
@@ -89,7 +118,28 @@ const navItems: NavItem[] = [
   },
   { id: 'orders', label: 'Orders', icon: ShoppingCart },
   { id: 'customers', label: 'Customers', icon: Users },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  {
+    id: 'vendors',
+    label: 'Vendors',
+    icon: Store,
+    children: [
+      { id: 'vendors-all', label: 'All Vendors' },
+      { id: 'vendors-approvals', label: 'Approvals' },
+      { id: 'vendors-commissions', label: 'Commissions' },
+    ],
+  },
+  {
+    id: 'inventory',
+    label: 'Inventory',
+    icon: Warehouse,
+    children: [
+      { id: 'inventory-warehouses', label: 'Warehouses' },
+      { id: 'inventory-logs', label: 'Stock Logs' },
+      { id: 'inventory-adjustments', label: 'Adjustments' },
+      { id: 'inventory-purchase-orders', label: 'Purchase Orders' },
+      { id: 'inventory-alerts', label: 'Alerts' },
+    ],
+  },
   {
     id: 'marketing',
     label: 'Marketing',
@@ -98,11 +148,80 @@ const navItems: NavItem[] = [
       { id: 'marketing-coupons', label: 'Coupons' },
       { id: 'marketing-flash-deals', label: 'Flash Deals' },
       { id: 'marketing-gift-cards', label: 'Gift Cards' },
+      { id: 'marketing-referrals', label: 'Referrals' },
+      { id: 'marketing-loyalty', label: 'Loyalty' },
+      { id: 'marketing-affiliates', label: 'Affiliates' },
+      { id: 'marketing-email-campaigns', label: 'Email Campaigns' },
+      { id: 'marketing-push', label: 'Push Notifications' },
     ],
   },
+  {
+    id: 'payments',
+    label: 'Payments',
+    icon: CreditCard,
+    children: [
+      { id: 'payments-transactions', label: 'Transactions' },
+      { id: 'payments-refunds', label: 'Refunds' },
+      { id: 'payments-webhooks', label: 'Webhooks' },
+    ],
+  },
+  {
+    id: 'shipping',
+    label: 'Shipping',
+    icon: Truck,
+    children: [
+      { id: 'shipping-shipments', label: 'Shipments' },
+      { id: 'shipping-tracking', label: 'Tracking' },
+    ],
+  },
+  {
+    id: 'cms',
+    label: 'CMS',
+    icon: Layout,
+    children: [
+      { id: 'cms-pages', label: 'Pages' },
+      { id: 'cms-banners', label: 'Banners' },
+      { id: 'cms-sliders', label: 'Sliders' },
+      { id: 'cms-menus', label: 'Menus' },
+      { id: 'cms-blocks', label: 'Blocks' },
+    ],
+  },
+  {
+    id: 'ai',
+    label: 'AI Tools',
+    icon: Sparkles,
+    children: [
+      { id: 'ai-description', label: 'Description Generator' },
+      { id: 'ai-seo', label: 'SEO Meta' },
+      { id: 'ai-tags', label: 'Tags Generator' },
+      { id: 'ai-analysis', label: 'Review Analysis' },
+      { id: 'ai-forecast', label: 'Sales Forecast' },
+    ],
+  },
+  {
+    id: 'support',
+    label: 'Support',
+    icon: Headphones,
+    children: [
+      { id: 'support-tickets', label: 'Tickets' },
+      { id: 'support-faq', label: 'FAQ' },
+      { id: 'support-knowledge-base', label: 'Knowledge Base' },
+      { id: 'support-chat', label: 'Live Chat' },
+    ],
+  },
+  {
+    id: 'security',
+    label: 'Security',
+    icon: Shield,
+    children: [
+      { id: 'security-audit', label: 'Audit Logs' },
+      { id: 'security-events', label: 'Security Events' },
+      { id: 'security-login-monitor', label: 'Login Monitor' },
+    ],
+  },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'blog', label: 'Blog', icon: FileText },
   { id: 'reviews', label: 'Reviews', icon: Star },
-  { id: 'support', label: 'Support', icon: Headphones },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -116,8 +235,12 @@ function SidebarNav() {
 
   const isActive = (id: AdminSection) => {
     if (id === adminSection) return true;
-    if (id === 'products' && adminSection.startsWith('products')) return true;
-    if (id === 'marketing' && adminSection.startsWith('marketing')) return true;
+    // Check if any child of this parent is active
+    const navItem = navItems.find((item) => item.id === id);
+    if (navItem?.children) {
+      return navItem.children.some((child) => child.id === adminSection);
+    }
+    // Check if this section is a child of a parent
     return false;
   };
 
@@ -293,37 +416,87 @@ function TopBar() {
 function AdminContent() {
   const { adminSection } = useUIStore();
 
-  switch (adminSection) {
-    case 'dashboard':
-      return <AdminDashboard />;
-    case 'products':
-    case 'products-all':
-    case 'products-add':
-    case 'products-categories':
-    case 'products-brands':
-      return <AdminProducts />;
-    case 'orders':
-      return <AdminOrders />;
-    case 'customers':
-      return <AdminCustomers />;
-    case 'analytics':
-      return <AdminAnalytics />;
-    case 'settings':
-      return <AdminSettings />;
-    case 'marketing':
-    case 'marketing-coupons':
-    case 'marketing-flash-deals':
-    case 'marketing-gift-cards':
-      return <MarketingPlaceholder />;
-    case 'blog':
-      return <BlogPlaceholder />;
-    case 'reviews':
-      return <ReviewsPlaceholder />;
-    case 'support':
-      return <SupportPlaceholder />;
-    default:
-      return <AdminDashboard />;
+  // Dashboard
+  if (adminSection === 'dashboard') return <AdminDashboard />;
+
+  // Products
+  if (['products', 'products-all', 'products-add', 'products-categories', 'products-brands'].includes(adminSection)) {
+    return <AdminProducts />;
   }
+
+  // Orders
+  if (adminSection === 'orders') return <AdminOrders />;
+
+  // Customers
+  if (adminSection === 'customers') return <AdminCustomers />;
+
+  // Vendors
+  if (adminSection === 'vendors' || adminSection === 'vendors-all' || adminSection === 'vendors-commissions') {
+    return <AdminVendors />;
+  }
+  if (adminSection === 'vendors-approvals') return <AdminVendorApprovals />;
+
+  // Inventory
+  if (adminSection === 'inventory' || adminSection === 'inventory-warehouses' || adminSection === 'inventory-alerts') {
+    return <AdminInventory />;
+  }
+  if (adminSection === 'inventory-logs') return <AdminInventoryLogs />;
+  if (adminSection === 'inventory-adjustments') return <AdminStockAdjustments />;
+  if (adminSection === 'inventory-purchase-orders') return <AdminPurchaseOrders />;
+
+  // Marketing
+  if (adminSection === 'marketing' || [
+    'marketing-coupons', 'marketing-flash-deals', 'marketing-gift-cards',
+    'marketing-referrals', 'marketing-loyalty', 'marketing-affiliates',
+    'marketing-email-campaigns', 'marketing-push',
+  ].includes(adminSection)) {
+    return <AdminMarketing />;
+  }
+
+  // Payments
+  if (adminSection === 'payments' || adminSection === 'payments-transactions' || adminSection === 'payments-webhooks') {
+    return <AdminPayments />;
+  }
+  if (adminSection === 'payments-refunds') return <AdminPaymentRefunds />;
+
+  // Shipping
+  if (adminSection === 'shipping' || adminSection === 'shipping-shipments' || adminSection === 'shipping-tracking') {
+    return <AdminShipping />;
+  }
+
+  // CMS
+  if (adminSection === 'cms' || ['cms-pages', 'cms-banners', 'cms-sliders', 'cms-menus', 'cms-blocks'].includes(adminSection)) {
+    return <AdminCms />;
+  }
+
+  // AI Tools
+  if (adminSection === 'ai' || ['ai-description', 'ai-seo', 'ai-tags', 'ai-analysis', 'ai-forecast'].includes(adminSection)) {
+    return <AdminAiTools />;
+  }
+
+  // Support
+  if (adminSection === 'support' || ['support-tickets', 'support-faq', 'support-knowledge-base', 'support-chat'].includes(adminSection)) {
+    return <AdminSupport />;
+  }
+
+  // Security
+  if (adminSection === 'security' || ['security-audit', 'security-events', 'security-login-monitor'].includes(adminSection)) {
+    return <AdminSecurity />;
+  }
+
+  // Analytics
+  if (adminSection === 'analytics') return <AdminAnalytics />;
+
+  // Blog
+  if (adminSection === 'blog') return <BlogPlaceholder />;
+
+  // Reviews
+  if (adminSection === 'reviews') return <ReviewsPlaceholder />;
+
+  // Settings
+  if (adminSection === 'settings') return <AdminSettings />;
+
+  return <AdminDashboard />;
 }
 
 function PlaceholderPage({ title, description, icon: Icon }: { title: string; description: string; icon: React.ElementType }) {
@@ -340,20 +513,12 @@ function PlaceholderPage({ title, description, icon: Icon }: { title: string; de
   );
 }
 
-function MarketingPlaceholder() {
-  return <PlaceholderPage title="Marketing" description="Manage coupons, flash deals, and gift cards" icon={Tag} />;
-}
-
 function BlogPlaceholder() {
   return <PlaceholderPage title="Blog" description="Manage blog posts and content" icon={FileText} />;
 }
 
 function ReviewsPlaceholder() {
   return <PlaceholderPage title="Reviews" description="View and moderate product reviews" icon={Star} />;
-}
-
-function SupportPlaceholder() {
-  return <PlaceholderPage title="Support" description="Manage customer support tickets" icon={Headphones} />;
 }
 
 export function AdminLayout() {
@@ -399,7 +564,7 @@ export function AdminLayout() {
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton size="sm" className="text-xs text-muted-foreground">
-                <span className="group-data-[collapsible=icon]:hidden">ShopBD Admin v1.0</span>
+                <span className="group-data-[collapsible=icon]:hidden">ShopBD Admin v2.0</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

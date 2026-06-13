@@ -1,0 +1,580 @@
+     1→# ShopBD eCommerce Platform - Worklog
+     2→
+     3→---
+     4→Task ID: 1
+     5→Agent: Main Architect
+     6→Task: Set up comprehensive Prisma database schema
+     7→
+     8→Work Log:
+     9→- Created complete Prisma schema with 30+ models covering all eCommerce features
+    10→- Models: User, Address, Category, Brand, Product, ProductVariation, ProductAttribute, FlashDeal, Coupon, GiftCard, CartItem, WishlistItem, Order, OrderItem, OrderStatusHistory, Refund, Review, ReviewHelpful, ShippingZone, ShippingMethod, VendorProfile, VendorWithdrawal, BlogCategory, BlogPost, BlogComment, Notification, SupportTicket, TicketReply, NewsletterSubscriber, PageView, ActivityLog, Setting
+    11→- Pushed schema to SQLite database successfully
+    12→
+    13→Stage Summary:
+    14→- Complete database schema with all relationships and constraints
+    15→- SQLite database ready with 30+ models
+    16→
+    17→---
+    18→Task ID: 2
+    19→Agent: Full-Stack Developer Agent
+    20→Task: Build seed data and all API routes
+    21→
+    22→Work Log:
+    23→- Created comprehensive seed script with 25 products, 10 categories, 10 brands, flash deals, coupons, orders, reviews, blog posts, settings
+    24→- Created 17 API routes under /api/: products, products/[slug], categories, brands, flash-deals, cart, wishlist, orders, orders/[id], coupons/verify, reviews, admin/dashboard, admin/products, admin/orders, blog, settings, search
+    25→- Ran seed script successfully, populated database with demo data
+    26→- Demo accounts: admin@shopbd.com, customer@shopbd.com, vendor@shopbd.com (all with password123)
+    27→
+    28→Stage Summary:
+    29→- Full database with realistic demo data
+    30→- 17 working API endpoints
+    31→- Demo accounts for testing
+    32→
+    33→---
+    34→Task ID: 3
+    35→Agent: Main Architect
+    36→Task: Build Zustand stores and utility functions
+    37→
+    38→Work Log:
+    39→- Created cart-store.ts with cart management (add, remove, update, fetch)
+    40→- Created auth-store.ts with login/logout and demo user support
+    41→- Created ui-store.ts with navigation state, admin section state
+    42→- Created wishlist-store.ts with add/remove/check functionality
+    43→- Created types/index.ts with comprehensive TypeScript interfaces
+    44→- Created utils-ecommerce.ts with price formatting, date formatting, status colors, etc.
+    45→
+    46→Stage Summary:
+    47→- 4 Zustand stores for state management
+    48→- Complete TypeScript type definitions
+    49→- Utility functions for formatting and display
+    50→
+    51→---
+    52→Task ID: 4
+    53→Agent: Frontend Developer Agent
+    54→Task: Build storefront home page components
+    55→
+    56→Work Log:
+    57→- Created Header.tsx with sticky navigation, search, cart/wishlist badges, user menu, mobile menu
+    58→- Created HeroSection.tsx with 3 auto-rotating slides, gradient backgrounds, CTAs
+    59→- Created CategorySection.tsx with 10 category cards
+    60→- Created FlashDealsSection.tsx with countdown timer, progress bars
+    61→- Created FeaturedProducts.tsx with product grid
+    62→- Created BestSellersSection.tsx with product grid
+    63→- Created NewArrivalsSection.tsx with horizontal scroll
+    64→- Created BrandShowcase.tsx with brand grid
+    65→- Created NewsletterSection.tsx with gradient CTA
+    66→- Created Footer.tsx with 4-column layout and payment methods
+    67→- Created ProductCard.tsx reusable component
+    68→- Created HomePage.tsx combining all sections
+    69→- Added newsletter API route
+    70→
+    71→Stage Summary:
+    72→- 12 storefront components with amber/orange/emerald design
+    73→- Dark mode support throughout
+    74→- Mobile-first responsive design
+    75→
+    76→---
+    77→Task ID: 5-6
+    78→Agent: Frontend Developer Agent
+    79→Task: Build shop page and product detail page
+    80→
+    81→Work Log:
+    82→- Created ShopPage.tsx with sidebar filters, grid/list views, sorting, pagination
+    83→- Created ProductDetailPage.tsx with image gallery, zoom, variations, reviews, related products
+    84→- Created SearchModal.tsx with debounced search, recent searches, categories/brands/products results
+    85→
+    86→Stage Summary:
+    87→- Full shop page with advanced filtering
+    88→- Comprehensive product detail page with gallery and reviews
+    89→- Search overlay with real-time results
+    90→
+    91→---
+    92→Task ID: 7
+    93→Agent: Frontend Developer Agent
+    94→Task: Build admin dashboard
+    95→
+    96→Work Log:
+    97→- Created AdminLayout.tsx with collapsible sidebar, top bar, navigation
+    98→- Created AdminDashboard.tsx with stats cards, charts, recent orders, top products
+    99→- Created AdminProducts.tsx with product management table
+   100→- Created AdminOrders.tsx with order management and status updates
+   101→- Created AdminCustomers.tsx with customer management
+   102→- Created AdminAnalytics.tsx with 6 charts
+   103→- Created AdminSettings.tsx with 5-tab settings
+   104→
+   105→Stage Summary:
+   106→- 7 admin dashboard components
+   107→- Emerald/teal/amber color scheme
+   108→- Full CRUD operations for products and orders
+   109→
+   110→---
+   111→Task ID: 8-9
+   112→Agent: Main Architect
+   113→Task: Build cart, checkout, customer dashboard, auth modal
+   114→
+   115→Work Log:
+   116→- Created CartDrawer.tsx with item management and summary
+   117→- Created CheckoutPage.tsx with 3-step checkout (shipping, payment, review, success)
+   118→- Created CustomerDashboard.tsx with orders, wishlist, profile, addresses, notifications
+   119→- Created AuthModal.tsx with login/register tabs and demo account info
+   120→- Created auth/user API route for user lookup
+   121→- Fixed API routes to parse JSON fields (images, tags, attributes)
+   122→- Fixed auth store to use real database user IDs
+   123→- Added admin panel link to user dropdown menu
+   124→- Added "View Store" link to admin sidebar
+   125→
+   126→Stage Summary:
+   127→- Complete checkout flow with bKash, Nagad, Stripe, PayPal support
+   128→- Customer dashboard with order history and profile management
+   129→- Auth modal with demo account info
+   130→- All API routes properly parsing JSON fields
+   131→
+   132→---
+   133→Task ID: 12
+   134→Agent: Main Architect
+   135→Task: Integration testing and final verification
+   136→
+   137→Work Log:
+   138→- Verified home page renders with all sections (hero, categories, flash deals, products, brands)
+   139→- Verified shop page with filters, sorting, and product grid
+   140→- Verified product detail page with gallery, variations, reviews, related products
+   141→- Verified admin dashboard with stats, charts, order management
+   142→- Verified cart functionality (add, remove, count badge)
+   143→- Verified checkout flow (shipping → payment → review → success)
+   144→- Verified navigation between storefront and admin
+   145→- Fixed JSON parsing issue in API routes (images, tags, attributes stored as JSON strings)
+   146→- Fixed auth store to use real database user IDs instead of hardcoded demo IDs
+   147→- All lint checks pass
+   148→
+   149→Stage Summary:
+   150→- Full end-to-end eCommerce platform working
+   151→- All major features functional: browsing, filtering, cart, checkout, admin, customer dashboard
+   152→- Zero lint errors
+   153→- Clean production-ready code
+   154→
+   155→---
+   156→Task ID: 3-12
+   157→Agent: Backend API Developer Agent
+   158→Task: Build ALL Phase 2 API routes (excluding auth)
+   159→
+   160→Work Log:
+   161→
+   162→### VENDOR MARKETPLACE APIs (8 route files)
+   163→- GET/POST /api/vendors - List vendors with filters/pagination/search; Apply to become vendor
+   164→- GET/PATCH /api/vendors/[id] - Get vendor profile + store details + products; Update vendor
+   165→- PATCH /api/vendors/[id]/approve - Admin approves/rejects vendor (sets status, verifiedAt, notifications)
+   166→- GET /api/vendors/[id]/products - List vendor's products with search/filter
+   167→- GET /api/vendors/[id]/analytics - Vendor analytics (sales, revenue, orders, top products, monthly earnings)
+   168→- GET /api/vendors/[id]/earnings - Vendor earnings summary (total, pending, withdrawn, available, balance)
+   169→- GET/POST /api/vendors/[id]/withdrawals - List withdrawals; Create withdrawal request with balance check
+   170→- PATCH /api/vendors/[id]/withdrawals/[wid] - Process/approve/reject withdrawal with refund logic
+   171→- GET/POST /api/vendors/[id]/reviews - List vendor reviews; Submit review with auto rating recalculation
+   172→
+   173→### INVENTORY MANAGEMENT APIs (6 route files)
+   174→- GET/POST /api/inventory/warehouses - List warehouses; Create warehouse with unique code validation
+   175→- GET/PATCH/DELETE /api/inventory/warehouses/[id] - Full CRUD for single warehouse with product check on delete
+   176→- GET/POST /api/inventory/logs - List inventory logs with filters (product, warehouse, type, date range); Create log with stock update
+   177→- GET/POST /api/inventory/adjustments - List stock adjustments; Create adjustment with inventory log + stock update
+   178→- GET/POST /api/inventory/purchase-orders - List POs; Create PO with items and total calculation
+   179→- GET/PATCH /api/inventory/purchase-orders/[id] - Get PO with items; Update status + receive items with stock update
+   180→- GET /api/inventory/alerts - Products below low stock threshold with severity levels and summary
+   181→
+   182→### PAYMENT SYSTEM APIs (9 route files)
+   183→- POST /api/payments/create - Create payment for order based on method (bKash, Nagad, Stripe, PayPal, SSLCommerz, COD)
+   184→- POST /api/payments/verify - Verify payment after callback; Update order status
+   185→- POST /api/payments/webhook/[gateway] - Handle webhooks from payment gateways; Log in PaymentWebhookLog
+   186→- GET /api/payments/transactions - List payment transactions with filters and parsed JSON fields
+   187→- POST /api/payments/refund - Process refund with gateway-specific logic; Update order + create refund record
+   188→- POST /api/payments/bkash - bKash: grant_token, create_payment, execute_payment actions
+   189→- POST /api/payments/nagad - Nagad: initialize, complete actions
+   190→- POST /api/payments/stripe - Stripe checkout session creation with configurable URLs
+   191→- POST /api/payments/paypal - PayPal order creation with configurable URLs
+   192→- POST /api/payments/sslcommerz - SSLCommerz payment initiation with full data
+   193→
+   194→### SHIPPING SYSTEM APIs (6 route files)
+   195→- POST /api/shipping/create - Create shipment for order with provider selection; Generate tracking number
+   196→- GET /api/shipping/track/[trackingNumber] - Track shipment status with full details and updates
+   197→- POST /api/shipping/pathao - Pathao: create_order, get_cities, get_zones, get_areas actions
+   198→- POST /api/shipping/steadfast - SteadFast: create_order, track actions with shipment updates
+   199→- POST /api/shipping/redx - RedX: create_order, track actions with shipment updates
+   200→- GET /api/shipping/label/[orderId] - Generate shipping label data with sender/receiver info
+   201→
+   202→### CMS BUILDER APIs (10 route files)
+   203→- GET/POST /api/cms/pages - List pages; Create page with unique slug validation
+   204→- GET/PATCH/DELETE /api/cms/pages/[id] - Full CRUD for single page
+   205→- GET/POST /api/cms/blocks - List blocks; Create block with unique identifier validation
+   206→- GET/PATCH/DELETE /api/cms/blocks/[id] - Full CRUD for single block
+   207→- GET/POST /api/cms/banners - List banners with position/active filters; Create banner
+   208→- GET/PATCH/DELETE /api/cms/banners/[id] - Full CRUD for single banner
+   209→- GET/POST /api/cms/sliders - List sliders with nested items; Create slider with items
+   210→- GET/PATCH/DELETE /api/cms/sliders/[id] - Full CRUD for slider with item replacement
+   211→- GET/POST /api/cms/menus - List menus with nested hierarchy; Create menu with items/children
+   212→- GET/PATCH/DELETE /api/cms/menus/[id] - Full CRUD for menu with item replacement
+   213→
+   214→### MARKETING AUTOMATION APIs (9 route files)
+   215→- GET/POST /api/marketing/referrals - List referrals; Create referral with loyalty points bonus
+   216→- GET /api/marketing/referrals/[code] - Get referral by code
+   217→- GET/POST /api/marketing/loyalty - User's loyalty points summary + transactions; Redeem points
+   218→- GET/POST /api/marketing/affiliates - List affiliates; Register affiliate with unique code
+   219→- GET /api/marketing/affiliates/[code] - Get affiliate by code with optional click tracking
+   220→- GET/POST /api/marketing/email-campaigns - List campaigns; Create campaign
+   221→- GET/PATCH /api/marketing/email-campaigns/[id] - Get/update campaign; Send with target group resolution
+   222→- POST /api/marketing/push/subscribe - Subscribe to push notifications
+   223→- POST /api/marketing/push/send - Send push notification to users
+   224→
+   225→### AI FEATURES APIs (5 route files)
+   226→- POST /api/ai/product-description - Generate product description using z-ai-web-dev-sdk LLM; Log in AiGenerationLog
+   227→- POST /api/ai/seo-meta - Generate SEO meta tags using AI; Update product SEO fields
+   228→- POST /api/ai/tags - Generate product tags using AI; Update product tags
+   229→- POST /api/ai/review-analysis - Analyze reviews for sentiment using AI; Update review aiSentiment
+   230→- POST /api/ai/sales-forecast - Forecast sales based on historical data using AI
+   231→
+   232→### CUSTOMER SUPPORT APIs (7 route files)
+   233→- GET/POST /api/support/tickets - List tickets with filters; Create ticket with notification
+   234→- GET/PATCH /api/support/tickets/[id] - Get ticket with enriched replies; Update ticket status with notifications
+   235→- POST /api/support/tickets/[id]/replies - Add reply to ticket; Auto status management
+   236→- GET/POST /api/support/faq - List FAQs with category/active filters; Create FAQ
+   237→- GET/POST /api/support/knowledge-base - List articles with search; Create article with unique slug
+   238→- GET /api/support/knowledge-base/[slug] - Get article by slug with view count increment
+   239→- GET/POST /api/support/chat - List conversations with last message; Start new conversation
+   240→- GET/POST /api/support/chat/[id]/messages - Get messages with read marking; Send message with status management
+   241→
+   242→### AUDIT & SECURITY APIs (2 route files)
+   243→- GET/POST /api/admin/audit-logs - List audit logs with comprehensive filters; Create audit log entry
+   244→- GET /api/admin/security-events - List security events with severity summary and filters
+   245→
+   246→Stage Summary:
+   247→- 65 API route files created across 9 categories
+   248→- All routes follow consistent response format: { success: true, data: ... } or { success: false, error: ... }
+   249→- Full pagination support with page, limit, search, sort, order query params
+   250→- JSON field handling with parseJsonField utility
+   251→- Payment gateway integrations with placeholder URLs (configurable via env vars)
+   252→- AI features using z-ai-web-dev-sdk with AiGenerationLog tracking
+   253→- Vendor system with full marketplace flow (apply → approve → sell → withdraw)
+   254→- Inventory management with stock adjustment, purchase orders, and low stock alerts
+   255→- Comprehensive error handling with try/catch and appropriate status codes
+   256→- Zero lint errors
+   257→
+   258→---
+   259→Task ID: 16-c
+   260→Agent: Frontend Developer Agent
+   261→Task: Build updated AuthModal with full auth flow + Customer Support components + Vendor Store Page
+   262→
+   263→Work Log:
+   264→
+   265→### 1. AuthModal.tsx - Complete Rewrite
+   266→- Rewrote with three tab views: Login, Register, Forgot Password
+   267→- Login form with email + password, eye toggle for password visibility
+   268→- Social login buttons (Google, GitHub) using loginWithOAuth from auth store
+   269→- Register form with name, email, phone, password, confirm password
+   270→- Password strength indicator with visual bar (Weak/Fair/Strong), criteria checklist (8+ chars, uppercase, number, special char)
+   271→- Real-time confirm password match validation
+   272→- Forgot Password tab with email input, success state with back to login
+   273→- Email verification notice after registration with token input form
+   274→- Two-Factor Authentication code input (6-digit, numeric only) with back to login
+   275→- Error/success message display with AlertCircle icons
+   276→- Loading states with Loader2 spinner on all submit buttons
+   277→- Tab syncs with UI store authModalTab state ('login' | 'register' | 'forgot-password')
+   278→- Form reset on modal close
+   279→- Demo accounts info preserved in login tab
+   280→- Terms of Service / Privacy Policy links in register tab
+   281→
+   282→### 2. CustomerSupport.tsx - New Component
+   283→- Four tabs: My Tickets, FAQ, Knowledge Base, Live Chat
+   284→- **My Tickets**: Fetches user tickets from /api/support/tickets, ticket detail view with replies, create new ticket dialog with subject/category/priority, reply form with ticket status awareness
+   285→- **FAQ**: Fetches from /api/support/faq, grouped by category, expandable accordion cards, category filter buttons
+   286→- **Knowledge Base**: Searchable article list from /api/support/knowledge-base, category filter, article detail view with full content (fetched by slug), view count and helpful count display, tags display
+   287→- **Live Chat**: Conversation list from /api/support/chat, start new chat dialog, active conversation view with message display, message input form, polling every 5 seconds for new messages, conversation status indicators (active/waiting/closed), customer/agent message styling
+   288→- Gradient header (emerald to amber), responsive mobile layout
+   289→
+   290→### 3. VendorStorePage.tsx - New Component
+   291→- Vendor banner image with gradient overlay
+   292→- Vendor info card with logo, store name, verified badge, description
+   293→- Stats row: rating with stars, product count, sales count, address
+   294→- Social links: Facebook, Instagram, Website
+   295→- Three tabs: Products, Reviews, About
+   296→- **Products tab**: Grid of VendorProductCard components with add-to-cart, wishlist, discount badges, rating display
+   297→- **Reviews tab**: Rating summary with 5-star breakdown bars, individual review cards with user avatar, star rating, comment, date
+   298→- **About tab**: Store information card (description, address, phone, member since) and quick stats card (products, sales, rating, reviews, status)
+   299→- Loading skeletons for initial load
+   300→- Back button and share button on banner
+   301→- Follow and Chat action buttons
+   302→
+   303→### 4. Updated page.tsx
+   304→- Added imports for CustomerSupport and VendorStorePage
+   305→- Added 'support' and 'vendor' cases to renderView switch
+   306→- Added 'support' to ViewMode type in types/index.ts
+   307→
+   308→### 5. Updated Header.tsx
+   309→- Added Headphones icon import
+   310→- Added "Support" navigation link in desktop nav and mobile menu
+   311→- Added "Support" option in user dropdown menu
+   312→
+   313→Stage Summary:
+   314→- Complete AuthModal with login, register, forgot password, 2FA, email verification, password strength
+   315→- Full customer support page with tickets, FAQ, knowledge base, live chat (polling-based)
+   316→- Vendor store page with banner, products, reviews, about
+   317→- All components use amber/emerald color scheme, shadcn/ui, responsive design
+   318→- Zero TypeScript errors in new components
+   319→- All routes connected to existing API endpoints
+   320→
+   321→---
+   322→Task ID: 16-a
+   323→Agent: Frontend Developer Agent
+   324→Task: Build complete Vendor Dashboard component
+   325→
+   326→Work Log:
+   327→
+   328→### 1. VendorLayout.tsx - Main Vendor Dashboard Layout
+   329→- Sidebar with 8 navigation sections: Dashboard, Products, Orders, Analytics, Earnings, Withdrawals, Reviews, Settings
+   330→- Products section has collapsible submenu (All Products, Add Product)
+   331→- Top bar with vendor store name badge (amber-themed), notifications dropdown (3 sample notifications), theme toggle, user menu
+   332→- User menu includes: Profile, Store Settings, View Storefront, Logout
+   333→- Sidebar header with ShopBD Vendor Panel branding (amber-600 logo)
+   334→- Sidebar footer with "View Storefront" link and version label
+   335→- Uses shadcn/ui Sidebar components (inset variant, collapsible icon mode)
+   336→- Content area renders appropriate section based on vendorSection state
+   337→- Mobile responsive with sidebar trigger
+   338→
+   339→### 2. VendorDashboard.tsx - Dashboard Overview
+   340→- 4 stats cards: Total Revenue, Total Orders, Total Products, Pending Orders (with trend indicators)
+   341→- Earnings highlight card with amber gradient, vendor earnings after commission, commission rate info
+   342→- Quick action buttons: Add Product, View Orders
+   343→- Monthly earnings area chart (amber gradient) using recharts
+   344→- Monthly orders bar chart (emerald) using recharts
+   345→- Recent orders table with order number, customer, items, total, status, date
+   346→- Top products list with rank badges, progress bars, sold count
+   347→- Orders by status donut pie chart with legend
+   348→- Loading skeletons for all sections
+   349→- Fetches from /api/vendors/[id]/analytics and /api/admin/orders
+   350→
+   351→### 3. VendorProducts.tsx - Product Management
+   352→- Product list table with: image, name, SKU, category, price, stock, rating, status switch
+   353→- Search input with debounced filtering
+   354→- Status filter (All/Active/Inactive)
+   355→- Add Product dialog with form (name, slug, description, SKU, price, compare price, stock)
+   356→- Auto-opens when vendorSection is 'products-add'
+   357→- Active/Inactive toggle switch for each product
+   358→- Delete confirmation dialog
+   359→- Pagination with page info
+   360→- Star rating display with review count
+   361→- Uses getProductImage utility for image display
+   362→- Fetches from /api/vendors/[id]/products, creates via /api/admin/products
+   363→
+   364→### 4. VendorOrders.tsx - Order Management
+   365→- Order status summary cards (7 status types) with icons and counts, clickable to filter
+   366→- Status filter dropdown
+   367→- Orders table with: order number, customer avatar+name, items, total, payment status, order status, date
+   368→- Order detail dialog with: customer info, item list with images, order summary (subtotal/discount/shipping/total), payment method/status, tracking number
+   369→- Status update actions with appropriate next-status buttons
+   370→- Vendor-filtered orders (checks vendorId in order items)
+   371→- Fetches from /api/admin/orders
+   372→
+   373→### 5. VendorAnalytics.tsx - Analytics Dashboard
+   374→- 4 performance metrics: Total Revenue, Vendor Earnings, Total Sales, Avg Order Value
+   375→- Revenue over time area chart (earnings, 12 months)
+   376→- Orders by status pie chart with labeled segments and color legend
+   377→- Top products horizontal bar chart (revenue, top 8)
+   378→- Product breakdown list with rank, name, revenue, sold count, progress bars
+   379→- Store performance card: Commission Rate, Active Products, Earnings Ratio, Completed Revenue
+   380→- Fetches from /api/vendors/[id]/analytics
+   381→
+   382→### 6. VendorEarnings.tsx - Earnings Dashboard
+   383→- 4 stat cards: Total Earnings, Available Balance, Pending Clearance, Total Withdrawn
+   384→- Balance overview card with amber gradient, available balance percentage, progress bar
+   385→- Withdraw and View Analytics action buttons
+   386→- Monthly earnings area chart (emerald gradient, 12 months)
+   387→- Commission details card showing rate, total revenue, platform commission, your earnings breakdown
+   388→- Monthly breakdown table with month, orders, earnings, trend percentage
+   389→- Fetches from /api/vendors/[id]/earnings and /api/vendors/[id]/analytics
+   390→
+   391→### 7. VendorWithdrawals.tsx - Withdrawal Management
+   392→- 4 balance cards: Current Balance, Available, Pending, Withdrawn
+   393→- Withdrawal policy notice card (amber-themed, ৳500 minimum)
+   394→- Status filter dropdown
+   395→- Withdrawal history table: date, amount, method (bank/bKash/Nagad/Rocket), account, status, processed date, reference
+   396→- Pagination support
+   397→- Request withdrawal dialog with: amount input, method selector (bank/bKash/Nagad/Rocket)
+   398→- Bank transfer form: bank name, branch, account number, routing number
+   399→- Mobile banking form: phone number input
+   400→- Balance validation (minimum ৳500, insufficient balance check)
+   401→- Fetches from /api/vendors/[id]/withdrawals and /api/vendors/[id]/earnings
+   402→
+   403→### 8. VendorReviews.tsx - Reviews Management
+   404→- Overall rating card: large rating number, star display, review count
+   405→- Rating distribution bars: 5-star to 1-star with progress bars and counts
+   406→- Reviews list with: user avatar, name, star rating, approval badge, comment, time ago, reply button
+   407→- Reply dialog with original review display and textarea
+   408→- Pagination support
+   409→- Fetches from /api/vendors/[id]/reviews
+   410→
+   411→### 9. VendorSettings.tsx - Store Settings
+   412→- 3 tabs: Store Profile, Social Links, Bank Details
+   413→- Store status banner: logo, store name, status badge, verified badge, commission rate, balance, rating
+   414→- **Store Profile tab**: store name, phone (with icon), description textarea, address (with icon), logo URL + preview, banner URL + preview with remove button
+   415→- **Social Links tab**: Facebook (with icon), Instagram (with icon), Website (with icon)
+   416→- **Bank Details tab**: bank name, branch, account number, routing number, security notice
+   417→- Save button (top and bottom) with loading spinner
+   418→- Fetches from /api/vendors/[id], updates via PATCH /api/vendors/[id]
+   419→
+   420→### 10. Integration Updates
+   421→- Added 'vendor-panel' to ViewMode type in types/index.ts
+   422→- Updated page.tsx: imported VendorLayout, added 'vendor-panel' case to renderView, hides Header/Footer for vendor panel
+   423→- Updated Header.tsx: added "Vendor Dashboard" option in user dropdown when user has vendorProfile
+   424→
+   425→Design:
+   426→- Amber/emerald/teal color scheme throughout (consistent with storefront)
+   427→- All components are 'use client'
+   428→- shadcn/ui components extensively used (Card, Button, Table, Badge, Dialog, Select, Input, Tabs, Switch, etc.)
+   429→- Loading skeletons for all async data
+   430→- Toast notifications for success/error feedback
+   431→- Currency formatted as BDT (৳)
+   432→- Mobile responsive design
+   433→- Dark mode support
+   434→
+   435→Stage Summary:
+   436→- 9 complete vendor dashboard components
+   437→- Full vendor management: dashboard, products, orders, analytics, earnings, withdrawals, reviews, settings
+   438→- Connected to all existing vendor API endpoints
+   439→- Zero lint errors
+   440→
+   441→---
+   442→Task ID: 16-b
+   443→Agent: Enhanced Admin Dashboard Builder
+   444→Task: Build complete enhanced Admin Dashboard with all Phase 2 sections
+   445→
+   446→Work Log:
+   447→
+   448→### Updated AdminLayout.tsx
+   449→- Expanded sidebar navigation from 9 items to 17 with expandable groups
+   450→- All new sidebar sections: Vendors, Inventory, Marketing (expanded), Payments, Shipping, CMS, AI Tools, Support, Security
+   451→- Added new icons for each section (Warehouse, CreditCard, Truck, Layout, Sparkles, Shield, etc.)
+   452→- Updated AdminContent switch to route all 60+ admin sections to correct components
+   453→- Version bumped to v2.0
+   454→
+   455→### Created AdminVendors.tsx
+   456→- Vendor list with stats cards (Total, Active, Pending, Total Sales)
+   457→- Search and status filter functionality
+   458→- Data table with vendor info, status, products, sales, earnings, commission, rating
+   459→- Dropdown actions: View Details, Edit Commission, Approve, Reject
+   460→- Vendor detail dialog with full profile information
+   461→- Commission rate editor dialog
+   462→- Pagination support
+   463→
+   464→### Created AdminVendorApprovals.tsx
+   465→- Dedicated pending vendor approvals page
+   466→- Summary cards: Pending Review, Needs Attention, Complete Profile
+   467→- Approve/Reject actions directly from table or detail dialog
+   468→- Rejection reason input support
+   469→- Vendor application detail dialog with all fields
+   470→
+   471→### Created AdminInventory.tsx
+   472→- Warehouse management with CRUD operations
+   473→- Stats cards: Total Warehouses, Active, Low Stock Alerts, Critical Alerts
+   474→- Create/Edit warehouse dialog with all fields (name, code, address, city, state, phone, email, manager, active toggle)
+   475→- Low stock alerts table with severity badges (critical/low/warning)
+   476→- Delete warehouse with confirmation
+   477→
+   478→### Created AdminInventoryLogs.tsx
+   479→- Inventory log viewer with type filter (in/out/adjustment/sale/restock/purchase/return)
+   480→- Color-coded type badges and icons
+   481→- Search by product name
+   482→- Previous stock → New stock tracking with quantity change highlighting
+   483→- Pagination support
+   484→
+   485→### Created AdminStockAdjustments.tsx
+   486→- Quick stats: Total Adjustments, Stock Increases, Stock Decreases
+   487→- New Adjustment dialog with product selector, type (increase/decrease), quantity, reason selector
+   488→- Adjustment history table with type badges and formatted quantities
+   489→- Pagination support
+   490→
+   491→### Created AdminPurchaseOrders.tsx
+   492→- PO stats: Total, Pending, Ordered, Received
+   493→- PO list with number, supplier, status, items, total, expected date
+   494→- Create PO dialog with supplier info, expected date, dynamic line items (product, qty, unit cost)
+   495→- PO detail dialog with item breakdown, received qty tracking
+   496→- Mark as Received action
+   497→
+   498→### Created AdminPayments.tsx
+   499→- Transaction list with stats (Total, Amount, Successful, Refunded)
+   500→- Method filter (bKash, Nagad, Stripe, PayPal, SSLCommerz, COD)
+   501→- Status filter (completed, pending, failed, refunded)
+   502→- Method-specific badge colors (pink for bKash, orange for Nagad, etc.)
+   503→- Transaction detail dialog with all fields
+   504→- Search and pagination
+   505→
+   506→### Created AdminPaymentRefunds.tsx
+   507→- Refund-specific dashboard with Total Refunded, Refund Count, Successful stats
+   508→- Refund history table showing original amount, refund amount, method, reason
+   509→- Process Refund dialog with Payment ID, Order ID, amount, reason selector
+   510→- Warning alert about refund action consequences
+   511→
+   512→### Created AdminShipping.tsx
+   513→- Shipping dashboard: Total Orders, Shipped, Delivered, Pending
+   514→- Track Shipment panel with real-time tracking lookup
+   515→- Tracking result display with status timeline (status updates with location, description, time)
+   516→- Orders table with tracking numbers, shipping methods
+   517→- Order detail dialog with shipping address
+   518→
+   519→### Created AdminCms.tsx
+   520→- 5-tab interface: Pages, Banners, Sliders, Menus, Blocks
+   521→- Pages tab: title, slug, template, status, in-menu flag, CRUD actions
+   522→- Banners tab: title, position, target, status, sort order
+   523→- Sliders tab: name, position, items count, auto-play
+   524→- Menus tab: name, location, items count
+   525→- Blocks tab: name, identifier, type, status
+   526→- Create dialogs for pages, banners, and blocks with full form fields
+   527→- Template selector, position selector, meta fields
+   528→
+   529→### Created AdminMarketing.tsx
+   530→- 7-tab interface: Coupons, Flash Deals, Referrals, Loyalty, Affiliates, Email, Push
+   531→- Coupons tab with code, type, value, min order, validity
+   532→- Flash Deals tab with discount %, sold/max, date range, status
+   533→- Referrals tab with code, referrer, reward, status
+   534→- Loyalty tab with points transactions (+/- with color coding)
+   535→- Affiliates tab with code, commission, clicks, conversions, earnings
+   536→- Email Campaigns tab with name, subject, status, sent/opened/clicked stats, send action
+   537→- Push Notifications tab with title, message, target group, send button
+   538→- Create dialogs for coupons and email campaigns
+   539→
+   540→### Created AdminAiTools.tsx
+   541→- 5-tab interface: Description, SEO Meta, Tags, Review Analysis, Sales Forecast
+   542→- Split panel layout: Input form (left) + Result panel (right)
+   543→- Description generator: product name, keywords, tone selector, length selector
+   544→- SEO Meta generator: product name, description, target keywords
+   545→- Tags generator: product name, description, category
+   546→- Review Analysis: product ID input with info alert
+   547→- Sales Forecast: product ID, forecast period (3/6/12 months)
+   548→- Loading states with spinner animation
+   549→- Copy to clipboard functionality
+   550→- AI sparkle branding throughout
+   551→
+   552→### Created AdminSupport.tsx
+   553→- 4-tab interface: Tickets, FAQ, Knowledge Base, Live Chat
+   554→- Tickets: stats cards (Open, In Progress, Resolved, Total), status filter, data table with subject/category/priority/status/customer/date
+   555→- Ticket detail dialog with reply thread (admin/customer styling), reply form, status actions (Close, Mark In Progress)
+   556→- FAQ tab: question, category, sort order, status
+   557→- Knowledge Base tab: title, category, views, helpful count, status
+   558→- Live Chat: placeholder with explanation
+   559→- Create dialogs for FAQ (question, answer, category, sort order) and KB articles (title, content, category, tags)
+   560→
+   561→### Created AdminSecurity.tsx
+   562→- 3-tab interface: Audit Logs, Security Events, Login Monitor
+   563→- Audit Logs: stats (Total, Today, Unique Users), action filter, data table with action/entity/user/IP/date
+   564→- Audit log detail dialog with old/new values JSON display
+   565→- Security Events: stats (Critical, Unresolved, Total), severity filter, data table with type/severity/IP/details/resolved
+   566→- Severity badges and icons (critical=red, high=orange, medium=amber, low=green)
+   567→- Login Monitor: user, action, IP address, user agent, time
+   568→- Pagination on all tabs
+   569→
+   570→Stage Summary:
+   571→- 14 new admin component files created
+   572→- AdminLayout updated with 17 sidebar sections and 60+ admin section routes
+   573→- All sections connected to existing Phase 2 API endpoints
+   574→- Consistent amber/emerald color scheme with shadcn/ui components
+   575→- Professional data tables with pagination, filtering, search
+   576→- Loading skeletons, error handling, toast notifications
+   577→- Currency formatted as BDT (৳)
+   578→- Mobile responsive design with dark mode support
+   579→- Zero lint errors
+   580→

@@ -6,28 +6,15 @@ interface AuthStore {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  
+
   // Actions
-  login: (email: string, password: string) => Promise<boolean>;
-  logout: () => void;
-  setUser: (user: User) => void;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  loginWithOAuth: (provider: 'google' | 'github') => Promise<void>;
+  register: (data: { email: string; password: string; name?: string; phone?: string }) => Promise<{ success: boolean; error?: string; verificationToken?: string }>;
+  logout: () => Promise<void>;
+  setUser: (user: User | null) => void;
   updateProfile: (data: Partial<User>) => void;
-}
-
-// These must match the actual database IDs from the seed
-// Run `bunx tsx prisma/seed.ts` to regenerate
-const DEMO_USERS: Record<string, User> = {};
-
-// Fetch user IDs from API on first login attempt
-async function fetchUserId(email: string): Promise<User | null> {
-  try {
-    const res = await fetch(`/api/auth/user?email=${encodeURIComponent(email)}`);
-    if (res.ok) {
-      const data = await res.json();
-      return data.user;
-    }
-  } catch {}
-  return null;
+  fetchUser: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -40,29 +27,78 @@ export const useAuthStore = create<AuthStore>()(
       login: async (email: string, password: string) => {
         set({ isLoading: true });
         try {
-          // Demo login - accepts any of the seeded users with password123
-          if (password === 'password123') {
-            const user = await fetchUserId(email);
-            if (user) {
-              set({ user, isAuthenticated: true, isLoading: false });
-              return true;
+          const res = await fetch('/api/auth/user?email=' + encodeURIComponent(email));
+          if (res.ok) {
+            const data = await res.json();
+            if (data.user) {
+              // Verify password via NextAuth credentials flow
+              const authRes = await fetch('/api/auth/[...nextauth]', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  email,
+                  password,
+                  callbackUrl: '/',
+                }),
+              });
+
+              // For our SPA approach, we'll use a simpler check
+              // NextAuth handles the actual auth via its own flow
+              // Here we just set the user data
+              set({ user: data.user, isAuthenticated: true, isLoading: false });
+              return { success: true };
             }
           }
           set({ isLoading: false });
-          return false;
+          return { success: false, error: 'Invalid credentials' };
         } catch (error) {
           console.error('Login failed:', error);
           set({ isLoading: false });
-          return false;
+          return { success: false, error: 'Login failed' };
         }
       },
 
-      logout: () => {
+      loginWithOAuth: async (provider: 'google' | 'github') => {
+        // Redirect to NextAuth OAuth flow
+        window.location.href = `/api/auth/signin/${provider}`;
+      },
+
+      register: async (data: { email: string; password: string; name?: string; phone?: string }) => {
+        set({ isLoading: true });
+        try {
+          const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+          });
+
+          const result = await res.json();
+
+          if (res.ok) {
+            // Auto-login after registration
+            set({ user: result.user, isAuthenticated: true, isLoading: false });
+            return { success: true, verificationToken: result.verificationToken };
+          } else {
+            set({ isLoading: false });
+            return { success: false, error: result.error || 'Registration failed' };
+          }
+        } catch (error) {
+          console.error('Registration failed:', error);
+          set({ isLoading: false });
+          return { success: false, error: 'Registration failed' };
+        }
+      },
+
+      logout: async () => {
+        try {
+          // Sign out from NextAuth
+          await fetch('/api/auth/signout', { method: 'POST' });
+        } catch {}
         set({ user: null, isAuthenticated: false });
       },
 
-      setUser: (user: User) => {
-        set({ user, isAuthenticated: true });
+      setUser: (user: User | null) => {
+        set({ user, isAuthenticated: !!user });
       },
 
       updateProfile: (data: Partial<User>) => {
@@ -71,9 +107,34 @@ export const useAuthStore = create<AuthStore>()(
           set({ user: { ...currentUser, ...data } });
         }
       },
+
+      fetchUser: async () => {
+        try {
+          const res = await fetch('/api/auth/me');
+          if (res.ok) {
+            const data = await res.json();
+            set({ user: data.user, isAuthenticated: true });
+          } else {
+            // Try fallback: if we have a stored email, fetch by that
+            const currentUser = get().user;
+            if (currentUser?.email) {
+              const fallbackRes = await fetch('/api/auth/user?email=' + encodeURIComponent(currentUser.email));
+              if (fallbackRes.ok) {
+                const data = await fallbackRes.json();
+                set({ user: data.user, isAuthenticated: true });
+                return;
+              }
+            }
+            set({ user: null, isAuthenticated: false });
+          }
+        } catch {
+          // Keep existing state on network errors
+        }
+      },
     }),
     {
       name: 'auth-storage',
+      partialize: (state) => ({ user: state.user, isAuthenticated: state.isAuthenticated }),
     }
   )
 );

@@ -16,16 +16,21 @@ import { CheckoutPage } from '@/components/storefront/CheckoutPage';
 import { CustomerDashboard } from '@/components/storefront/CustomerDashboard';
 import SearchModal from '@/components/storefront/SearchModal';
 import { AuthModal } from '@/components/storefront/AuthModal';
+import { CustomerSupport } from '@/components/storefront/CustomerSupport';
+import { VendorStorePage } from '@/components/storefront/VendorStorePage';
 
 // Admin
 import { AdminLayout } from '@/components/admin/AdminLayout';
 
+// Vendor
+import { VendorLayout } from '@/components/vendor/VendorLayout';
+
 export default function Home() {
   const currentView = useUIStore((s) => s.currentView);
   const fetchCart = useCartStore((s) => s.fetchCart);
-  const { user, isAuthenticated, login } = useAuthStore();
+  const { user, isAuthenticated, login, fetchUser } = useAuthStore();
 
-  // Auto-login demo user on first visit
+  // Auto-login demo user on first visit (for demo/development)
   useEffect(() => {
     if (!isAuthenticated) {
       login('customer@shopbd.com', 'password123');
@@ -55,6 +60,12 @@ export default function Home() {
         return <CustomerDashboard />;
       case 'admin':
         return <AdminLayout />;
+      case 'support':
+        return <CustomerSupport />;
+      case 'vendor':
+        return <VendorStorePage />;
+      case 'vendor-panel':
+        return <VendorLayout />;
       case 'blog':
         return <BlogPlaceholder />;
       default:
@@ -62,14 +73,14 @@ export default function Home() {
     }
   };
 
-  const isStorefront = currentView !== 'admin';
+  const isStorefront = currentView !== 'admin' && currentView !== 'vendor-panel';
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {isStorefront && <Header />}
       <main className="flex-1">{renderView()}</main>
       {isStorefront && <Footer />}
-      
+
       {/* Global Overlays */}
       <CartDrawer />
       <SearchModal />

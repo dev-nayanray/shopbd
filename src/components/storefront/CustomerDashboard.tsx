@@ -43,8 +43,8 @@ export function CustomerDashboard() {
     });
   }, [user, fetchWishlist]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('home');
     toast.info('You have been logged out');
   };

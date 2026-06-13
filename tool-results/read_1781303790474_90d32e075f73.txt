@@ -1,0 +1,1615 @@
+     1→import { PrismaClient } from '@prisma/client';
+     2→import bcrypt from 'bcryptjs';
+     3→
+     4→const prisma = new PrismaClient();
+     5→
+     6→async function main() {
+     7→  console.log('🌱 Seeding database...');
+     8→
+     9→  // Clean existing data
+    10→  await prisma.activityLog.deleteMany();
+    11→  await prisma.pageView.deleteMany();
+    12→  await prisma.newsletterSubscriber.deleteMany();
+    13→  await prisma.ticketReply.deleteMany();
+    14→  await prisma.supportTicket.deleteMany();
+    15→  await prisma.notification.deleteMany();
+    16→  await prisma.blogComment.deleteMany();
+    17→  await prisma.blogPost.deleteMany();
+    18→  await prisma.blogCategory.deleteMany();
+    19→  await prisma.vendorWithdrawal.deleteMany();
+    20→  await prisma.shippingMethod.deleteMany();
+    21→  await prisma.shippingZone.deleteMany();
+    22→  await prisma.reviewHelpful.deleteMany();
+    23→  await prisma.review.deleteMany();
+    24→  await prisma.refund.deleteMany();
+    25→  await prisma.orderStatusHistory.deleteMany();
+    26→  await prisma.orderItem.deleteMany();
+    27→  await prisma.order.deleteMany();
+    28→  await prisma.wishlistItem.deleteMany();
+    29→  await prisma.cartItem.deleteMany();
+    30→  await prisma.coupon.deleteMany();
+    31→  await prisma.giftCard.deleteMany();
+    32→  await prisma.flashDeal.deleteMany();
+    33→  await prisma.productAttribute.deleteMany();
+    34→  await prisma.productVariation.deleteMany();
+    35→  await prisma.product.deleteMany();
+    36→  await prisma.brand.deleteMany();
+    37→  await prisma.category.deleteMany();
+    38→  await prisma.address.deleteMany();
+    39→  await prisma.vendorProfile.deleteMany();
+    40→  await prisma.user.deleteMany();
+    41→  await prisma.setting.deleteMany();
+    42→
+    43→  console.log('✅ Cleaned existing data');
+    44→
+    45→  // ============ USERS ============
+    46→  const hashedPassword = await bcrypt.hash('password123', 10);
+    47→
+    48→  const admin = await prisma.user.create({
+    49→    data: {
+    50→      email: 'admin@shopbd.com',
+    51→      name: 'Admin User',
+    52→      password: hashedPassword,
+    53→      role: 'admin',
+    54→      phone: '+8801711000000',
+    55→      status: 'active',
+    56→      loyaltyPoints: 0,
+    57→    },
+    58→  });
+    59→
+    60→  const customer = await prisma.user.create({
+    61→    data: {
+    62→      email: 'customer@shopbd.com',
+    63→      name: 'Rahim Ahmed',
+    64→      password: hashedPassword,
+    65→      role: 'customer',
+    66→      phone: '+8801712000000',
+    67→      status: 'active',
+    68→      loyaltyPoints: 250,
+    69→      referralCode: 'RAHIM2024',
+    70→    },
+    71→  });
+    72→
+    73→  const vendor = await prisma.user.create({
+    74→    data: {
+    75→      email: 'vendor@shopbd.com',
+    76→      name: 'Karim Store',
+    77→      password: hashedPassword,
+    78→      role: 'vendor',
+    79→      phone: '+8801713000000',
+    80→      status: 'active',
+    81→      loyaltyPoints: 0,
+    82→    },
+    83→  });
+    84→
+    85→  const customer2 = await prisma.user.create({
+    86→    data: {
+    87→      email: 'fatima@example.com',
+    88→      name: 'Fatima Begum',
+    89→      password: hashedPassword,
+    90→      role: 'customer',
+    91→      phone: '+8801714000000',
+    92→      status: 'active',
+    93→      loyaltyPoints: 120,
+    94→    },
+    95→  });
+    96→
+    97→  console.log('✅ Created users');
+    98→
+    99→  // ============ ADDRESSES ============
+   100→  await prisma.address.createMany({
+   101→    data: [
+   102→      {
+   103→        userId: customer.id,
+   104→        label: 'Home',
+   105→        firstName: 'Rahim',
+   106→        lastName: 'Ahmed',
+   107→        phone: '+8801712000000',
+   108→        street: '123 Gulshan Avenue',
+   109→        city: 'Dhaka',
+   110→        state: 'Dhaka',
+   111→        zipCode: '1212',
+   112→        country: 'Bangladesh',
+   113→        isDefault: true,
+   114→      },
+   115→      {
+   116→        userId: customer.id,
+   117→        label: 'Office',
+   118→        firstName: 'Rahim',
+   119→        lastName: 'Ahmed',
+   120→        phone: '+8801712000001',
+   121→        street: '456 Motijheel C/A',
+   122→        city: 'Dhaka',
+   123→        state: 'Dhaka',
+   124→        zipCode: '1223',
+   125→        country: 'Bangladesh',
+   126→        isDefault: false,
+   127→      },
+   128→      {
+   129→        userId: customer2.id,
+   130→        label: 'Home',
+   131→        firstName: 'Fatima',
+   132→        lastName: 'Begum',
+   133→        phone: '+8801714000000',
+   134→        street: '789 Dhanmondi Road',
+   135→        city: 'Dhaka',
+   136→        state: 'Dhaka',
+   137→        zipCode: '1205',
+   138→        country: 'Bangladesh',
+   139→        isDefault: true,
+   140→      },
+   141→    ],
+   142→  });
+   143→
+   144→  console.log('✅ Created addresses');
+   145→
+   146→  // ============ VENDOR PROFILE ============
+   147→  const vendorProfile = await prisma.vendorProfile.create({
+   148→    data: {
+   149→      userId: vendor.id,
+   150→      storeName: 'Karim Electronics',
+   151→      storeSlug: 'karim-electronics',
+   152→      description: 'Your trusted source for electronics and gadgets in Bangladesh',
+   153→      phone: '+8801713000000',
+   154→      address: 'Banani, Dhaka',
+   155→      commissionRate: 10,
+   156→      balance: 15000,
+   157→      totalEarnings: 85000,
+   158→      status: 'approved',
+   159→      bankName: 'Dutch-Bangla Bank',
+   160→      bankAccount: '1234567890',
+   161→      bankBranch: 'Banani Branch',
+   162→    },
+   163→  });
+   164→
+   165→  console.log('✅ Created vendor profile');
+   166→
+   167→  // ============ CATEGORIES ============
+   168→  const categories = await Promise.all([
+   169→    prisma.category.create({
+   170→      data: {
+   171→        name: 'Electronics',
+   172→        slug: 'electronics',
+   173→        description: 'Latest gadgets, smartphones, laptops, and electronic accessories',
+   174→        image: '/categories/electronics.jpg',
+   175→        sortOrder: 1,
+   176→        isActive: true,
+   177→        metaTitle: 'Electronics - ShopBD',
+   178→        metaDescription: 'Shop the latest electronics at best prices in Bangladesh',
+   179→      },
+   180→    }),
+   181→    prisma.category.create({
+   182→      data: {
+   183→        name: 'Fashion',
+   184→        slug: 'fashion',
+   185→        description: 'Trendy clothing, shoes, and accessories for men and women',
+   186→        image: '/categories/fashion.jpg',
+   187→        sortOrder: 2,
+   188→        isActive: true,
+   189→        metaTitle: 'Fashion - ShopBD',
+   190→        metaDescription: 'Discover trendy fashion items at ShopBD',
+   191→      },
+   192→    }),
+   193→    prisma.category.create({
+   194→      data: {
+   195→        name: 'Home & Living',
+   196→        slug: 'home-living',
+   197→        description: 'Furniture, decor, and essentials for your home',
+   198→        image: '/categories/home-living.jpg',
+   199→        sortOrder: 3,
+   200→        isActive: true,
+   201→      },
+   202→    }),
+   203→    prisma.category.create({
+   204→      data: {
+   205→        name: 'Beauty & Health',
+   206→        slug: 'beauty-health',
+   207→        description: 'Skincare, makeup, and health products',
+   208→        image: '/categories/beauty-health.jpg',
+   209→        sortOrder: 4,
+   210→        isActive: true,
+   211→      },
+   212→    }),
+   213→    prisma.category.create({
+   214→      data: {
+   215→        name: 'Sports & Outdoors',
+   216→        slug: 'sports-outdoors',
+   217→        description: 'Sports equipment, fitness gear, and outdoor essentials',
+   218→        image: '/categories/sports-outdoors.jpg',
+   219→        sortOrder: 5,
+   220→        isActive: true,
+   221→      },
+   222→    }),
+   223→    prisma.category.create({
+   224→      data: {
+   225→        name: 'Books & Stationery',
+   226→        slug: 'books-stationery',
+   227→        description: 'Books, office supplies, and stationery items',
+   228→        image: '/categories/books-stationery.jpg',
+   229→        sortOrder: 6,
+   230→        isActive: true,
+   231→      },
+   232→    }),
+   233→    prisma.category.create({
+   234→      data: {
+   235→        name: 'Toys & Games',
+   236→        slug: 'toys-games',
+   237→        description: 'Fun toys and games for all ages',
+   238→        image: '/categories/toys-games.jpg',
+   239→        sortOrder: 7,
+   240→        isActive: true,
+   241→      },
+   242→    }),
+   243→    prisma.category.create({
+   244→      data: {
+   245→        name: 'Food & Groceries',
+   246→        slug: 'food-groceries',
+   247→        description: 'Fresh food, snacks, and grocery essentials',
+   248→        image: '/categories/food-groceries.jpg',
+   249→        sortOrder: 8,
+   250→        isActive: true,
+   251→      },
+   252→    }),
+   253→    prisma.category.create({
+   254→      data: {
+   255→        name: 'Jewelry & Accessories',
+   256→        slug: 'jewelry-accessories',
+   257→        description: 'Beautiful jewelry and fashion accessories',
+   258→        image: '/categories/jewelry-accessories.jpg',
+   259→        sortOrder: 9,
+   260→        isActive: true,
+   261→      },
+   262→    }),
+   263→    prisma.category.create({
+   264→      data: {
+   265→        name: 'Automotive',
+   266→        slug: 'automotive',
+   267→        description: 'Car accessories, parts, and maintenance products',
+   268→        image: '/categories/automotive.jpg',
+   269→        sortOrder: 10,
+   270→        isActive: true,
+   271→      },
+   272→    }),
+   273→  ]);
+   274→
+   275→  console.log('✅ Created categories');
+   276→
+   277→  // ============ BRANDS ============
+   278→  const brands = await Promise.all([
+   279→    prisma.brand.create({
+   280→      data: {
+   281→        name: 'TechVision',
+   282→        slug: 'techvision',
+   283→        description: 'Leading technology brand offering cutting-edge electronics',
+   284→        website: 'https://techvision.example.com',
+   285→        isActive: true,
+   286→      },
+   287→    }),
+   288→    prisma.brand.create({
+   289→      data: {
+   290→        name: 'StyleHub',
+   291→        slug: 'stylehub',
+   292→        description: 'Premium fashion brand for modern lifestyles',
+   293→        website: 'https://stylehub.example.com',
+   294→        isActive: true,
+   295→      },
+   296→    }),
+   297→    prisma.brand.create({
+   298→      data: {
+   299→        name: 'HomeGlow',
+   300→        slug: 'homeglow',
+   301→        description: 'Transform your home with elegant decor and furniture',
+   302→        website: 'https://homeglow.example.com',
+   303→        isActive: true,
+   304→      },
+   305→    }),
+   306→    prisma.brand.create({
+   307→      data: {
+   308→        name: 'PureCare',
+   309→        slug: 'purecare',
+   310→        description: 'Natural beauty and health products you can trust',
+   311→        website: 'https://purecare.example.com',
+   312→        isActive: true,
+   313→      },
+   314→    }),
+   315→    prisma.brand.create({
+   316→      data: {
+   317→        name: 'ActiveLife',
+   318→        slug: 'activelife',
+   319→        description: 'Sports and fitness gear for active individuals',
+   320→        website: 'https://activelife.example.com',
+   321→        isActive: true,
+   322→      },
+   323→    }),
+   324→    prisma.brand.create({
+   325→      data: {
+   326→        name: 'BookWorm',
+   327→        slug: 'bookworm',
+   328→        description: 'Quality books and stationery for readers and professionals',
+   329→        isActive: true,
+   330→      },
+   331→    }),
+   332→    prisma.brand.create({
+   333→      data: {
+   334→        name: 'PlayZone',
+   335→        slug: 'playzone',
+   336→        description: 'Fun and educational toys for children of all ages',
+   337→        isActive: true,
+   338→      },
+   339→    }),
+   340→    prisma.brand.create({
+   341→      data: {
+   342→        name: 'FreshMart',
+   343→        slug: 'freshmart',
+   344→        description: 'Fresh groceries and food products delivered to your door',
+   345→        isActive: true,
+   346→      },
+   347→    }),
+   348→    prisma.brand.create({
+   349→      data: {
+   350→        name: 'GemCraft',
+   351→        slug: 'gemcraft',
+   352→        description: 'Handcrafted jewelry with precious and semi-precious stones',
+   353→        isActive: true,
+   354→      },
+   355→    }),
+   356→    prisma.brand.create({
+   357→      data: {
+   358→        name: 'AutoPro',
+   359→        slug: 'autopro',
+   360→        description: 'Professional automotive parts and accessories',
+   361→        isActive: true,
+   362→      },
+   363→    }),
+   364→  ]);
+   365→
+   366→  console.log('✅ Created brands');
+   367→
+   368→  // Helper to look up category/brand by slug
+   369→  const catMap = Object.fromEntries(categories.map(c => [c.slug, c]));
+   370→  const brandMap = Object.fromEntries(brands.map(b => [b.slug, b]));
+   371→
+   372→  // ============ PRODUCTS ============
+   373→  const products = await Promise.all([
+   374→    // 1. Electronics
+   375→    prisma.product.create({
+   376→      data: {
+   377→        name: 'TechVision Pro 15 Smartphone',
+   378→        slug: 'techvision-pro-15-smartphone',
+   379→        description: 'Experience the future of mobile technology with the TechVision Pro 15. Featuring a stunning 6.7-inch AMOLED display, powerful Snapdragon processor, and a 108MP triple camera system. Perfect for photography enthusiasts and power users alike. With 12GB RAM and 256GB storage, multitasking is a breeze.',
+   380→        shortDesc: 'Premium smartphone with 108MP camera and 6.7" AMOLED display',
+   381→        sku: 'TV-PRO15-001',
+   382→        price: 45999,
+   383→        comparePrice: 52999,
+   384→        costPrice: 38000,
+   385→        images: JSON.stringify(['/products/smartphone-1.jpg', '/products/smartphone-2.jpg', '/products/smartphone-3.jpg']),
+   386→        mainImage: '/products/smartphone-1.jpg',
+   387→        stock: 50,
+   388→        weight: 0.195,
+   389→        tags: JSON.stringify(['smartphone', '5g', 'camera', 'techvision']),
+   390→        isActive: true,
+   391→        isFeatured: true,
+   392→        isNewArrival: true,
+   393→        isBestSeller: true,
+   394→        categoryId: catMap['electronics'].id,
+   395→        brandId: brandMap['techvision'].id,
+   396→      },
+   397→    }),
+   398→    // 2. Electronics
+   399→    prisma.product.create({
+   400→      data: {
+   401→        name: 'TechVision UltraBook 14 Laptop',
+   402→        slug: 'techvision-ultrabook-14-laptop',
+   403→        description: 'Ultra-thin and lightweight laptop powered by the latest Intel Core i7 processor. Features a brilliant 14-inch 2K display, 16GB RAM, 512GB SSD, and all-day battery life. Ideal for professionals and students who demand performance on the go.',
+   404→        shortDesc: 'Ultra-thin laptop with Intel i7, 16GB RAM, 512GB SSD',
+   405→        sku: 'TV-UB14-001',
+   406→        price: 78999,
+   407→        comparePrice: 89999,
+   408→        costPrice: 65000,
+   409→        images: JSON.stringify(['/products/laptop-1.jpg', '/products/laptop-2.jpg']),
+   410→        mainImage: '/products/laptop-1.jpg',
+   411→        stock: 30,
+   412→        weight: 1.4,
+   413→        tags: JSON.stringify(['laptop', 'ultrabook', 'intel', 'techvision']),
+   414→        isActive: true,
+   415→        isFeatured: true,
+   416→        isNewArrival: false,
+   417→        isBestSeller: true,
+   418→        categoryId: catMap['electronics'].id,
+   419→        brandId: brandMap['techvision'].id,
+   420→      },
+   421→    }),
+   422→    // 3. Electronics - Wireless Earbuds
+   423→    prisma.product.create({
+   424→      data: {
+   425→        name: 'TechVision AirPods Pro',
+   426→        slug: 'techvision-airpods-pro',
+   427→        description: 'Premium wireless earbuds with active noise cancellation, spatial audio, and up to 30 hours of battery life with the charging case. IPX5 water resistant with customizable fit ear tips.',
+   428→        shortDesc: 'Wireless earbuds with ANC and 30hr battery',
+   429→        sku: 'TV-AP-PRO-001',
+   430→        price: 8999,
+   431→        comparePrice: 12999,
+   432→        costPrice: 5500,
+   433→        images: JSON.stringify(['/products/earbuds-1.jpg', '/products/earbuds-2.jpg']),
+   434→        mainImage: '/products/earbuds-1.jpg',
+   435→        stock: 100,
+   436→        weight: 0.056,
+   437→        tags: JSON.stringify(['earbuds', 'wireless', 'anc', 'techvision']),
+   438→        isActive: true,
+   439→        isFeatured: true,
+   440→        isNewArrival: true,
+   441→        isBestSeller: false,
+   442→        categoryId: catMap['electronics'].id,
+   443→        brandId: brandMap['techvision'].id,
+   444→      },
+   445→    }),
+   446→    // 4. Fashion - Men's Shirt
+   447→    prisma.product.create({
+   448→      data: {
+   449→        name: 'StyleHub Premium Cotton Shirt',
+   450→        slug: 'stylehub-premium-cotton-shirt',
+   451→        description: 'Crafted from 100% premium Egyptian cotton, this formal shirt offers unmatched comfort and style. Features a slim fit cut, spread collar, and single cuff. Available in multiple colors and sizes. Machine washable and wrinkle-resistant.',
+   452→        shortDesc: 'Premium Egyptian cotton formal shirt - slim fit',
+   453→        sku: 'SH-SHIRT-001',
+   454→        price: 2499,
+   455→        comparePrice: 3299,
+   456→        costPrice: 1200,
+   457→        images: JSON.stringify(['/products/shirt-1.jpg', '/products/shirt-2.jpg', '/products/shirt-3.jpg']),
+   458→        mainImage: '/products/shirt-1.jpg',
+   459→        stock: 200,
+   460→        weight: 0.25,
+   461→        tags: JSON.stringify(['shirt', 'cotton', 'formal', 'stylehub']),
+   462→        isActive: true,
+   463→        isFeatured: false,
+   464→        isNewArrival: false,
+   465→        isBestSeller: true,
+   466→        categoryId: catMap['fashion'].id,
+   467→        brandId: brandMap['stylehub'].id,
+   468→      },
+   469→    }),
+   470→    // 5. Fashion - Women's Saree
+   471→    prisma.product.create({
+   472→      data: {
+   473→        name: 'StyleHub Silk Saree Collection',
+   474→        slug: 'stylehub-silk-saree',
+   475→        description: 'Elegant handwoven silk saree with intricate golden thread work. Perfect for weddings, festivals, and special occasions. Comes with matching blouse piece. The rich fabric drapes beautifully and adds a touch of sophistication to any occasion.',
+   476→        shortDesc: 'Handwoven silk saree with golden thread work',
+   477→        sku: 'SH-SAREE-001',
+   478→        price: 5999,
+   479→        comparePrice: 7999,
+   480→        costPrice: 3200,
+   481→        images: JSON.stringify(['/products/saree-1.jpg', '/products/saree-2.jpg']),
+   482→        mainImage: '/products/saree-1.jpg',
+   483→        stock: 75,
+   484→        weight: 0.6,
+   485→        tags: JSON.stringify(['saree', 'silk', 'traditional', 'wedding']),
+   486→        isActive: true,
+   487→        isFeatured: true,
+   488→        isNewArrival: true,
+   489→        isBestSeller: false,
+   490→        categoryId: catMap['fashion'].id,
+   491→        brandId: brandMap['stylehub'].id,
+   492→      },
+   493→    }),
+   494→    // 6. Fashion - Sneakers
+   495→    prisma.product.create({
+   496→      data: {
+   497→        name: 'StyleHub Urban Runner Sneakers',
+   498→        slug: 'stylehub-urban-runner-sneakers',
+   499→        description: 'Lightweight and breathable running sneakers with responsive cushioning. Features a mesh upper for ventilation, rubber outsole for grip, and padded collar for comfort. Perfect for daily running and casual wear.',
+   500→        shortDesc: 'Lightweight running sneakers with responsive cushioning',
+   501→        sku: 'SH-SNEAK-001',
+   502→        price: 3999,
+   503→        comparePrice: 4999,
+   504→        costPrice: 2000,
+   505→        images: JSON.stringify(['/products/sneakers-1.jpg', '/products/sneakers-2.jpg']),
+   506→        mainImage: '/products/sneakers-1.jpg',
+   507→        stock: 150,
+   508→        weight: 0.7,
+   509→        tags: JSON.stringify(['sneakers', 'running', 'casual', 'shoes']),
+   510→        isActive: true,
+   511→        isFeatured: false,
+   512→        isNewArrival: true,
+   513→        isBestSeller: false,
+   514→        categoryId: catMap['fashion'].id,
+   515→        brandId: brandMap['stylehub'].id,
+   516→      },
+   517→    }),
+   518→    // 7. Home & Living - Sofa
+   519→    prisma.product.create({
+   520→      data: {
+   521→        name: 'HomeGlow 3-Seater Fabric Sofa',
+   522→        slug: 'homeglow-3-seater-fabric-sofa',
+   523→        description: 'Modern 3-seater fabric sofa with solid wood frame and high-density foam cushions. Features a sleek design that complements any living room. Easy to clean fabric with removable cushion covers. Assembly required.',
+   524→        shortDesc: 'Modern 3-seater sofa with solid wood frame',
+   525→        sku: 'HG-SOFA-001',
+   526→        price: 24999,
+   527→        comparePrice: 32999,
+   528→        costPrice: 18000,
+   529→        images: JSON.stringify(['/products/sofa-1.jpg', '/products/sofa-2.jpg']),
+   530→        mainImage: '/products/sofa-1.jpg',
+   531→        stock: 10,
+   532→        weight: 45,
+   533→        dimensions: JSON.stringify({ length: 210, width: 90, height: 85 }),
+   534→        tags: JSON.stringify(['sofa', 'furniture', 'living room', 'homeglow']),
+   535→        isActive: true,
+   536→        isFeatured: true,
+   537→        isNewArrival: false,
+   538→        isBestSeller: false,
+   539→        categoryId: catMap['home-living'].id,
+   540→        brandId: brandMap['homeglow'].id,
+   541→      },
+   542→    }),
+   543→    // 8. Home & Living - Table Lamp
+   544→    prisma.product.create({
+   545→      data: {
+   546→        name: 'HomeGlow LED Smart Table Lamp',
+   547→        slug: 'homeglow-led-smart-table-lamp',
+   548→        description: 'Adjustable LED table lamp with smart touch control and 5 brightness levels. Features 3 color temperatures (warm, natural, cool), USB charging port, and memory function. Eye-caring technology for comfortable reading.',
+   549→        shortDesc: 'Smart LED table lamp with USB charging and touch control',
+   550→        sku: 'HG-LAMP-001',
+   551→        price: 1899,
+   552→        comparePrice: 2499,
+   553→        costPrice: 900,
+   554→        images: JSON.stringify(['/products/lamp-1.jpg', '/products/lamp-2.jpg']),
+   555→        mainImage: '/products/lamp-1.jpg',
+   556→        stock: 80,
+   557→        weight: 0.8,
+   558→        tags: JSON.stringify(['lamp', 'led', 'smart', 'homeglow']),
+   559→        isActive: true,
+   560→        isFeatured: false,
+   561→        isNewArrival: true,
+   562→        isBestSeller: false,
+   563→        categoryId: catMap['home-living'].id,
+   564→        brandId: brandMap['homeglow'].id,
+   565→      },
+   566→    }),
+   567→    // 9. Beauty & Health - Face Cream
+   568→    prisma.product.create({
+   569→      data: {
+   570→        name: 'PureCare Vitamin C Brightening Cream',
+   571→        slug: 'purecare-vitamin-c-brightening-cream',
+   572→        description: 'Advanced brightening cream infused with Vitamin C, Niacinamide, and Hyaluronic Acid. Reduces dark spots, evens skin tone, and provides deep hydration. Suitable for all skin types. Dermatologically tested and paraben-free.',
+   573→        shortDesc: 'Vitamin C face cream for brightening and hydration',
+   574→        sku: 'PC-VC-CREAM-001',
+   575→        price: 1299,
+   576→        comparePrice: 1699,
+   577→        costPrice: 500,
+   578→        images: JSON.stringify(['/products/cream-1.jpg', '/products/cream-2.jpg']),
+   579→        mainImage: '/products/cream-1.jpg',
+   580→        stock: 200,
+   581→        weight: 0.15,
+   582→        tags: JSON.stringify(['skincare', 'vitamin c', 'brightening', 'purecare']),
+   583→        isActive: true,
+   584→        isFeatured: true,
+   585→        isNewArrival: false,
+   586→        isBestSeller: true,
+   587→        categoryId: catMap['beauty-health'].id,
+   588→        brandId: brandMap['purecare'].id,
+   589→      },
+   590→    }),
+   591→    // 10. Beauty & Health - Hair Oil
+   592→    prisma.product.create({
+   593→      data: {
+   594→        name: 'PureCare Coconut Hair Oil',
+   595→        slug: 'purecare-coconut-hair-oil',
+   596→        description: '100% pure cold-pressed coconut hair oil enriched with vitamin E. Strengthens hair roots, reduces hair fall, and promotes healthy growth. Suitable for all hair types. Free from chemicals and artificial additives.',
+   597→        shortDesc: 'Pure cold-pressed coconut oil for healthy hair',
+   598→        sku: 'PC-HOIL-001',
+   599→        price: 499,
+   600→        comparePrice: 699,
+   601→        costPrice: 200,
+   602→        images: JSON.stringify(['/products/hairoil-1.jpg']),
+   603→        mainImage: '/products/hairoil-1.jpg',
+   604→        stock: 300,
+   605→        weight: 0.3,
+   606→        tags: JSON.stringify(['hair oil', 'coconut', 'natural', 'purecare']),
+   607→        isActive: true,
+   608→        isFeatured: false,
+   609→        isNewArrival: false,
+   610→        isBestSeller: false,
+   611→        categoryId: catMap['beauty-health'].id,
+   612→        brandId: brandMap['purecare'].id,
+   613→      },
+   614→    }),
+   615→    // 11. Sports & Outdoors - Yoga Mat
+   616→    prisma.product.create({
+   617→      data: {
+   618→        name: 'ActiveLife Premium Yoga Mat',
+   619→        slug: 'activelife-premium-yoga-mat',
+   620→        description: 'Extra thick 8mm yoga mat made from eco-friendly TPE material. Non-slip surface on both sides, perfect for yoga, pilates, and floor exercises. Lightweight and easy to carry with included strap. Available in multiple colors.',
+   621→        shortDesc: 'Eco-friendly 8mm yoga mat with non-slip surface',
+   622→        sku: 'AL-YMAT-001',
+   623→        price: 1499,
+   624→        comparePrice: 1999,
+   625→        costPrice: 700,
+   626→        images: JSON.stringify(['/products/yogamat-1.jpg', '/products/yogamat-2.jpg']),
+   627→        mainImage: '/products/yogamat-1.jpg',
+   628→        stock: 120,
+   629→        weight: 1.2,
+   630→        tags: JSON.stringify(['yoga', 'mat', 'fitness', 'activelife']),
+   631→        isActive: true,
+   632→        isFeatured: false,
+   633→        isNewArrival: true,
+   634→        isBestSeller: false,
+   635→        categoryId: catMap['sports-outdoors'].id,
+   636→        brandId: brandMap['activelife'].id,
+   637→      },
+   638→    }),
+   639→    // 12. Sports & Outdoors - Dumbbell Set
+   640→    prisma.product.create({
+   641→      data: {
+   642→        name: 'ActiveLife Rubber Coated Dumbbell Set',
+   643→        slug: 'activelife-dumbbell-set',
+   644→        description: 'Professional grade rubber coated dumbbell set (2 x 10kg). Ergonomic chrome handle with rubber grip for comfortable and secure training. Durable rubber coating protects floors and reduces noise.',
+   645→        shortDesc: 'Rubber coated 10kg dumbbell pair for home gym',
+   646→        sku: 'AL-DB-001',
+   647→        price: 2999,
+   648→        comparePrice: 3799,
+   649→        costPrice: 1800,
+   650→        images: JSON.stringify(['/products/dumbbell-1.jpg']),
+   651→        mainImage: '/products/dumbbell-1.jpg',
+   652→        stock: 40,
+   653→        weight: 20,
+   654→        tags: JSON.stringify(['dumbbell', 'gym', 'fitness', 'weight']),
+   655→        isActive: true,
+   656→        isFeatured: false,
+   657→        isNewArrival: false,
+   658→        isBestSeller: true,
+   659→        categoryId: catMap['sports-outdoors'].id,
+   660→        brandId: brandMap['activelife'].id,
+   661→      },
+   662→    }),
+   663→    // 13. Books & Stationery - Notebook Set
+   664→    prisma.product.create({
+   665→      data: {
+   666→        name: 'BookWorm Premium Notebook Set',
+   667→        slug: 'bookworm-premium-notebook-set',
+   668→        description: 'Set of 3 premium A5 notebooks with 120gsm thick paper. Features hardcover, lay-flat binding, and ribbon bookmark. Dotted grid pattern perfect for bullet journaling, note-taking, and sketching.',
+   669→        shortDesc: 'Set of 3 premium A5 hardcover notebooks',
+   670→        sku: 'BW-NBOOK-001',
+   671→        price: 899,
+   672→        comparePrice: 1199,
+   673→        costPrice: 400,
+   674→        images: JSON.stringify(['/products/notebook-1.jpg', '/products/notebook-2.jpg']),
+   675→        mainImage: '/products/notebook-1.jpg',
+   676→        stock: 250,
+   677→        weight: 0.6,
+   678→        tags: JSON.stringify(['notebook', 'stationery', 'journal', 'bookworm']),
+   679→        isActive: true,
+   680→        isFeatured: false,
+   681→        isNewArrival: false,
+   682→        isBestSeller: false,
+   683→        categoryId: catMap['books-stationery'].id,
+   684→        brandId: brandMap['bookworm'].id,
+   685→      },
+   686→    }),
+   687→    // 14. Books - Novel
+   688→    prisma.product.create({
+   689→      data: {
+   690→        name: 'BookWorm Bengali Classics Collection',
+   691→        slug: 'bookworm-bengali-classics-collection',
+   692→        description: 'A curated collection of 5 classic Bengali novels by renowned authors. Includes works by Rabindranath Tagore, Sarat Chandra Chattopadhyay, and more. Beautifully bound hardcover editions perfect for your library.',
+   693→        shortDesc: 'Collection of 5 classic Bengali novels - hardcover',
+   694→        sku: 'BW-BENG-001',
+   695→        price: 1899,
+   696→        comparePrice: 2499,
+   697→        costPrice: 1000,
+   698→        images: JSON.stringify(['/products/books-1.jpg']),
+   699→        mainImage: '/products/books-1.jpg',
+   700→        stock: 60,
+   701→        weight: 2.5,
+   702→        tags: JSON.stringify(['books', 'bengali', 'classic', 'literature']),
+   703→        isActive: true,
+   704→        isFeatured: false,
+   705→        isNewArrival: true,
+   706→        isBestSeller: false,
+   707→        categoryId: catMap['books-stationery'].id,
+   708→        brandId: brandMap['bookworm'].id,
+   709→      },
+   710→    }),
+   711→    // 15. Toys & Games - Building Blocks
+   712→    prisma.product.create({
+   713→      data: {
+   714→        name: 'PlayZone Creative Building Blocks Set',
+   715→        slug: 'playzone-creative-building-blocks',
+   716→        description: '500-piece creative building blocks set for kids ages 4+. Develops creativity, motor skills, and spatial awareness. Compatible with major building block brands. Includes instruction booklet with 20+ design ideas.',
+   717→        shortDesc: '500-piece building blocks set for creative play',
+   718→        sku: 'PZ-BLOCK-001',
+   719→        price: 2499,
+   720→        comparePrice: 3199,
+   721→        costPrice: 1200,
+   722→        images: JSON.stringify(['/products/blocks-1.jpg', '/products/blocks-2.jpg']),
+   723→        mainImage: '/products/blocks-1.jpg',
+   724→        stock: 80,
+   725→        weight: 1.5,
+   726→        tags: JSON.stringify(['blocks', 'toys', 'kids', 'educational']),
+   727→        isActive: true,
+   728→        isFeatured: false,
+   729→        isNewArrival: false,
+   730→        isBestSeller: true,
+   731→        categoryId: catMap['toys-games'].id,
+   732→        brandId: brandMap['playzone'].id,
+   733→      },
+   734→    }),
+   735→    // 16. Toys - Board Game
+   736→    prisma.product.create({
+   737→      data: {
+   738→        name: 'PlayZone Family Board Game Night Bundle',
+   739→        slug: 'playzone-family-board-game-bundle',
+   740→        description: 'Bundle of 3 popular family board games: Strategy Quest, Word Master, and Number Puzzle. Perfect for family game nights! Suitable for 2-6 players, ages 8+.',
+   741→        shortDesc: '3 family board games bundle for game night',
+   742→        sku: 'PZ-BOARD-001',
+   743→        price: 1799,
+   744→        comparePrice: 2399,
+   745→        costPrice: 800,
+   746→        images: JSON.stringify(['/products/boardgame-1.jpg']),
+   747→        mainImage: '/products/boardgame-1.jpg',
+   748→        stock: 45,
+   749→        weight: 1.8,
+   750→        tags: JSON.stringify(['board game', 'family', 'toys', 'playzone']),
+   751→        isActive: true,
+   752→        isFeatured: false,
+   753→        isNewArrival: true,
+   754→        isBestSeller: false,
+   755→        categoryId: catMap['toys-games'].id,
+   756→        brandId: brandMap['playzone'].id,
+   757→      },
+   758→    }),
+   759→    // 17. Food & Groceries - Tea
+   760→    prisma.product.create({
+   761→      data: {
+   762→        name: 'FreshMart Premium CTC Tea',
+   763→        slug: 'freshmart-premium-ctc-tea',
+   764→        description: 'Premium quality CTC tea sourced from the finest tea gardens of Sylhet. Rich aroma and full-bodied flavor perfect for traditional Bangladeshi cha. 500g pack for lasting freshness.',
+   765→        shortDesc: 'Premium Sylhet CTC tea - 500g pack',
+   766→        sku: 'FM-TEA-001',
+   767→        price: 399,
+   768→        comparePrice: 499,
+   769→        costPrice: 220,
+   770→        images: JSON.stringify(['/products/tea-1.jpg']),
+   771→        mainImage: '/products/tea-1.jpg',
+   772→        stock: 500,
+   773→        weight: 0.5,
+   774→        tags: JSON.stringify(['tea', 'grocery', 'ctc', 'sylhet']),
+   775→        isActive: true,
+   776→        isFeatured: false,
+   777→        isNewArrival: false,
+   778→        isBestSeller: true,
+   779→        categoryId: catMap['food-groceries'].id,
+   780→        brandId: brandMap['freshmart'].id,
+   781→      },
+   782→    }),
+   783→    // 18. Food & Groceries - Honey
+   784→    prisma.product.create({
+   785→      data: {
+   786→        name: 'FreshMart Sundarbans Pure Honey',
+   787→        slug: 'freshmart-sundarbans-pure-honey',
+   788→        description: '100% pure honey harvested from the Sundarbans mangrove forest. Rich in antioxidants and natural enzymes. No added sugar or preservatives. 500ml glass jar.',
+   789→        shortDesc: 'Pure Sundarbans honey - 500ml glass jar',
+   790→        sku: 'FM-HONEY-001',
+   791→        price: 799,
+   792→        comparePrice: 999,
+   793→        costPrice: 450,
+   794→        images: JSON.stringify(['/products/honey-1.jpg']),
+   795→        mainImage: '/products/honey-1.jpg',
+   796→        stock: 150,
+   797→        weight: 0.7,
+   798→        tags: JSON.stringify(['honey', 'natural', 'sundarbans', 'organic']),
+   799→        isActive: true,
+   800→        isFeatured: true,
+   801→        isNewArrival: false,
+   802→        isBestSeller: false,
+   803→        categoryId: catMap['food-groceries'].id,
+   804→        brandId: brandMap['freshmart'].id,
+   805→      },
+   806→    }),
+   807→    // 19. Jewelry & Accessories - Gold Necklace
+   808→    prisma.product.create({
+   809→      data: {
+   810→        name: 'GemCraft 22K Gold Plated Necklace Set',
+   811→        slug: 'gemcraft-gold-plated-necklace-set',
+   812→        description: 'Elegant 22K gold plated necklace set with matching earrings. Features intricate floral design with crystal accents. Perfect for parties and special occasions. Comes in a beautiful gift box. Hypoallergenic and tarnish-resistant.',
+   813→        shortDesc: '22K gold plated necklace set with crystal accents',
+   814→        sku: 'GC-NECK-001',
+   815→        price: 3499,
+   816→        comparePrice: 4999,
+   817→        costPrice: 1500,
+   818→        images: JSON.stringify(['/products/necklace-1.jpg', '/products/necklace-2.jpg']),
+   819→        mainImage: '/products/necklace-1.jpg',
+   820→        stock: 35,
+   821→        weight: 0.04,
+   822→        tags: JSON.stringify(['necklace', 'gold', 'jewelry', 'gemcraft']),
+   823→        isActive: true,
+   824→        isFeatured: true,
+   825→        isNewArrival: true,
+   826→        isBestSeller: false,
+   827→        categoryId: catMap['jewelry-accessories'].id,
+   828→        brandId: brandMap['gemcraft'].id,
+   829→      },
+   830→    }),
+   831→    // 20. Jewelry - Watch
+   832→    prisma.product.create({
+   833→      data: {
+   834→        name: 'GemCraft Minimalist Leather Watch',
+   835→        slug: 'gemcraft-minimalist-leather-watch',
+   836→        description: 'Sleek minimalist watch with genuine leather strap and Japanese quartz movement. Water resistant up to 30m. Features a clean white dial with rose gold markers. Perfect for both casual and formal occasions.',
+   837→        shortDesc: 'Minimalist leather watch with Japanese quartz movement',
+   838→        sku: 'GC-WATCH-001',
+   839→        price: 4999,
+   840→        comparePrice: 6499,
+   841→        costPrice: 2200,
+   842→        images: JSON.stringify(['/products/watch-1.jpg', '/products/watch-2.jpg']),
+   843→        mainImage: '/products/watch-1.jpg',
+   844→        stock: 25,
+   845→        weight: 0.08,
+   846→        tags: JSON.stringify(['watch', 'leather', 'minimalist', 'gemcraft']),
+   847→        isActive: true,
+   848→        isFeatured: false,
+   849→        isNewArrival: false,
+   850→        isBestSeller: true,
+   851→        categoryId: catMap['jewelry-accessories'].id,
+   852→        brandId: brandMap['gemcraft'].id,
+   853→      },
+   854→    }),
+   855→    // 21. Automotive - Car Phone Mount
+   856→    prisma.product.create({
+   857→      data: {
+   858→        name: 'AutoPro Magnetic Car Phone Mount',
+   859→        slug: 'autopro-magnetic-car-phone-mount',
+   860→        description: 'Universal magnetic car phone mount with 360-degree rotation. Strong N52 magnets hold your phone securely even on bumpy roads. Easy one-hand operation. Compatible with all smartphones. Dashboard and air vent mounting options included.',
+   861→        shortDesc: 'Universal magnetic phone mount with 360° rotation',
+   862→        sku: 'AP-MOUNT-001',
+   863→        price: 699,
+   864→        comparePrice: 999,
+   865→        costPrice: 250,
+   866→        images: JSON.stringify(['/products/phonemount-1.jpg']),
+   867→        mainImage: '/products/phonemount-1.jpg',
+   868→        stock: 200,
+   869→        weight: 0.15,
+   870→        tags: JSON.stringify(['car mount', 'phone', 'magnetic', 'autopro']),
+   871→        isActive: true,
+   872→        isFeatured: false,
+   873→        isNewArrival: true,
+   874→        isBestSeller: false,
+   875→        categoryId: catMap['automotive'].id,
+   876→        brandId: brandMap['autopro'].id,
+   877→      },
+   878→    }),
+   879→    // 22. Automotive - Car Vacuum
+   880→    prisma.product.create({
+   881→      data: {
+   882→        name: 'AutoPro Portable Car Vacuum Cleaner',
+   883→        slug: 'autopro-portable-car-vacuum',
+   884→        description: 'Powerful 120W portable car vacuum cleaner with HEPA filter. Compact design fits in any car compartment. Includes multiple attachments for deep cleaning. 5m power cord for easy reach.',
+   885→        shortDesc: '120W portable car vacuum with HEPA filter',
+   886→        sku: 'AP-VAC-001',
+   887→        price: 1599,
+   888→        comparePrice: 2199,
+   889→        costPrice: 750,
+   890→        images: JSON.stringify(['/products/vacuum-1.jpg']),
+   891→        mainImage: '/products/vacuum-1.jpg',
+   892→        stock: 60,
+   893→        weight: 1.2,
+   894→        tags: JSON.stringify(['vacuum', 'car', 'cleaning', 'autopro']),
+   895→        isActive: true,
+   896→        isFeatured: false,
+   897→        isNewArrival: false,
+   898→        isBestSeller: false,
+   899→        categoryId: catMap['automotive'].id,
+   900→        brandId: brandMap['autopro'].id,
+   901→      },
+   902→    }),
+   903→    // 23. Electronics - Smart Watch
+   904→    prisma.product.create({
+   905→      data: {
+   906→        name: 'TechVision SmartWatch X1',
+   907→        slug: 'techvision-smartwatch-x1',
+   908→        description: 'Advanced smartwatch with 1.4-inch AMOLED display, heart rate monitor, SpO2 sensor, GPS tracking, and 14-day battery life. 100+ sport modes and IP68 water resistance. Compatible with Android and iOS.',
+   909→        shortDesc: 'Feature-packed smartwatch with 14-day battery',
+   910→        sku: 'TV-SW-X1-001',
+   911→        price: 6999,
+   912→        comparePrice: 8999,
+   913→        costPrice: 3500,
+   914→        images: JSON.stringify(['/products/smartwatch-1.jpg', '/products/smartwatch-2.jpg']),
+   915→        mainImage: '/products/smartwatch-1.jpg',
+   916→        stock: 70,
+   917→        weight: 0.045,
+   918→        tags: JSON.stringify(['smartwatch', 'fitness', 'techvision', 'gps']),
+   919→        isActive: true,
+   920→        isFeatured: true,
+   921→        isNewArrival: true,
+   922→        isBestSeller: true,
+   923→        categoryId: catMap['electronics'].id,
+   924→        brandId: brandMap['techvision'].id,
+   925→        vendorId: vendorProfile.id,
+   926→      },
+   927→    }),
+   928→    // 24. Home & Living - Bedsheet
+   929→    prisma.product.create({
+   930→      data: {
+   931→        name: 'HomeGlow Egyptian Cotton Bedsheet Set',
+   932→        slug: 'homeglow-egyptian-cotton-bedsheet',
+   933→        description: 'Luxurious 400-thread-count Egyptian cotton bedsheet set. Includes 1 flat sheet, 1 fitted sheet, and 2 pillowcases. Silky smooth feel gets softer with every wash. Available in King and Queen sizes.',
+   934→        shortDesc: '400-thread-count Egyptian cotton bedsheet set',
+   935→        sku: 'HG-BSHEET-001',
+   936→        price: 3999,
+   937→        comparePrice: 5499,
+   938→        costPrice: 2000,
+   939→        images: JSON.stringify(['/products/bedsheet-1.jpg', '/products/bedsheet-2.jpg']),
+   940→        mainImage: '/products/bedsheet-1.jpg',
+   941→        stock: 60,
+   942→        weight: 2.0,
+   943→        tags: JSON.stringify(['bedsheet', 'cotton', 'bedding', 'homeglow']),
+   944→        isActive: true,
+   945→        isFeatured: false,
+   946→        isNewArrival: false,
+   947→        isBestSeller: false,
+   948→        categoryId: catMap['home-living'].id,
+   949→        brandId: brandMap['homeglow'].id,
+   950→      },
+   951→    }),
+   952→    // 25. Food - Spices
+   953→    prisma.product.create({
+   954→      data: {
+   955→        name: 'FreshMart Premium Spice Collection',
+   956→        slug: 'freshmart-premium-spice-collection',
+   957→        description: 'A collection of 8 essential Bangladeshi spices in premium packaging. Includes turmeric, cumin, coriander, red chili, garam masala, black pepper, cinnamon, and cardamom. 100% pure, no artificial colors or preservatives.',
+   958→        shortDesc: '8 essential Bangladeshi spices - pure and premium',
+   959→        sku: 'FM-SPICE-001',
+   960→        price: 599,
+   961→        comparePrice: 799,
+   962→        costPrice: 280,
+   963→        images: JSON.stringify(['/products/spices-1.jpg']),
+   964→        mainImage: '/products/spices-1.jpg',
+   965→        stock: 300,
+   966→        weight: 0.8,
+   967→        tags: JSON.stringify(['spices', 'cooking', 'bangladeshi', 'grocery']),
+   968→        isActive: true,
+   969→        isFeatured: false,
+   970→        isNewArrival: false,
+   971→        isBestSeller: false,
+   972→        categoryId: catMap['food-groceries'].id,
+   973→        brandId: brandMap['freshmart'].id,
+   974→      },
+   975→    }),
+   976→  ]);
+   977→
+   978→  console.log(`✅ Created ${products.length} products`);
+   979→
+   980→  // ============ PRODUCT VARIATIONS ============
+   981→  // Shirt variations (colors/sizes)
+   982→  const shirt = products[3]; // StyleHub Premium Cotton Shirt
+   983→  await prisma.productVariation.createMany({
+   984→    data: [
+   985→      { productId: shirt.id, sku: 'SH-SHIRT-W-S', price: 2499, comparePrice: 3299, stock: 30, attributes: JSON.stringify({ color: 'White', size: 'S' }) },
+   986→      { productId: shirt.id, sku: 'SH-SHIRT-W-M', price: 2499, comparePrice: 3299, stock: 40, attributes: JSON.stringify({ color: 'White', size: 'M' }) },
+   987→      { productId: shirt.id, sku: 'SH-SHIRT-W-L', price: 2499, comparePrice: 3299, stock: 35, attributes: JSON.stringify({ color: 'White', size: 'L' }) },
+   988→      { productId: shirt.id, sku: 'SH-SHIRT-W-XL', price: 2699, comparePrice: 3499, stock: 25, attributes: JSON.stringify({ color: 'White', size: 'XL' }) },
+   989→      { productId: shirt.id, sku: 'SH-SHIRT-B-S', price: 2499, comparePrice: 3299, stock: 20, attributes: JSON.stringify({ color: 'Blue', size: 'S' }) },
+   990→      { productId: shirt.id, sku: 'SH-SHIRT-B-M', price: 2499, comparePrice: 3299, stock: 35, attributes: JSON.stringify({ color: 'Blue', size: 'M' }) },
+   991→      { productId: shirt.id, sku: 'SH-SHIRT-B-L', price: 2499, comparePrice: 3299, stock: 30, attributes: JSON.stringify({ color: 'Blue', size: 'L' }) },
+   992→      { productId: shirt.id, sku: 'SH-SHIRT-B-XL', price: 2699, comparePrice: 3499, stock: 20, attributes: JSON.stringify({ color: 'Blue', size: 'XL' }) },
+   993→    ],
+   994→  });
+   995→
+   996→  // Sneakers variations (sizes)
+   997→  const sneakers = products[5]; // StyleHub Urban Runner Sneakers
+   998→  await prisma.productVariation.createMany({
+   999→    data: [
+  1000→      { productId: sneakers.id, sku: 'SH-SNEAK-40', price: 3999, comparePrice: 4999, stock: 20, attributes: JSON.stringify({ size: '40', color: 'Black' }) },
+  1001→      { productId: sneakers.id, sku: 'SH-SNEAK-42', price: 3999, comparePrice: 4999, stock: 25, attributes: JSON.stringify({ size: '42', color: 'Black' }) },
+  1002→      { productId: sneakers.id, sku: 'SH-SNEAK-44', price: 3999, comparePrice: 4999, stock: 15, attributes: JSON.stringify({ size: '44', color: 'Black' }) },
+  1003→      { productId: sneakers.id, sku: 'SH-SNEAK-40-W', price: 4299, comparePrice: 5299, stock: 18, attributes: JSON.stringify({ size: '40', color: 'White' }) },
+  1004→      { productId: sneakers.id, sku: 'SH-SNEAK-42-W', price: 4299, comparePrice: 5299, stock: 22, attributes: JSON.stringify({ size: '42', color: 'White' }) },
+  1005→    ],
+  1006→  });
+  1007→
+  1008→  // Yoga mat variations (colors)
+  1009→  const yogaMat = products[10]; // ActiveLife Premium Yoga Mat
+  1010→  await prisma.productVariation.createMany({
+  1011→    data: [
+  1012→      { productId: yogaMat.id, sku: 'AL-YMAT-PUR', price: 1499, comparePrice: 1999, stock: 40, attributes: JSON.stringify({ color: 'Purple' }) },
+  1013→      { productId: yogaMat.id, sku: 'AL-YMAT-BLU', price: 1499, comparePrice: 1999, stock: 40, attributes: JSON.stringify({ color: 'Blue' }) },
+  1014→      { productId: yogaMat.id, sku: 'AL-YMAT-GRN', price: 1499, comparePrice: 1999, stock: 30, attributes: JSON.stringify({ color: 'Green' }) },
+  1015→    ],
+  1016→  });
+  1017→
+  1018→  console.log('✅ Created product variations');
+  1019→
+  1020→  // ============ PRODUCT ATTRIBUTES ============
+  1021→  const smartphone = products[0];
+  1022→  await prisma.productAttribute.createMany({
+  1023→    data: [
+  1024→      { productId: smartphone.id, name: 'Display', value: '6.7" AMOLED' },
+  1025→      { productId: smartphone.id, name: 'Processor', value: 'Snapdragon 8 Gen 2' },
+  1026→      { productId: smartphone.id, name: 'RAM', value: '12GB' },
+  1027→      { productId: smartphone.id, name: 'Storage', value: '256GB' },
+  1028→      { productId: smartphone.id, name: 'Camera', value: '108MP + 12MP + 8MP' },
+  1029→      { productId: smartphone.id, name: 'Battery', value: '5000mAh' },
+  1030→      { productId: smartphone.id, name: 'OS', value: 'Android 14' },
+  1031→    ],
+  1032→  });
+  1033→
+  1034→  const laptop = products[1];
+  1035→  await prisma.productAttribute.createMany({
+  1036→    data: [
+  1037→      { productId: laptop.id, name: 'Display', value: '14" 2K IPS' },
+  1038→      { productId: laptop.id, name: 'Processor', value: 'Intel Core i7-1365U' },
+  1039→      { productId: laptop.id, name: 'RAM', value: '16GB DDR5' },
+  1040→      { productId: laptop.id, name: 'Storage', value: '512GB NVMe SSD' },
+  1041→      { productId: laptop.id, name: 'Battery', value: '65Wh' },
+  1042→      { productId: laptop.id, name: 'Weight', value: '1.4 kg' },
+  1043→    ],
+  1044→  });
+  1045→
+  1046→  console.log('✅ Created product attributes');
+  1047→
+  1048→  // ============ FLASH DEALS ============
+  1049→  const now = new Date();
+  1050→  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  1051→  const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  1052→
+  1053→  await prisma.flashDeal.createMany({
+  1054→    data: [
+  1055→      {
+  1056→        productId: products[0].id, // TechVision Pro 15 Smartphone
+  1057→        discountPercent: 15,
+  1058→        startDate: now,
+  1059→        endDate: nextWeek,
+  1060→        maxQuantity: 20,
+  1061→        soldQuantity: 8,
+  1062→        isActive: true,
+  1063→      },
+  1064→      {
+  1065→        productId: products[2].id, // TechVision AirPods Pro
+  1066→        discountPercent: 30,
+  1067→        startDate: now,
+  1068→        endDate: tomorrow,
+  1069→        maxQuantity: 50,
+  1070→        soldQuantity: 35,
+  1071→        isActive: true,
+  1072→      },
+  1073→      {
+  1074→        productId: products[4].id, // StyleHub Silk Saree
+  1075→        discountPercent: 25,
+  1076→        startDate: now,
+  1077→        endDate: nextWeek,
+  1078→        maxQuantity: 30,
+  1079→        soldQuantity: 12,
+  1080→        isActive: true,
+  1081→      },
+  1082→      {
+  1083→        productId: products[22].id, // TechVision SmartWatch X1
+  1084→        discountPercent: 20,
+  1085→        startDate: now,
+  1086→        endDate: nextWeek,
+  1087→        maxQuantity: 25,
+  1088→        soldQuantity: 10,
+  1089→        isActive: true,
+  1090→      },
+  1091→    ],
+  1092→  });
+  1093→
+  1094→  console.log('✅ Created flash deals');
+  1095→
+  1096→  // ============ COUPONS ============
+  1097→  const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  1098→
+  1099→  await prisma.coupon.createMany({
+  1100→    data: [
+  1101→      {
+  1102→        code: 'WELCOME10',
+  1103→        type: 'percentage',
+  1104→        value: 10,
+  1105→        minOrderAmount: 1000,
+  1106→        maxDiscount: 2000,
+  1107→        usageLimit: 100,
+  1108→        usedCount: 23,
+  1109→        perUserLimit: 1,
+  1110→        startDate: now,
+  1111→        endDate: nextMonth,
+  1112→        isActive: true,
+  1113→      },
+  1114→      {
+  1115→        code: 'SAVE20',
+  1116→        type: 'percentage',
+  1117→        value: 20,
+  1118→        minOrderAmount: 3000,
+  1119→        maxDiscount: 5000,
+  1120→        usageLimit: 50,
+  1121→        usedCount: 8,
+  1122→        perUserLimit: 2,
+  1123→        startDate: now,
+  1124→        endDate: nextMonth,
+  1125→        isActive: true,
+  1126→      },
+  1127→      {
+  1128→        code: 'FREESHIP',
+  1129→        type: 'fixed',
+  1130→        value: 0,
+  1131→        minOrderAmount: 5000,
+  1132→        usageLimit: 200,
+  1133→        usedCount: 45,
+  1134→        perUserLimit: 3,
+  1135→        startDate: now,
+  1136→        endDate: nextMonth,
+  1137→        isActive: true,
+  1138→      },
+  1139→      {
+  1140→        code: 'FIRSTORDER',
+  1141→        type: 'percentage',
+  1142→        value: 15,
+  1143→        minOrderAmount: 2000,
+  1144→        maxDiscount: 3000,
+  1145→        usageLimit: 500,
+  1146→        usedCount: 112,
+  1147→        perUserLimit: 1,
+  1148→        startDate: now,
+  1149→        endDate: nextMonth,
+  1150→        isActive: true,
+  1151→      },
+  1152→    ],
+  1153→  });
+  1154→
+  1155→  console.log('✅ Created coupons');
+  1156→
+  1157→  // ============ SHIPPING ZONES & METHODS ============
+  1158→  const bdZone = await prisma.shippingZone.create({
+  1159→    data: {
+  1160→      name: 'Bangladesh',
+  1161→      regions: JSON.stringify(['BD']),
+  1162→      isActive: true,
+  1163→    },
+  1164→  });
+  1165→
+  1166→  await prisma.shippingMethod.createMany({
+  1167→    data: [
+  1168→      {
+  1169→        zoneId: bdZone.id,
+  1170→        name: 'Standard Delivery',
+  1171→        type: 'flat_rate',
+  1172→        cost: 80,
+  1173→        estimatedDays: '3-5 business days',
+  1174→        isActive: true,
+  1175→      },
+  1176→      {
+  1177→        zoneId: bdZone.id,
+  1178→        name: 'Express Delivery',
+  1179→        type: 'flat_rate',
+  1180→        cost: 150,
+  1181→        estimatedDays: '1-2 business days',
+  1182→        isActive: true,
+  1183→      },
+  1184→      {
+  1185→        zoneId: bdZone.id,
+  1186→        name: 'Free Shipping',
+  1187→        type: 'price_based',
+  1188→        cost: 0,
+  1189→        minOrderAmount: 5000,
+  1190→        estimatedDays: '3-5 business days',
+  1191→        isActive: true,
+  1192→      },
+  1193→    ],
+  1194→  });
+  1195→
+  1196→  console.log('✅ Created shipping zones & methods');
+  1197→
+  1198→  // ============ ORDERS ============
+  1199→  const ordersData = [
+  1200→    {
+  1201→      orderNumber: 'ORD-2024-001',
+  1202→      userId: customer.id,
+  1203→      status: 'delivered',
+  1204→      subtotal: 48998,
+  1205→      discountAmount: 4900,
+  1206→      shippingCost: 0,
+  1207→      taxAmount: 0,
+  1208→      totalAmount: 44098,
+  1209→      shippingMethod: 'Free Shipping',
+  1210→      trackingNumber: 'BD123456789',
+  1211→      shippedAt: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000),
+  1212→      deliveredAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000),
+  1213→      paymentMethod: 'bkash',
+  1214→      paymentStatus: 'paid',
+  1215→      paidAt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+  1216→      transactionId: 'BK123456789',
+  1217→      billingAddress: JSON.stringify({ firstName: 'Rahim', lastName: 'Ahmed', phone: '+8801712000000', street: '123 Gulshan Avenue', city: 'Dhaka', state: 'Dhaka', zipCode: '1212', country: 'Bangladesh' }),
+  1218→      shippingAddress: JSON.stringify({ firstName: 'Rahim', lastName: 'Ahmed', phone: '+8801712000000', street: '123 Gulshan Avenue', city: 'Dhaka', state: 'Dhaka', zipCode: '1212', country: 'Bangladesh' }),
+  1219→      couponCode: 'SAVE20',
+  1220→      items: [
+  1221→        { productId: products[0].id, productName: 'TechVision Pro 15 Smartphone', productSku: 'TV-PRO15-001', productImage: '/products/smartphone-1.jpg', quantity: 1, unitPrice: 45999, totalPrice: 45999 },
+  1222→        { productId: products[2].id, productName: 'TechVision AirPods Pro', productSku: 'TV-AP-PRO-001', productImage: '/products/earbuds-1.jpg', quantity: 1, unitPrice: 8999, totalPrice: 8999 },
+  1223→      ],
+  1224→    },
+  1225→    {
+  1226→      orderNumber: 'ORD-2024-002',
+  1227→      userId: customer.id,
+  1228→      status: 'shipped',
+  1229→      subtotal: 6498,
+  1230→      discountAmount: 0,
+  1231→      shippingCost: 80,
+  1232→      taxAmount: 0,
+  1233→      totalAmount: 6578,
+  1234→      shippingMethod: 'Standard Delivery',
+  1235→      trackingNumber: 'BD987654321',
+  1236→      shippedAt: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000),
+  1237→      paymentMethod: 'nagad',
+  1238→      paymentStatus: 'paid',
+  1239→      paidAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000),
+  1240→      transactionId: 'NG987654321',
+  1241→      billingAddress: JSON.stringify({ firstName: 'Rahim', lastName: 'Ahmed', phone: '+8801712000000', street: '123 Gulshan Avenue', city: 'Dhaka', state: 'Dhaka', zipCode: '1212', country: 'Bangladesh' }),
+  1242→      shippingAddress: JSON.stringify({ firstName: 'Rahim', lastName: 'Ahmed', phone: '+8801712000000', street: '456 Motijheel C/A', city: 'Dhaka', state: 'Dhaka', zipCode: '1223', country: 'Bangladesh' }),
+  1243→      items: [
+  1244→        { productId: products[3].id, productName: 'StyleHub Premium Cotton Shirt', productSku: 'SH-SHIRT-001', productImage: '/products/shirt-1.jpg', quantity: 2, unitPrice: 2499, totalPrice: 4998 },
+  1245→        { productId: products[8].id, productName: 'PureCare Vitamin C Brightening Cream', productSku: 'PC-VC-CREAM-001', productImage: '/products/cream-1.jpg', quantity: 1, unitPrice: 1299, totalPrice: 1299 },
+  1246→      ],
+  1247→    },
+  1248→    {
+  1249→      orderNumber: 'ORD-2024-003',
+  1250→      userId: customer2.id,
+  1251→      status: 'processing',
+  1252→      subtotal: 24999,
+  1253→      discountAmount: 2500,
+  1254→      shippingCost: 0,
+  1255→      taxAmount: 0,
+  1256→      totalAmount: 22499,
+  1257→      shippingMethod: 'Free Shipping',
+  1258→      paymentMethod: 'cod',
+  1259→      paymentStatus: 'pending',
+  1260→      billingAddress: JSON.stringify({ firstName: 'Fatima', lastName: 'Begum', phone: '+8801714000000', street: '789 Dhanmondi Road', city: 'Dhaka', state: 'Dhaka', zipCode: '1205', country: 'Bangladesh' }),
+  1261→      shippingAddress: JSON.stringify({ firstName: 'Fatima', lastName: 'Begum', phone: '+8801714000000', street: '789 Dhanmondi Road', city: 'Dhaka', state: 'Dhaka', zipCode: '1205', country: 'Bangladesh' }),
+  1262→      couponCode: 'WELCOME10',
+  1263→      items: [
+  1264→        { productId: products[6].id, productName: 'HomeGlow 3-Seater Fabric Sofa', productSku: 'HG-SOFA-001', productImage: '/products/sofa-1.jpg', quantity: 1, unitPrice: 24999, totalPrice: 24999 },
+  1265→      ],
+  1266→    },
+  1267→    {
+  1268→      orderNumber: 'ORD-2024-004',
+  1269→      userId: customer2.id,
+  1270→      status: 'pending',
+  1271→      subtotal: 5498,
+  1272→      discountAmount: 0,
+  1273→      shippingCost: 80,
+  1274→      taxAmount: 0,
+  1275→      totalAmount: 5578,
+  1276→      shippingMethod: 'Standard Delivery',
+  1277→      paymentMethod: 'bkash',
+  1278→      paymentStatus: 'pending',
+  1279→      billingAddress: JSON.stringify({ firstName: 'Fatima', lastName: 'Begum', phone: '+8801714000000', street: '789 Dhanmondi Road', city: 'Dhaka', state: 'Dhaka', zipCode: '1205', country: 'Bangladesh' }),
+  1280→      shippingAddress: JSON.stringify({ firstName: 'Fatima', lastName: 'Begum', phone: '+8801714000000', street: '789 Dhanmondi Road', city: 'Dhaka', state: 'Dhaka', zipCode: '1205', country: 'Bangladesh' }),
+  1281→      items: [
+  1282→        { productId: products[18].id, productName: 'GemCraft 22K Gold Plated Necklace Set', productSku: 'GC-NECK-001', productImage: '/products/necklace-1.jpg', quantity: 1, unitPrice: 3499, totalPrice: 3499 },
+  1283→        { productId: products[9].id, productName: 'PureCare Coconut Hair Oil', productSku: 'PC-HOIL-001', productImage: '/products/hairoil-1.jpg', quantity: 4, unitPrice: 499, totalPrice: 1996 },
+  1284→      ],
+  1285→    },
+  1286→    {
+  1287→      orderNumber: 'ORD-2024-005',
+  1288→      userId: customer.id,
+  1289→      status: 'completed',
+  1290→      subtotal: 11498,
+  1291→      discountAmount: 0,
+  1292→      shippingCost: 150,
+  1293→      taxAmount: 0,
+  1294→      totalAmount: 11648,
+  1295→      shippingMethod: 'Express Delivery',
+  1296→      trackingNumber: 'BD555666777',
+  1297→      shippedAt: new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000),
+  1298→      deliveredAt: new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000),
+  1299→      paymentMethod: 'stripe',
+  1300→      paymentStatus: 'paid',
+  1301→      paidAt: new Date(now.getTime() - 12 * 24 * 60 * 60 * 1000),
+  1302→      transactionId: 'ST555666777',
+  1303→      billingAddress: JSON.stringify({ firstName: 'Rahim', lastName: 'Ahmed', phone: '+8801712000000', street: '123 Gulshan Avenue', city: 'Dhaka', state: 'Dhaka', zipCode: '1212', country: 'Bangladesh' }),
+  1304→      shippingAddress: JSON.stringify({ firstName: 'Rahim', lastName: 'Ahmed', phone: '+8801712000000', street: '123 Gulshan Avenue', city: 'Dhaka', state: 'Dhaka', zipCode: '1212', country: 'Bangladesh' }),
+  1305→      items: [
+  1306→        { productId: products[11].id, productName: 'ActiveLife Rubber Coated Dumbbell Set', productSku: 'AL-DB-001', productImage: '/products/dumbbell-1.jpg', quantity: 1, unitPrice: 2999, totalPrice: 2999 },
+  1307→        { productId: products[22].id, productName: 'TechVision SmartWatch X1', productSku: 'TV-SW-X1-001', productImage: '/products/smartwatch-1.jpg', quantity: 1, unitPrice: 6999, totalPrice: 6999 },
+  1308→        { productId: products[10].id, productName: 'ActiveLife Premium Yoga Mat', productSku: 'AL-YMAT-001', productImage: '/products/yogamat-1.jpg', quantity: 1, unitPrice: 1499, totalPrice: 1499 },
+  1309→      ],
+  1310→    },
+  1311→    {
+  1312→      orderNumber: 'ORD-2024-006',
+  1313→      userId: customer2.id,
+  1314→      status: 'cancelled',
+  1315→      subtotal: 3199,
+  1316→      discountAmount: 0,
+  1317→      shippingCost: 80,
+  1318→      taxAmount: 0,
+  1319→      totalAmount: 3279,
+  1320→      shippingMethod: 'Standard Delivery',
+  1321→      paymentMethod: 'cod',
+  1322→      paymentStatus: 'pending',
+  1323→      adminNotes: 'Customer requested cancellation',
+  1324→      billingAddress: JSON.stringify({ firstName: 'Fatima', lastName: 'Begum', phone: '+8801714000000', street: '789 Dhanmondi Road', city: 'Dhaka', state: 'Dhaka', zipCode: '1205', country: 'Bangladesh' }),
+  1325→      shippingAddress: JSON.stringify({ firstName: 'Fatima', lastName: 'Begum', phone: '+8801714000000', street: '789 Dhanmondi Road', city: 'Dhaka', state: 'Dhaka', zipCode: '1205', country: 'Bangladesh' }),
+  1326→      items: [
+  1327→        { productId: products[14].id, productName: 'PlayZone Creative Building Blocks Set', productSku: 'PZ-BLOCK-001', productImage: '/products/blocks-1.jpg', quantity: 1, unitPrice: 2499, totalPrice: 2499 },
+  1328→        { productId: products[16].id, productName: 'FreshMart Premium CTC Tea', productSku: 'FM-TEA-001', productImage: '/products/tea-1.jpg', quantity: 1, unitPrice: 399, totalPrice: 399 },
+  1329→      ],
+  1330→    },
+  1331→  ];
+  1332→
+  1333→  for (const orderData of ordersData) {
+  1334→    const { items, ...orderInfo } = orderData;
+  1335→    const order = await prisma.order.create({
+  1336→      data: {
+  1337→        ...orderInfo,
+  1338→        items: {
+  1339→          create: items.map(item => ({
+  1340→            ...item,
+  1341→            productId: item.productId,
+  1342→          })),
+  1343→        },
+  1344→      },
+  1345→    });
+  1346→
+  1347→    // Create status history for each order
+  1348→    await prisma.orderStatusHistory.createMany({
+  1349→      data: [
+  1350→        { orderId: order.id, status: 'pending', comment: 'Order placed', updatedBy: order.userId },
+  1351→        ...(order.status !== 'pending' ? [{ orderId: order.id, status: 'processing', comment: 'Order is being processed', updatedBy: 'system' }] : []),
+  1352→        ...(order.status === 'shipped' || order.status === 'delivered' || order.status === 'completed' ? [{ orderId: order.id, status: 'confirmed', comment: 'Order confirmed', updatedBy: 'system' }] : []),
+  1353→        ...(order.status === 'shipped' || order.status === 'delivered' || order.status === 'completed' ? [{ orderId: order.id, status: 'shipped', comment: 'Order shipped', updatedBy: 'system' }] : []),
+  1354→        ...(order.status === 'delivered' || order.status === 'completed' ? [{ orderId: order.id, status: order.status, comment: `Order ${order.status}`, updatedBy: 'system' }] : []),
+  1355→        ...(order.status === 'cancelled' ? [{ orderId: order.id, status: 'cancelled', comment: 'Order cancelled', updatedBy: 'system' }] : []),
+  1356→      ],
+  1357→    });
+  1358→  }
+  1359→
+  1360→  console.log('✅ Created orders');
+  1361→
+  1362→  // ============ REVIEWS ============
+  1363→  const reviewsData = [
+  1364→    { productId: products[0].id, userId: customer.id, rating: 5, title: 'Best smartphone I have ever used!', comment: 'The camera quality is amazing and the battery lasts all day. Highly recommend this phone to anyone looking for a premium experience.', isVerified: true, isApproved: true, helpfulCount: 15 },
+  1365→    { productId: products[0].id, userId: customer2.id, rating: 4, title: 'Great phone, minor issues', comment: 'Overall a great phone with excellent display and performance. The only issue is it gets slightly warm during heavy gaming. Still a solid choice.', isVerified: true, isApproved: true, helpfulCount: 8 },
+  1366→    { productId: products[1].id, userId: customer.id, rating: 5, title: 'Perfect for work', comment: 'Lightweight, powerful, and the battery lasts through my entire workday. The 2K display is gorgeous. Best laptop for the price.', isVerified: true, isApproved: true, helpfulCount: 12 },
+  1367→    { productId: products[2].id, userId: customer2.id, rating: 4, title: 'Good sound quality', comment: 'The noise cancellation is top-notch and the sound quality is impressive. Wish the bass was a bit stronger though. Comfortable for long listening sessions.', isVerified: true, isApproved: true, helpfulCount: 6 },
+  1368→    { productId: products[3].id, userId: customer.id, rating: 5, title: 'Excellent quality shirt', comment: 'The cotton quality is superb and the fit is perfect. I ordered 3 more in different colors after trying this one. Great value for money!', isVerified: true, isApproved: true, helpfulCount: 10 },
+  1369→    { productId: products[4].id, userId: customer2.id, rating: 5, title: 'Stunning saree!', comment: 'The silk quality is amazing and the golden thread work is intricate and beautiful. Got so many compliments at the wedding. Worth every taka!', isVerified: true, isApproved: true, helpfulCount: 20 },
+  1370→    { productId: products[8].id, userId: customer.id, rating: 4, title: 'Good for daily use', comment: 'I have been using this cream for a month now and can see visible improvement in my skin tone. The only downside is the packaging could be better.', isVerified: true, isApproved: true, helpfulCount: 7 },
+  1371→    { productId: products[11].id, userId: customer.id, rating: 5, title: 'Solid build quality', comment: 'These dumbbells are well-built with a comfortable grip. The rubber coating is durable and protects the floor. Great for home workouts.', isVerified: true, isApproved: true, helpfulCount: 9 },
+  1372→    { productId: products[22].id, userId: customer2.id, rating: 5, title: 'Best budget smartwatch', comment: 'Incredible value for money! The battery lasts 12+ days on a single charge. The health tracking features are accurate and the display is bright and clear.', isVerified: true, isApproved: true, helpfulCount: 18 },
+  1373→    { productId: products[14].id, userId: customer.id, rating: 4, title: 'Kids love it', comment: 'My children spend hours building different structures. The blocks are good quality and fit well together. The instruction booklet is helpful for beginners.', isVerified: true, isApproved: true, helpfulCount: 5 },
+  1374→    { productId: products[6].id, userId: customer2.id, rating: 4, title: 'Comfortable and stylish', comment: 'The sofa looks great in my living room. The cushion firmness is just right. Delivery was smooth and the assembly was easy with the included tools.', isVerified: true, isApproved: true, helpfulCount: 11 },
+  1375→    { productId: products[19].id, userId: customer.id, rating: 5, title: 'Beautiful necklace set', comment: 'The design is elegant and the gold plating looks authentic. The crystal accents add a nice sparkle. Comes in a nice gift box too!', isVerified: true, isApproved: true, helpfulCount: 14 },
+  1376→  ];
+  1377→
+  1378→  for (const review of reviewsData) {
+  1379→    await prisma.review.create({ data: review });
+  1380→  }
+  1381→
+  1382→  console.log('✅ Created reviews');
+  1383→
+  1384→  // ============ BLOG CATEGORIES & POSTS ============
+  1385→  const blogCat1 = await prisma.blogCategory.create({
+  1386→    data: {
+  1387→      name: 'Shopping Tips',
+  1388→      slug: 'shopping-tips',
+  1389→      description: 'Tips and tricks for smart shopping in Bangladesh',
+  1390→    },
+  1391→  });
+  1392→
+  1393→  const blogCat2 = await prisma.blogCategory.create({
+  1394→    data: {
+  1395→      name: 'Tech News',
+  1396→      slug: 'tech-news',
+  1397→      description: 'Latest technology news and reviews',
+  1398→    },
+  1399→  });
+  1400→
+  1401→  await prisma.blogPost.createMany({
+  1402→    data: [
+  1403→      {
+  1404→        title: '10 Smart Shopping Tips to Save Money in Bangladesh',
+  1405→        slug: 'smart-shopping-tips-bangladesh',
+  1406→        content: `<h2>Smart Shopping in Bangladesh</h2>
+  1407→<p>Shopping smart is not just about finding the lowest price—it is about getting the best value for your money. Here are 10 tips to help you shop smarter in Bangladesh.</p>
+  1408→
+  1409→<h3>1. Compare Prices Online</h3>
+  1410→<p>Before making any purchase, take a few minutes to compare prices across different online stores. You might be surprised at the price differences for the same product.</p>
+  1411→
+  1412→<h3>2. Use Coupon Codes</h3>
+  1413→<p>Many online stores in Bangladesh offer coupon codes that can save you significant amounts. Look for codes like WELCOME10 for first-time buyers.</p>
+  1414→
+  1415→<h3>3. Shop During Sales</h3>
+  1416→<p>Major sales events like Eid sales, Pohela Boishakh sales, and Black Friday deals offer the best discounts of the year.</p>
+  1417→
+  1418→<h3>4. Sign Up for Newsletters</h3>
+  1419→<p>Stores often send exclusive deals to their newsletter subscribers. This is an easy way to stay updated on the latest offers.</p>
+  1420→
+  1421→<h3>5. Check Return Policies</h3>
+  1422→<p>Always check the return and exchange policies before buying. This is especially important for clothing and electronics.</p>
+  1423→
+  1424→<h3>6. Read Reviews</h3>
+  1425→<p>Customer reviews are invaluable for making informed decisions. Pay attention to verified purchase reviews for the most reliable feedback.</p>
+  1426→
+  1427→<h3>7. Consider Total Cost</h3>
+  1428→<p>Don't forget to factor in shipping costs, taxes, and any additional fees when comparing prices.</p>
+  1429→
+  1430→<h3>8. Use Mobile Payment Methods</h3>
+  1431→<p>Services like bKash and Nagad often have cashback offers that can save you extra money on your purchases.</p>
+  1432→
+  1433→<h3>9. Buy in Bulk for Essentials</h3>
+  1434→<p>For household essentials and groceries, buying in bulk can save you money in the long run.</p>
+  1435→
+  1436→<h3>10. Follow Your Favorite Brands</h3>
+  1437→<p>Following brands on social media can help you stay updated on flash sales and limited-time offers.</p>`,
+  1438→        excerpt: 'Learn how to save money while shopping online in Bangladesh with these practical tips and tricks.',
+  1439→        featuredImage: '/blog/shopping-tips.jpg',
+  1440→        authorId: admin.id,
+  1441→        categoryId: blogCat1.id,
+  1442→        tags: JSON.stringify(['shopping', 'tips', 'bangladesh', 'savings']),
+  1443→        status: 'published',
+  1444→        publishedAt: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000),
+  1445→        viewCount: 342,
+  1446→      },
+  1447→      {
+  1448→        title: 'TechVision Pro 15 Review: The Best Smartphone of 2024?',
+  1449→        slug: 'techvision-pro-15-review',
+  1450→        content: `<h2>TechVision Pro 15: A Complete Review</h2>
+  1451→<p>We spent two weeks with the TechVision Pro 15 to bring you this comprehensive review. Is it really the best smartphone of 2024? Let's find out.</p>
+  1452→
+  1453→<h3>Design and Build</h3>
+  1454→<p>The TechVision Pro 15 features a sleek aluminum frame with Gorilla Glass Victus on both sides. At just 7.6mm thin and 195g, it feels premium in hand.</p>
+  1455→
+  1456→<h3>Display</h3>
+  1457→<p>The 6.7-inch AMOLED display with 120Hz refresh rate is simply stunning. Colors are vibrant, blacks are deep, and the brightness is excellent even under direct sunlight.</p>
+  1458→
+  1459→<h3>Camera Performance</h3>
+  1460→<p>The 108MP main camera captures stunning details. The night mode is impressive, and the ultra-wide lens offers minimal distortion. Video recording up to 8K is a nice bonus.</p>
+  1461→
+  1462→<h3>Performance</h3>
+  1463→<p>Powered by the Snapdragon 8 Gen 2 with 12GB RAM, this phone handles everything you throw at it. Gaming, multitasking, and heavy apps run smoothly without any lag.</p>
+  1464→
+  1465→<h3>Battery Life</h3>
+  1466→<p>The 5000mAh battery easily lasts a full day of heavy use. The 67W fast charging gets you from 0 to 100% in just 38 minutes.</p>
+  1467→
+  1468→<h3>Verdict</h3>
+  1469→<p>At ৳45,999, the TechVision Pro 15 offers incredible value. It competes with phones that cost significantly more. Highly recommended!</p>`,
+  1470→        excerpt: 'Our in-depth review of the TechVision Pro 15 smartphone - is it worth the hype?',
+  1471→        featuredImage: '/blog/phone-review.jpg',
+  1472→        authorId: admin.id,
+  1473→        categoryId: blogCat2.id,
+  1474→        tags: JSON.stringify(['review', 'smartphone', 'techvision', 'tech']),
+  1475→        status: 'published',
+  1476→        publishedAt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+  1477→        viewCount: 891,
+  1478→      },
+  1479→      {
+  1480→        title: 'How to Create a Beautiful Home on a Budget',
+  1481→        slug: 'beautiful-home-on-budget',
+  1482→        content: `<h2>Creating Your Dream Home Without Breaking the Bank</h2>
+  1483→<p>Transforming your living space does not have to cost a fortune. With creativity and smart choices, you can create a beautiful home that reflects your personality.</p>
+  1484→
+  1485→<h3>Start with a Plan</h3>
+  1486→<p>Before buying anything, create a plan. Decide on your style, color scheme, and budget for each room.</p>
+  1487→
+  1488→<h3>Invest in Key Pieces</h3>
+  1489→<p>Spend more on items you use daily like a quality sofa or bed. Save on decorative items that you can always upgrade later.</p>
+  1490→
+  1491→<h3>Shop Second-Hand</h3>
+  1492→<p>Bangladesh has amazing second-hand furniture markets. With a little cleaning and some paint, you can find incredible deals.</p>
+  1493→
+  1494→<h3>DIY Decor</h3>
+  1495→<p>From wall art to planters, there are countless DIY projects that can add personality to your home at minimal cost.</p>
+  1496→
+  1497→<h3>Lighting Matters</h3>
+  1498→<p>Good lighting can completely transform a space. Invest in a few quality lamps and use warm bulbs for a cozy atmosphere.</p>`,
+  1499→        excerpt: 'Transform your living space without spending a fortune with these budget-friendly home decor tips.',
+  1500→        featuredImage: '/blog/home-decor.jpg',
+  1501→        authorId: admin.id,
+  1502→        categoryId: blogCat1.id,
+  1503→        tags: JSON.stringify(['home', 'decor', 'budget', 'tips']),
+  1504→        status: 'published',
+  1505→        publishedAt: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000),
+  1506→        viewCount: 567,
+  1507→      },
+  1508→    ],
+  1509→  });
+  1510→
+  1511→  console.log('✅ Created blog posts');
+  1512→
+  1513→  // ============ SETTINGS ============
+  1514→  await prisma.setting.createMany({
+  1515→    data: [
+  1516→      { key: 'store_name', value: 'ShopBD', group: 'general' },
+  1517→      { key: 'store_tagline', value: 'Bangladesh\'s Premier Online Marketplace', group: 'general' },
+  1518→      { key: 'store_email', value: 'support@shopbd.com', group: 'general' },
+  1519→      { key: 'store_phone', value: '+8801700000000', group: 'general' },
+  1520→      { key: 'store_address', value: 'Gulshan, Dhaka 1212, Bangladesh', group: 'general' },
+  1521→      { key: 'currency', value: 'BDT', group: 'general' },
+  1522→      { key: 'currency_symbol', value: '৳', group: 'general' },
+  1523→      { key: 'tax_rate', value: '0', group: 'general' },
+  1524→      { key: 'tax_inclusive', value: 'true', group: 'general' },
+  1525→      { key: 'free_shipping_minimum', value: '5000', group: 'shipping' },
+  1526→      { key: 'standard_shipping_cost', value: '80', group: 'shipping' },
+  1527→      { key: 'express_shipping_cost', value: '150', group: 'shipping' },
+  1528→      { key: 'allow_cod', value: 'true', group: 'payment' },
+  1529→      { key: 'allow_bkash', value: 'true', group: 'payment' },
+  1530→      { key: 'allow_nagad', value: 'true', group: 'payment' },
+  1531→      { key: 'allow_stripe', value: 'true', group: 'payment' },
+  1532→      { key: 'order_prefix', value: 'ORD', group: 'general' },
+  1533→      { key: 'products_per_page', value: '12', group: 'general' },
+  1534→      { key: 'enable_reviews', value: 'true', group: 'general' },
+  1535→      { key: 'enable_wishlist', value: 'true', group: 'general' },
+  1536→      { key: 'seo_title', value: 'ShopBD - Online Shopping in Bangladesh', group: 'seo' },
+  1537→      { key: 'seo_description', value: 'Shop the best products at the lowest prices in Bangladesh. Free delivery, easy returns, and secure payment options.', group: 'seo' },
+  1538→      { key: 'facebook_url', value: 'https://facebook.com/shopbd', group: 'general' },
+  1539→      { key: 'instagram_url', value: 'https://instagram.com/shopbd', group: 'general' },
+  1540→      { key: 'youtube_url', value: 'https://youtube.com/shopbd', group: 'general' },
+  1541→    ],
+  1542→  });
+  1543→
+  1544→  console.log('✅ Created settings');
+  1545→
+  1546→  // ============ CART ITEMS (demo) ============
+  1547→  await prisma.cartItem.createMany({
+  1548→    data: [
+  1549→      { userId: customer.id, productId: products[5].id, quantity: 1 },
+  1550→      { userId: customer.id, productId: products[17].id, quantity: 2 },
+  1551→      { userId: customer2.id, productId: products[0].id, quantity: 1 },
+  1552→    ],
+  1553→  });
+  1554→
+  1555→  console.log('✅ Created cart items');
+  1556→
+  1557→  // ============ WISHLIST ITEMS (demo) ============
+  1558→  await prisma.cartItem.createMany({
+  1559→    data: [
+  1560→      // (using customer for wishlist below)
+  1561→    ],
+  1562→  });
+  1563→
+  1564→  await prisma.wishlistItem.createMany({
+  1565→    data: [
+  1566→      { userId: customer.id, productId: products[1].id },
+  1567→      { userId: customer.id, productId: products[6].id },
+  1568→      { userId: customer.id, productId: products[19].id },
+  1569→      { userId: customer2.id, productId: products[0].id },
+  1570→      { userId: customer2.id, productId: products[22].id },
+  1571→    ],
+  1572→  });
+  1573→
+  1574→  console.log('✅ Created wishlist items');
+  1575→
+  1576→  // ============ NOTIFICATIONS (demo) ============
+  1577→  await prisma.notification.createMany({
+  1578→    data: [
+  1579→      { userId: customer.id, title: 'Order Delivered', message: 'Your order ORD-2024-001 has been delivered successfully!', type: 'order', link: '/orders/ORD-2024-001' },
+  1580→      { userId: customer.id, title: 'Flash Deal Alert!', message: 'TechVision AirPods Pro is on flash sale! 30% off for a limited time.', type: 'promotion', link: '/flash-deals' },
+  1581→      { userId: customer.id, title: 'Order Shipped', message: 'Your order ORD-2024-002 has been shipped and is on its way.', type: 'order', link: '/orders/ORD-2024-002' },
+  1582→      { userId: customer2.id, title: 'Welcome to ShopBD!', message: 'Thank you for joining ShopBD. Use code WELCOME10 for 10% off your first order!', type: 'promotion' },
+  1583→      { userId: customer2.id, title: 'Order Confirmed', message: 'Your order ORD-2024-003 has been confirmed and is being processed.', type: 'order', link: '/orders/ORD-2024-003' },
+  1584→    ],
+  1585→  });
+  1586→
+  1587→  console.log('✅ Created notifications');
+  1588→
+  1589→  // ============ NEWSLETTER SUBSCRIBERS ============
+  1590→  await prisma.newsletterSubscriber.createMany({
+  1591→    data: [
+  1592→      { email: 'subscriber1@example.com', source: 'footer' },
+  1593→      { email: 'subscriber2@example.com', source: 'popup' },
+  1594→      { email: 'subscriber3@example.com', source: 'checkout' },
+  1595→    ],
+  1596→  });
+  1597→
+  1598→  console.log('✅ Created newsletter subscribers');
+  1599→
+  1600→  console.log('\n🎉 Seed completed successfully!');
+  1601→  console.log('\n📋 Demo Accounts:');
+  1602→  console.log('   Admin:     admin@shopbd.com / password123');
+  1603→  console.log('   Customer:  customer@shopbd.com / password123');
+  1604→  console.log('   Vendor:    vendor@shopbd.com / password123');
+  1605→}
+  1606→
+  1607→main()
+  1608→  .catch((e) => {
+  1609→    console.error('❌ Seed failed:', e);
+  1610→    process.exit(1);
+  1611→  })
+  1612→  .finally(async () => {
+  1613→    await prisma.$disconnect();
+  1614→  });
+  1615→
