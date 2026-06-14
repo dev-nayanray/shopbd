@@ -1,0 +1,743 @@
+     1→import { createServer } from 'http'
+     2→import { Server, Socket } from 'socket.io'
+     3→
+     4→// ============================================================================
+     5→// Types
+     6→// ============================================================================
+     7→
+     8→interface AuthQuery {
+     9→  tenantId?: string
+    10→  userId?: string
+    11→  token?: string
+    12→  role?: string
+    13→}
+    14→
+    15→interface ConnectedUser {
+    16→  socketId: string
+    17→  userId: string
+    18→  tenantId: string
+    19→  role: string
+    20→  connectedAt: Date
+    21→  namespaces: Set<string>
+    22→}
+    23→
+    24→interface OrderUpdatePayload {
+    25→  orderId: string
+    26→  tenantId: string
+    27→  status: string
+    28→  previousStatus?: string
+    29→  updatedAt: string
+    30→  updatedBy?: string
+    31→  metadata?: Record<string, unknown>
+    32→}
+    33→
+    34→interface InventoryUpdatePayload {
+    35→  productId: string
+    36→  tenantId: string
+    37→  sku: string
+    38→  previousStock: number
+    39→  currentStock: number
+    40→  warehouseId?: string
+    41→  reason?: string
+    42→  updatedAt: string
+    43→}
+    44→
+    45→interface LowStockPayload {
+    46→  productId: string
+    47→  tenantId: string
+    48→  sku: string
+    49→  productName: string
+    50→  currentStock: number
+    51→  threshold: number
+    52→  warehouseId?: string
+    53→  alertedAt: string
+    54→}
+    55→
+    56→interface ChatMessagePayload {
+    57→  conversationId: string
+    58→  tenantId: string
+    59→  messageId: string
+    60→  senderId: string
+    61→  senderName: string
+    62→  content: string
+    63→  type: 'text' | 'image' | 'file' | 'system'
+    64→  timestamp: string
+    65→}
+    66→
+    67→interface NotificationPayload {
+    68→  userId: string
+    69→  tenantId: string
+    70→  type: 'order' | 'inventory' | 'payment' | 'system' | 'marketing' | 'support'
+    71→  title: string
+    72→  message: string
+    73→  priority: 'low' | 'normal' | 'high' | 'urgent'
+    74→  link?: string
+    75→  metadata?: Record<string, unknown>
+    76→  timestamp: string
+    77→}
+    78→
+    79→interface AnalyticsEventPayload {
+    80→  tenantId: string
+    81→  eventType: string
+    82→  data: Record<string, unknown>
+    83→  timestamp: string
+    84→  source?: string
+    85→}
+    86→
+    87→// ============================================================================
+    88→// State
+    89→// ============================================================================
+    90→
+    91→const connectedUsers = new Map<string, ConnectedUser>()       // socketId -> ConnectedUser
+    92→const userSockets = new Map<string, Set<string>>()            // userId -> Set<socketId>
+    93→const tenantRooms = new Map<string, Set<string>>()            // tenantId -> Set<socketId>
+    94→const orderSubscriptions = new Map<string, Set<string>>()     // orderId -> Set<socketId>
+    95→const chatSubscriptions = new Map<string, Set<string>>()      // conversationId -> Set<socketId>
+    96→
+    97→// ============================================================================
+    98→// Helpers
+    99→// ============================================================================
+   100→
+   101→function log(level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG', namespace: string, message: string, data?: unknown) {
+   102→  const timestamp = new Date().toISOString()
+   103→  const prefix = `[${timestamp}] [${level}] [${namespace}]`
+   104→  if (data !== undefined) {
+   105→    console.log(prefix, message, JSON.stringify(data))
+   106→  } else {
+   107→    console.log(prefix, message)
+   108→  }
+   109→}
+   110→
+   111→function getAuthFromSocket(socket: Socket): AuthQuery {
+   112→  const query = socket.handshake.query as Record<string, string | undefined>
+   113→  return {
+   114→    tenantId: query.tenantId || query.tenant_id,
+   115→    userId: query.userId || query.user_id,
+   116→    token: query.token,
+   117→    role: query.role || 'user',
+   118→  }
+   119→}
+   120→
+   121→function registerConnection(socketId: string, auth: AuthQuery, namespace: string) {
+   122→  if (!auth.userId || !auth.tenantId) return
+   123→
+   124→  const existing = connectedUsers.get(socketId)
+   125→  if (existing) {
+   126→    existing.namespaces.add(namespace)
+   127→  } else {
+   128→    connectedUsers.set(socketId, {
+   129→      socketId,
+   130→      userId: auth.userId,
+   131→      tenantId: auth.tenantId,
+   132→      role: auth.role || 'user',
+   133→      connectedAt: new Date(),
+   134→      namespaces: new Set([namespace]),
+   135→    })
+   136→  }
+   137→
+   138→  // Track by userId
+   139→  if (!userSockets.has(auth.userId)) {
+   140→    userSockets.set(auth.userId, new Set())
+   141→  }
+   142→  userSockets.get(auth.userId)!.add(socketId)
+   143→
+   144→  // Track by tenantId
+   145→  if (!tenantRooms.has(auth.tenantId)) {
+   146→    tenantRooms.set(auth.tenantId, new Set())
+   147→  }
+   148→  tenantRooms.get(auth.tenantId)!.add(socketId)
+   149→}
+   150→
+   151→function unregisterConnection(socketId: string) {
+   152→  const user = connectedUsers.get(socketId)
+   153→  if (!user) return
+   154→
+   155→  // Remove from userSockets
+   156→  const sockets = userSockets.get(user.userId)
+   157→  if (sockets) {
+   158→    sockets.delete(socketId)
+   159→    if (sockets.size === 0) {
+   160→      userSockets.delete(user.userId)
+   161→    }
+   162→  }
+   163→
+   164→  // Remove from tenantRooms
+   165→  const tenant = tenantRooms.get(user.tenantId)
+   166→  if (tenant) {
+   167→    tenant.delete(socketId)
+   168→    if (tenant.size === 0) {
+   169→      tenantRooms.delete(user.tenantId)
+   170→    }
+   171→  }
+   172→
+   173→  // Remove from order subscriptions
+   174→  for (const [orderId, subs] of orderSubscriptions.entries()) {
+   175→    subs.delete(socketId)
+   176→    if (subs.size === 0) {
+   177→      orderSubscriptions.delete(orderId)
+   178→    }
+   179→  }
+   180→
+   181→  // Remove from chat subscriptions
+   182→  for (const [conversationId, subs] of chatSubscriptions.entries()) {
+   183→    subs.delete(socketId)
+   184→    if (subs.size === 0) {
+   185→      chatSubscriptions.delete(conversationId)
+   186→    }
+   187→  }
+   188→
+   189→  connectedUsers.delete(socketId)
+   190→}
+   191→
+   192→function getStats() {
+   193→  return {
+   194→    totalConnections: connectedUsers.size,
+   195→    uniqueUsers: userSockets.size,
+   196→    activeTenants: tenantRooms.size,
+   197→    orderSubscriptions: orderSubscriptions.size,
+   198→    chatSubscriptions: chatSubscriptions.size,
+   199→    timestamp: new Date().toISOString(),
+   200→  }
+   201→}
+   202→
+   203→// ============================================================================
+   204→// HTTP Server & Socket.IO Setup
+   205→// ============================================================================
+   206→
+   207→const httpServer = createServer()
+   208→
+   209→const io = new Server(httpServer, {
+   210→  // DO NOT change the path, it is used by Caddy to forward the request to the correct port
+   211→  path: '/',
+   212→  cors: {
+   213→    origin: '*',
+   214→    methods: ['GET', 'POST'],
+   215→    credentials: true,
+   216→  },
+   217→  pingTimeout: 60000,
+   218→  pingInterval: 25000,
+   219→  connectTimeout: 30000,
+   220→  allowEIO3: true,
+   221→  transports: ['websocket', 'polling'],
+   222→})
+   223→
+   224→// ============================================================================
+   225→// Authentication Middleware
+   226→// ============================================================================
+   227→
+   228→function createAuthMiddleware(namespace: string) {
+   229→  return (socket: Socket, next: (err?: Error) => void) => {
+   230→    const auth = getAuthFromSocket(socket)
+   231→
+   232→    if (!auth.userId || !auth.tenantId) {
+   233→      log('WARN', namespace, `Connection rejected - missing auth (userId: ${auth.userId}, tenantId: ${auth.tenantId})`, {
+   234→        socketId: socket.id,
+   235→        query: socket.handshake.query,
+   236→      })
+   237→      // Allow connection but mark as unauthenticated - events will be restricted
+   238→      socket.data.authenticated = false
+   239→      socket.data.auth = auth
+   240→      next()
+   241→      return
+   242→    }
+   243→
+   244→    // Token validation (basic - in production, validate against auth service)
+   245→    if (auth.token) {
+   246→      // In a real implementation, verify the JWT token here
+   247→      // For now, presence of token is sufficient
+   248→      socket.data.authenticated = true
+   249→    } else {
+   250→      socket.data.authenticated = false
+   251→      log('WARN', namespace, `Connection without token for user ${auth.userId}`)
+   252→    }
+   253→
+   254→    socket.data.auth = auth
+   255→    registerConnection(socket.id, auth, namespace)
+   256→
+   257→    log('INFO', namespace, `User connected: ${auth.userId} (tenant: ${auth.tenantId}, role: ${auth.role})`, {
+   258→      socketId: socket.id,
+   259→    })
+   260→
+   261→    next()
+   262→  }
+   263→}
+   264→
+   265→// ============================================================================
+   266→// Main Namespace (/) - General Notifications
+   267→// ============================================================================
+   268→
+   269→const mainNs = io.of('/')
+   270→
+   271→mainNs.use(createAuthMiddleware('main'))
+   272→
+   273→mainNs.on('connection', (socket: Socket) => {
+   274→  const auth: AuthQuery = socket.data.auth || {}
+   275→
+   276→  // Auto-join tenant room
+   277→  if (auth.tenantId) {
+   278→    socket.join(`tenant:${auth.tenantId}`)
+   279→  }
+   280→
+   281→  // Auto-join user-specific room for targeted notifications
+   282→  if (auth.userId) {
+   283→    socket.join(`user:${auth.userId}`)
+   284→  }
+   285→
+   286→  // ---- subscribe:tenant ----
+   287→  socket.on('subscribe:tenant', (data: { tenantId: string }) => {
+   288→    if (!data.tenantId) {
+   289→      socket.emit('error', { message: 'tenantId is required' })
+   290→      return
+   291→    }
+   292→    socket.join(`tenant:${data.tenantId}`)
+   293→    log('INFO', 'main', `Socket ${socket.id} subscribed to tenant:${data.tenantId}`)
+   294→    socket.emit('subscribed', { room: `tenant:${data.tenantId}`, timestamp: new Date().toISOString() })
+   295→  })
+   296→
+   297→  // ---- subscribe:order ----
+   298→  socket.on('subscribe:order', (data: { orderId: string }) => {
+   299→    if (!data.orderId) {
+   300→      socket.emit('error', { message: 'orderId is required' })
+   301→      return
+   302→    }
+   303→    socket.join(`order:${data.orderId}`)
+   304→    if (!orderSubscriptions.has(data.orderId)) {
+   305→      orderSubscriptions.set(data.orderId, new Set())
+   306→    }
+   307→    orderSubscriptions.get(data.orderId)!.add(socket.id)
+   308→    log('INFO', 'main', `Socket ${socket.id} subscribed to order:${data.orderId}`)
+   309→    socket.emit('subscribed', { room: `order:${data.orderId}`, timestamp: new Date().toISOString() })
+   310→  })
+   311→
+   312→  // ---- subscribe:chat ----
+   313→  socket.on('subscribe:chat', (data: { conversationId: string }) => {
+   314→    if (!data.conversationId) {
+   315→      socket.emit('error', { message: 'conversationId is required' })
+   316→      return
+   317→    }
+   318→    socket.join(`chat:${data.conversationId}`)
+   319→    if (!chatSubscriptions.has(data.conversationId)) {
+   320→      chatSubscriptions.set(data.conversationId, new Set())
+   321→    }
+   322→    chatSubscriptions.get(data.conversationId)!.add(socket.id)
+   323→    log('INFO', 'main', `Socket ${socket.id} subscribed to chat:${data.conversationId}`)
+   324→    socket.emit('subscribed', { room: `chat:${data.conversationId}`, timestamp: new Date().toISOString() })
+   325→  })
+   326→
+   327→  // ---- unsubscribe:order ----
+   328→  socket.on('unsubscribe:order', (data: { orderId: string }) => {
+   329→    if (!data.orderId) return
+   330→    socket.leave(`order:${data.orderId}`)
+   331→    const subs = orderSubscriptions.get(data.orderId)
+   332→    if (subs) {
+   333→      subs.delete(socket.id)
+   334→      if (subs.size === 0) orderSubscriptions.delete(data.orderId)
+   335→    }
+   336→    socket.emit('unsubscribed', { room: `order:${data.orderId}`, timestamp: new Date().toISOString() })
+   337→  })
+   338→
+   339→  // ---- unsubscribe:chat ----
+   340→  socket.on('unsubscribe:chat', (data: { conversationId: string }) => {
+   341→    if (!data.conversationId) return
+   342→    socket.leave(`chat:${data.conversationId}`)
+   343→    const subs = chatSubscriptions.get(data.conversationId)
+   344→    if (subs) {
+   345→      subs.delete(socket.id)
+   346→      if (subs.size === 0) chatSubscriptions.delete(data.conversationId)
+   347→    }
+   348→    socket.emit('unsubscribed', { room: `chat:${data.conversationId}`, timestamp: new Date().toISOString() })
+   349→  })
+   350→
+   351→  // ---- ping / heartbeat ----
+   352→  socket.on('ping', () => {
+   353→    socket.emit('pong', { timestamp: new Date().toISOString() })
+   354→  })
+   355→
+   356→  // ---- stats ----
+   357→  socket.on('get:stats', () => {
+   358→    if (auth.role === 'admin') {
+   359→      socket.emit('stats', getStats())
+   360→    } else {
+   361→      socket.emit('error', { message: 'Unauthorized - admin role required' })
+   362→    }
+   363→  })
+   364→
+   365→  // ---- notification (send to specific user) ----
+   366→  socket.on('notification:send', (data: NotificationPayload) => {
+   367→    if (!data.userId || !data.tenantId) {
+   368→      socket.emit('error', { message: 'userId and tenantId are required' })
+   369→      return
+   370→    }
+   371→    // Only emit to the target user in the same tenant
+   372→    mainNs.to(`user:${data.userId}`).emit('notification', {
+   373→      ...data,
+   374→      timestamp: data.timestamp || new Date().toISOString(),
+   375→    })
+   376→    log('DEBUG', 'main', `Notification sent to user:${data.userId}`, { type: data.type })
+   377→  })
+   378→
+   379→  // ---- disconnect ----
+   380→  socket.on('disconnect', (reason) => {
+   381→    unregisterConnection(socket.id)
+   382→    log('INFO', 'main', `User disconnected: ${auth.userId || 'unknown'} (reason: ${reason})`, {
+   383→      socketId: socket.id,
+   384→    })
+   385→  })
+   386→
+   387→  socket.on('error', (error: Error) => {
+   388→    log('ERROR', 'main', `Socket error: ${error.message}`, { socketId: socket.id })
+   389→  })
+   390→})
+   391→
+   392→// ============================================================================
+   393→// /orders Namespace - Order Status Updates
+   394→// ============================================================================
+   395→
+   396→const ordersNs = io.of('/orders')
+   397→
+   398→ordersNs.use(createAuthMiddleware('orders'))
+   399→
+   400→ordersNs.on('connection', (socket: Socket) => {
+   401→  const auth: AuthQuery = socket.data.auth || {}
+   402→
+   403→  // Auto-join tenant room
+   404→  if (auth.tenantId) {
+   405→    socket.join(`tenant:${auth.tenantId}`)
+   406→  }
+   407→
+   408→  // ---- subscribe:tenant ----
+   409→  socket.on('subscribe:tenant', (data: { tenantId: string }) => {
+   410→    if (!data.tenantId) return
+   411→    socket.join(`tenant:${data.tenantId}`)
+   412→    socket.emit('subscribed', { room: `tenant:${data.tenantId}`, namespace: 'orders' })
+   413→  })
+   414→
+   415→  // ---- subscribe:order ----
+   416→  socket.on('subscribe:order', (data: { orderId: string }) => {
+   417→    if (!data.orderId) return
+   418→    socket.join(`order:${data.orderId}`)
+   419→    if (!orderSubscriptions.has(data.orderId)) {
+   420→      orderSubscriptions.set(data.orderId, new Set())
+   421→    }
+   422→    orderSubscriptions.get(data.orderId)!.add(socket.id)
+   423→    socket.emit('subscribed', { room: `order:${data.orderId}`, namespace: 'orders' })
+   424→  })
+   425→
+   426→  // ---- order:created (broadcast to tenant) ----
+   427→  socket.on('order:created', (data: { orderId: string; tenantId: string; order: Record<string, unknown> }) => {
+   428→    if (!data.tenantId || !data.orderId) return
+   429→    ordersNs.to(`tenant:${data.tenantId}`).emit('order:created', {
+   430→      ...data,
+   431→      timestamp: new Date().toISOString(),
+   432→    })
+   433→    // Also notify on main namespace
+   434→    mainNs.to(`tenant:${data.tenantId}`).emit('notification', {
+   435→      userId: '',
+   436→      tenantId: data.tenantId,
+   437→      type: 'order',
+   438→      title: 'New Order',
+   439→      message: `Order #${data.orderId} has been placed`,
+   440→      priority: 'normal',
+   441→      timestamp: new Date().toISOString(),
+   442→    })
+   443→    log('INFO', 'orders', `Order created: ${data.orderId} (tenant: ${data.tenantId})`)
+   444→  })
+   445→
+   446→  // ---- order:updated (broadcast to order room and tenant) ----
+   447→  socket.on('order:updated', (data: OrderUpdatePayload) => {
+   448→    if (!data.orderId || !data.tenantId) return
+   449→    const payload: OrderUpdatePayload = {
+   450→      ...data,
+   451→      updatedAt: data.updatedAt || new Date().toISOString(),
+   452→    }
+   453→    // Emit to order-specific subscribers
+   454→    ordersNs.to(`order:${data.orderId}`).emit('order:updated', payload)
+   455→    // Emit to tenant-wide subscribers
+   456→    ordersNs.to(`tenant:${data.tenantId}`).emit('order:updated', payload)
+   457→    log('INFO', 'orders', `Order updated: ${data.orderId} -> ${data.status} (tenant: ${data.tenantId})`)
+   458→  })
+   459→
+   460→  // ---- unsubscribe:order ----
+   461→  socket.on('unsubscribe:order', (data: { orderId: string }) => {
+   462→    if (!data.orderId) return
+   463→    socket.leave(`order:${data.orderId}`)
+   464→    const subs = orderSubscriptions.get(data.orderId)
+   465→    if (subs) {
+   466→      subs.delete(socket.id)
+   467→      if (subs.size === 0) orderSubscriptions.delete(data.orderId)
+   468→    }
+   469→    socket.emit('unsubscribed', { room: `order:${data.orderId}`, namespace: 'orders' })
+   470→  })
+   471→
+   472→  // ---- disconnect ----
+   473→  socket.on('disconnect', (reason) => {
+   474→    unregisterConnection(socket.id)
+   475→    log('INFO', 'orders', `User disconnected: ${auth.userId || 'unknown'} (reason: ${reason})`)
+   476→  })
+   477→})
+   478→
+   479→// ============================================================================
+   480→// /inventory Namespace - Stock Updates & Low Stock Alerts
+   481→// ============================================================================
+   482→
+   483→const inventoryNs = io.of('/inventory')
+   484→
+   485→inventoryNs.use(createAuthMiddleware('inventory'))
+   486→
+   487→inventoryNs.on('connection', (socket: Socket) => {
+   488→  const auth: AuthQuery = socket.data.auth || {}
+   489→
+   490→  // Auto-join tenant room
+   491→  if (auth.tenantId) {
+   492→    socket.join(`tenant:${auth.tenantId}`)
+   493→  }
+   494→
+   495→  // ---- subscribe:tenant ----
+   496→  socket.on('subscribe:tenant', (data: { tenantId: string }) => {
+   497→    if (!data.tenantId) return
+   498→    socket.join(`tenant:${data.tenantId}`)
+   499→    socket.emit('subscribed', { room: `tenant:${data.tenantId}`, namespace: 'inventory' })
+   500→  })
+   501→
+   502→  // ---- inventory:updated (broadcast stock changes) ----
+   503→  socket.on('inventory:updated', (data: InventoryUpdatePayload) => {
+   504→    if (!data.tenantId) return
+   505→    const payload: InventoryUpdatePayload = {
+   506→      ...data,
+   507→      updatedAt: data.updatedAt || new Date().toISOString(),
+   508→    }
+   509→    inventoryNs.to(`tenant:${data.tenantId}`).emit('inventory:updated', payload)
+   510→    log('INFO', 'inventory', `Stock updated: ${data.sku} (${data.previousStock} -> ${data.currentStock}) (tenant: ${data.tenantId})`)
+   511→  })
+   512→
+   513→  // ---- inventory:low-stock (broadcast low stock alerts) ----
+   514→  socket.on('inventory:low-stock', (data: LowStockPayload) => {
+   515→    if (!data.tenantId) return
+   516→    const payload: LowStockPayload = {
+   517→      ...data,
+   518→      alertedAt: data.alertedAt || new Date().toISOString(),
+   519→    }
+   520→    // Emit to all tenant members
+   521→    inventoryNs.to(`tenant:${data.tenantId}`).emit('inventory:low-stock', payload)
+   522→    // Also notify on main namespace for push notifications
+   523→    mainNs.to(`tenant:${data.tenantId}`).emit('notification', {
+   524→      userId: '',
+   525→      tenantId: data.tenantId,
+   526→      type: 'inventory',
+   527→      title: 'Low Stock Alert',
+   528→      message: `${data.productName} (${data.sku}) is below threshold: ${data.currentStock}/${data.threshold}`,
+   529→      priority: 'high',
+   530→      timestamp: new Date().toISOString(),
+   531→    })
+   532→    log('WARN', 'inventory', `Low stock: ${data.sku} - ${data.currentStock}/${data.threshold} (tenant: ${data.tenantId})`)
+   533→  })
+   534→
+   535→  // ---- disconnect ----
+   536→  socket.on('disconnect', (reason) => {
+   537→    unregisterConnection(socket.id)
+   538→    log('INFO', 'inventory', `User disconnected: ${auth.userId || 'unknown'} (reason: ${reason})`)
+   539→  })
+   540→})
+   541→
+   542→// ============================================================================
+   543→// /chat Namespace - Live Chat Messaging
+   544→// ============================================================================
+   545→
+   546→const chatNs = io.of('/chat')
+   547→
+   548→chatNs.use(createAuthMiddleware('chat'))
+   549→
+   550→chatNs.on('connection', (socket: Socket) => {
+   551→  const auth: AuthQuery = socket.data.auth || {}
+   552→
+   553→  // ---- subscribe:chat ----
+   554→  socket.on('subscribe:chat', (data: { conversationId: string }) => {
+   555→    if (!data.conversationId) return
+   556→    socket.join(`chat:${data.conversationId}`)
+   557→    if (!chatSubscriptions.has(data.conversationId)) {
+   558→      chatSubscriptions.set(data.conversationId, new Set())
+   559→    }
+   560→    chatSubscriptions.get(data.conversationId)!.add(socket.id)
+   561→
+   562→    // Notify others in the conversation that user joined
+   563→    socket.to(`chat:${data.conversationId}`).emit('chat:user-joined', {
+   564→      conversationId: data.conversationId,
+   565→      userId: auth.userId,
+   566→      timestamp: new Date().toISOString(),
+   567→    })
+   568→    socket.emit('subscribed', { room: `chat:${data.conversationId}`, namespace: 'chat' })
+   569→    log('INFO', 'chat', `User ${auth.userId} joined chat:${data.conversationId}`)
+   570→  })
+   571→
+   572→  // ---- chat:message (send a message in a conversation) ----
+   573→  socket.on('chat:message', (data: Omit<ChatMessagePayload, 'timestamp'>) => {
+   574→    if (!data.conversationId || !data.tenantId) {
+   575→      socket.emit('error', { message: 'conversationId and tenantId are required' })
+   576→      return
+   577→    }
+   578→
+   579→    const payload: ChatMessagePayload = {
+   580→      ...data,
+   581→      senderId: data.senderId || auth.userId || '',
+   582→      timestamp: new Date().toISOString(),
+   583→    }
+   584→
+   585→    // Broadcast to everyone in the conversation room
+   586→    chatNs.to(`chat:${data.conversationId}`).emit('chat:message', payload)
+   587→
+   588→    // Also push a notification to the main namespace for the recipient
+   589→    // (In a real app, you'd look up the recipient userId from the conversation)
+   590→    mainNs.to(`tenant:${data.tenantId}`).emit('notification', {
+   591→      userId: '',
+   592→      tenantId: data.tenantId,
+   593→      type: 'support',
+   594→      title: 'New Chat Message',
+   595→      message: `${payload.senderName}: ${payload.content.substring(0, 100)}`,
+   596→      priority: 'normal',
+   597→      link: `/support/chat/${data.conversationId}`,
+   598→      timestamp: new Date().toISOString(),
+   599→    })
+   600→
+   601→    log('INFO', 'chat', `Message in chat:${data.conversationId} from ${payload.senderId}`)
+   602→  })
+   603→
+   604→  // ---- chat:typing (typing indicator) ----
+   605→  socket.on('chat:typing', (data: { conversationId: string; isTyping: boolean }) => {
+   606→    if (!data.conversationId) return
+   607→    socket.to(`chat:${data.conversationId}`).emit('chat:typing', {
+   608→      conversationId: data.conversationId,
+   609→      userId: auth.userId,
+   610→      isTyping: data.isTyping,
+   611→      timestamp: new Date().toISOString(),
+   612→    })
+   613→  })
+   614→
+   615→  // ---- unsubscribe:chat ----
+   616→  socket.on('unsubscribe:chat', (data: { conversationId: string }) => {
+   617→    if (!data.conversationId) return
+   618→    socket.leave(`chat:${data.conversationId}`)
+   619→    const subs = chatSubscriptions.get(data.conversationId)
+   620→    if (subs) {
+   621→      subs.delete(socket.id)
+   622→      if (subs.size === 0) chatSubscriptions.delete(data.conversationId)
+   623→    }
+   624→    socket.to(`chat:${data.conversationId}`).emit('chat:user-left', {
+   625→      conversationId: data.conversationId,
+   626→      userId: auth.userId,
+   627→      timestamp: new Date().toISOString(),
+   628→    })
+   629→    socket.emit('unsubscribed', { room: `chat:${data.conversationId}`, namespace: 'chat' })
+   630→  })
+   631→
+   632→  // ---- disconnect ----
+   633→  socket.on('disconnect', (reason) => {
+   634→    unregisterConnection(socket.id)
+   635→    log('INFO', 'chat', `User disconnected: ${auth.userId || 'unknown'} (reason: ${reason})`)
+   636→  })
+   637→})
+   638→
+   639→// ============================================================================
+   640→// /analytics Namespace - Real-Time Analytics Events
+   641→// ============================================================================
+   642→
+   643→const analyticsNs = io.of('/analytics')
+   644→
+   645→analyticsNs.use(createAuthMiddleware('analytics'))
+   646→
+   647→analyticsNs.on('connection', (socket: Socket) => {
+   648→  const auth: AuthQuery = socket.data.auth || {}
+   649→
+   650→  // Auto-join tenant room
+   651→  if (auth.tenantId) {
+   652→    socket.join(`tenant:${auth.tenantId}`)
+   653→  }
+   654→
+   655→  // ---- subscribe:tenant ----
+   656→  socket.on('subscribe:tenant', (data: { tenantId: string }) => {
+   657→    if (!data.tenantId) return
+   658→    socket.join(`tenant:${data.tenantId}`)
+   659→    socket.emit('subscribed', { room: `tenant:${data.tenantId}`, namespace: 'analytics' })
+   660→  })
+   661→
+   662→  // ---- analytics:event (broadcast analytics events to tenant) ----
+   663→  socket.on('analytics:event', (data: Omit<AnalyticsEventPayload, 'timestamp'>) => {
+   664→    if (!data.tenantId || !data.eventType) {
+   665→      socket.emit('error', { message: 'tenantId and eventType are required' })
+   666→      return
+   667→    }
+   668→
+   669→    const payload: AnalyticsEventPayload = {
+   670→      ...data,
+   671→      timestamp: new Date().toISOString(),
+   672→    }
+   673→
+   674→    analyticsNs.to(`tenant:${data.tenantId}`).emit('analytics:event', payload)
+   675→    log('DEBUG', 'analytics', `Analytics event: ${data.eventType} (tenant: ${data.tenantId})`)
+   676→  })
+   677→
+   678→  // ---- analytics:dashboard (real-time dashboard metrics) ----
+   679→  socket.on('analytics:dashboard', (data: { tenantId: string; metrics: Record<string, unknown> }) => {
+   680→    if (!data.tenantId) return
+   681→    analyticsNs.to(`tenant:${data.tenantId}`).emit('analytics:dashboard', {
+   682→      ...data,
+   683→      timestamp: new Date().toISOString(),
+   684→    })
+   685→  })
+   686→
+   687→  // ---- disconnect ----
+   688→  socket.on('disconnect', (reason) => {
+   689→    unregisterConnection(socket.id)
+   690→    log('INFO', 'analytics', `User disconnected: ${auth.userId || 'unknown'} (reason: ${reason})`)
+   691→  })
+   692→})
+   693→
+   694→// ============================================================================
+   695→// Server Start & Graceful Shutdown
+   696→// ============================================================================
+   697→
+   698→const PORT = 3003
+   699→
+   700→httpServer.listen(PORT, () => {
+   701→  log('INFO', 'server', `ShopBD Real-Time Service started on port ${PORT}`)
+   702→  log('INFO', 'server', `Namespaces: /, /orders, /inventory, /chat, /analytics`)
+   703→})
+   704→
+   705→// Periodic stats logging
+   706→setInterval(() => {
+   707→  const stats = getStats()
+   708→  log('INFO', 'server', `Stats: ${stats.totalConnections} connections, ${stats.uniqueUsers} users, ${stats.activeTenants} tenants`)
+   709→}, 60000) // Every minute
+   710→
+   711→// Graceful shutdown
+   712→function shutdown(signal: string) {
+   713→  log('INFO', 'server', `Received ${signal}, shutting down gracefully...`)
+   714→
+   715→  // Notify all connected clients
+   716→  mainNs.emit('server:shutdown', { message: 'Server is shutting down', timestamp: new Date().toISOString() })
+   717→  ordersNs.emit('server:shutdown', { message: 'Server is shutting down', timestamp: new Date().toISOString() })
+   718→  inventoryNs.emit('server:shutdown', { message: 'Server is shutting down', timestamp: new Date().toISOString() })
+   719→  chatNs.emit('server:shutdown', { message: 'Server is shutting down', timestamp: new Date().toISOString() })
+   720→  analyticsNs.emit('server:shutdown', { message: 'Server is shutting down', timestamp: new Date().toISOString() })
+   721→
+   722→  // Close all connections
+   723→  io.disconnectSockets()
+   724→
+   725→  setTimeout(() => {
+   726→    httpServer.close(() => {
+   727→      log('INFO', 'server', 'Server closed')
+   728→      process.exit(0)
+   729→    })
+   730→  }, 1000)
+   731→}
+   732→
+   733→process.on('SIGTERM', () => shutdown('SIGTERM'))
+   734→process.on('SIGINT', () => shutdown('SIGINT'))
+   735→
+   736→process.on('uncaughtException', (error: Error) => {
+   737→  log('ERROR', 'server', `Uncaught exception: ${error.message}`, { stack: error.stack })
+   738→})
+   739→
+   740→process.on('unhandledRejection', (reason: unknown) => {
+   741→  log('ERROR', 'server', `Unhandled rejection: ${String(reason)}`)
+   742→})
+   743→
