@@ -1,0 +1,24 @@
+# =============================================================================
+# ShopBD CommerceOS - Pod Disruption Budget
+# =============================================================================
+# Ensures minimum availability during voluntary disruptions like:
+#   - Node drains (maintenance, upgrades)
+#   - Cluster autoscaler scale-down
+#   - Kubectl eviction requests
+#
+# With 3+ replicas and maxUnavailable=1, at least 2 pods will always remain.
+# =============================================================================
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: commerceos-web
+  namespace: commerceos
+  labels:
+    app.kubernetes.io/name: commerceos-web
+    app.kubernetes.io/part-of: commerceos-platform
+spec:
+  # Use maxUnavailable for better availability guarantees
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: commerceos-web

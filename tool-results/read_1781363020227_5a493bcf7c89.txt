@@ -1,0 +1,929 @@
+     1→// ============ EVENT HANDLER REGISTRATIONS - COMMERCEOS ============
+     2→// Registers all domain event handlers for the platform
+     3→// Call registerEventHandlers() at application startup
+     4→
+     5→import { subscribe, type DomainEvent } from '@/lib/event-bus';
+     6→import { createLogger, observability } from '@/lib/observability';
+     7→import { cache, productsCache } from '@/lib/cache';
+     8→import { db } from '@/lib/db';
+     9→import { dispatchWebhook } from '@/lib/webhook-dispatcher';
+    10→
+    11→const log = createLogger('event-handlers');
+    12→
+    13→// ============ HELPER: Safe cache invalidation ============
+    14→
+    15→function invalidateCache(pattern: string): void {
+    16→  try {
+    17→    cache.invalidatePattern(pattern);
+    18→  } catch (err) {
+    19→    log.error('Cache invalidation failed', err instanceof Error ? err : undefined, { pattern });
+    20→  }
+    21→}
+    22→
+    23→// ============ TYPE HELPERS ============
+    24→
+    25→/** Extract payload type from a specific DomainEvent variant by its 'type' discriminant */
+    26→type ExtractPayload<T extends DomainEvent['type']> = Extract<DomainEvent, { type: T }>['payload'];
+    27→
+    28→// ============ REGISTRATION FUNCTION ============
+    29→
+    30→/** Unsubscribe functions for cleanup */
+    31→let unsubscribeFunctions: Array<() => void> = [];
+    32→
+    33→/**
+    34→ * Register all event handlers for the CommerceOS platform.
+    35→ * Should be called once at application startup.
+    36→ * Returns an array of unsubscribe functions that can be used for cleanup.
+    37→ */
+    38→export function registerEventHandlers(): Array<() => void> {
+    39→  log.info('Registering CommerceOS event handlers');
+    40→  unsubscribeFunctions = [];
+    41→
+    42→  // ============ ORDER EVENT HANDLERS ============
+    43→
+    44→  // order.created → Update inventory (decrement stock), send notification to admin, trigger webhook
+    45→  unsubscribeFunctions.push(
+    46→    subscribe(
+    47→      'order.created',
+    48→      async (event) => {
+    49→        const payload = event.payload as ExtractPayload<'order.created'>;
+    50→        const { orderId, tenantId, customerId, total, currency } = payload;
+    51→        log.info('Processing order.created', { orderId, tenantId });
+    52→
+    53→        // Decrement inventory for all items in the order
+    54→        try {
+    55→          const orderItems = await db.orderItem.findMany({
+    56→            where: { orderId },
+    57→            select: { productId: true, quantity: true },
+    58→          });
+    59→
+    60→          for (const item of orderItems) {
+    61→            const product = await db.product.findUnique({
+    62→              where: { id: item.productId },
+    63→              select: { stock: true, name: true },
+    64→            });
+    65→
+    66→            if (product) {
+    67→              const newStock = Math.max(0, product.stock - item.quantity);
+    68→              await db.product.update({
+    69→                where: { id: item.productId },
+    70→                data: { stock: newStock },
+    71→              });
+    72→
+    73→              if (newStock <= 10) {
+    74→                observability.metrics.gauge(
+    75→                  'inventory.low_stock',
+    76→                  'Product stock below threshold',
+    77→                  { productId: item.productId, tenantId },
+    78→                  newStock
+    79→                );
+    80→              }
+    81→            }
+    82→          }
+    83→          log.info('Inventory decremented for order', { orderId, items: orderItems.length });
+    84→        } catch (err) {
+    85→          log.error('Failed to decrement inventory for order', err instanceof Error ? err : undefined, { orderId });
+    86→        }
+    87→
+    88→        // Send notification to admin
+    89→        try {
+    90→          await db.notification.create({
+    91→            data: {
+    92→              type: 'order_created',
+    93→              title: 'New Order Received',
+    94→              message: `Order ${orderId} placed for ${currency} ${total} by customer ${customerId}`,
+    95→              userId: 'system',
+    96→            },
+    97→          });
+    98→        } catch (err) {
+    99→          log.error('Failed to send admin notification for order', err instanceof Error ? err : undefined, { orderId });
+   100→        }
+   101→
+   102→        // Trigger webhook
+   103→        try {
+   104→          await dispatchWebhook(tenantId, 'order.created', event.payload);
+   105→        } catch (err) {
+   106→          log.error('Failed to dispatch webhook for order.created', err instanceof Error ? err : undefined, { orderId });
+   107→        }
+   108→      },
+   109→      { id: 'order.created.inventory-notification-webhook', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   110→    )
+   111→  );
+   112→
+   113→  // order.paid → Update order status, generate invoice, send confirmation email, trigger webhook
+   114→  unsubscribeFunctions.push(
+   115→    subscribe(
+   116→      'order.paid',
+   117→      async (event) => {
+   118→        const payload = event.payload as ExtractPayload<'order.paid'>;
+   119→        const { orderId, tenantId, amount, paymentMethod, transactionId } = payload;
+   120→        log.info('Processing order.paid', { orderId, tenantId });
+   121→
+   122→        // Update order status and payment status to paid
+   123→        try {
+   124→          await db.order.update({
+   125→            where: { id: orderId },
+   126→            data: {
+   127→              paymentStatus: 'paid',
+   128→              paymentMethod,
+   129→              paidAt: new Date(),
+   130→              transactionId,
+   131→            },
+   132→          });
+   133→          log.info('Order payment status updated to paid', { orderId });
+   134→        } catch (err) {
+   135→          log.error('Failed to update order payment status', err instanceof Error ? err : undefined, { orderId });
+   136→        }
+   137→
+   138→        // Generate invoice reference via adminNotes
+   139→        try {
+   140→          const invoiceRef = `INV-${Date.now()}-${orderId.slice(-6)}`;
+   141→          await db.order.update({
+   142→            where: { id: orderId },
+   143→            data: { adminNotes: `Invoice: ${invoiceRef}` },
+   144→          });
+   145→          log.info('Invoice reference generated for order', { orderId, invoiceRef });
+   146→        } catch (err) {
+   147→          log.error('Failed to generate invoice for order', err instanceof Error ? err : undefined, { orderId });
+   148→        }
+   149→
+   150→        // Send confirmation email notification
+   151→        try {
+   152→          await db.notification.create({
+   153→            data: {
+   154→              type: 'order',
+   155→              title: 'Payment Confirmed',
+   156→              message: `Payment of ${amount} via ${paymentMethod} confirmed for order ${orderId}. Transaction: ${transactionId}`,
+   157→              userId: 'system',
+   158→            },
+   159→          });
+   160→        } catch (err) {
+   161→          log.error('Failed to send payment confirmation notification', err instanceof Error ? err : undefined, { orderId });
+   162→        }
+   163→
+   164→        // Trigger webhook
+   165→        try {
+   166→          await dispatchWebhook(tenantId, 'order.paid', event.payload);
+   167→        } catch (err) {
+   168→          log.error('Failed to dispatch webhook for order.paid', err instanceof Error ? err : undefined, { orderId });
+   169→        }
+   170→      },
+   171→      { id: 'order.paid.status-invoice-email-webhook', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   172→    )
+   173→  );
+   174→
+   175→  // order.shipped → Send tracking notification, update analytics
+   176→  unsubscribeFunctions.push(
+   177→    subscribe(
+   178→      'order.shipped',
+   179→      async (event) => {
+   180→        const payload = event.payload as ExtractPayload<'order.shipped'>;
+   181→        const { orderId, tenantId, trackingNumber, carrier } = payload;
+   182→        log.info('Processing order.shipped', { orderId, tenantId });
+   183→
+   184→        // Update order with shipping info
+   185→        try {
+   186→          await db.order.update({
+   187→            where: { id: orderId },
+   188→            data: {
+   189→              status: 'shipped',
+   190→              trackingNumber,
+   191→              shippedAt: new Date(),
+   192→            },
+   193→          });
+   194→        } catch (err) {
+   195→          log.error('Failed to update order shipping info', err instanceof Error ? err : undefined, { orderId });
+   196→        }
+   197→
+   198→        // Send tracking notification
+   199→        try {
+   200→          await db.notification.create({
+   201→            data: {
+   202→              type: 'order',
+   203→              title: 'Order Shipped',
+   204→              message: `Your order ${orderId} has been shipped via ${carrier}. Tracking: ${trackingNumber}`,
+   205→              userId: 'system',
+   206→            },
+   207→          });
+   208→        } catch (err) {
+   209→          log.error('Failed to send shipping notification', err instanceof Error ? err : undefined, { orderId });
+   210→        }
+   211→
+   212→        // Update analytics
+   213→        observability.metrics.counter('order.shipped', 'Orders shipped', { tenantId, carrier });
+   214→      },
+   215→      { id: 'order.shipped.tracking-analytics', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   216→    )
+   217→  );
+   218→
+   219→  // order.delivered → Send review request, update analytics
+   220→  unsubscribeFunctions.push(
+   221→    subscribe(
+   222→      'order.delivered',
+   223→      async (event) => {
+   224→        const payload = event.payload as ExtractPayload<'order.delivered'>;
+   225→        const { orderId, tenantId } = payload;
+   226→        log.info('Processing order.delivered', { orderId, tenantId });
+   227→
+   228→        // Update order status
+   229→        try {
+   230→          await db.order.update({
+   231→            where: { id: orderId },
+   232→            data: {
+   233→              status: 'delivered',
+   234→              deliveredAt: new Date(),
+   235→            },
+   236→          });
+   237→        } catch (err) {
+   238→          log.error('Failed to update order to delivered', err instanceof Error ? err : undefined, { orderId });
+   239→        }
+   240→
+   241→        // Send review request notification
+   242→        try {
+   243→          await db.notification.create({
+   244→            data: {
+   245→              type: 'info',
+   246→              title: 'How was your order?',
+   247→              message: `Your order ${orderId} has been delivered! We'd love to hear your feedback.`,
+   248→              userId: 'system',
+   249→            },
+   250→          });
+   251→        } catch (err) {
+   252→          log.error('Failed to send review request', err instanceof Error ? err : undefined, { orderId });
+   253→        }
+   254→
+   255→        // Update analytics
+   256→        observability.metrics.counter('order.delivered', 'Orders delivered', { tenantId });
+   257→      },
+   258→      { id: 'order.delivered.review-analytics', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   259→    )
+   260→  );
+   261→
+   262→  // order.cancelled → Restore inventory, process refund if needed, send notification
+   263→  unsubscribeFunctions.push(
+   264→    subscribe(
+   265→      'order.cancelled',
+   266→      async (event) => {
+   267→        const payload = event.payload as ExtractPayload<'order.cancelled'>;
+   268→        const { orderId, tenantId, reason } = payload;
+   269→        log.info('Processing order.cancelled', { orderId, tenantId, reason });
+   270→
+   271→        // Restore inventory for all items in the order
+   272→        try {
+   273→          const orderItems = await db.orderItem.findMany({
+   274→            where: { orderId },
+   275→            select: { productId: true, quantity: true },
+   276→          });
+   277→
+   278→          for (const item of orderItems) {
+   279→            const product = await db.product.findUnique({
+   280→              where: { id: item.productId },
+   281→              select: { stock: true },
+   282→            });
+   283→
+   284→            if (product) {
+   285→              await db.product.update({
+   286→                where: { id: item.productId },
+   287→                data: { stock: product.stock + item.quantity },
+   288→              });
+   289→            }
+   290→          }
+   291→          log.info('Inventory restored for cancelled order', { orderId, items: orderItems.length });
+   292→        } catch (err) {
+   293→          log.error('Failed to restore inventory for cancelled order', err instanceof Error ? err : undefined, { orderId });
+   294→        }
+   295→
+   296→        // Process refund if order was paid
+   297→        try {
+   298→          const order = await db.order.findUnique({
+   299→            where: { id: orderId },
+   300→            select: { status: true, totalAmount: true, paymentMethod: true, paymentStatus: true },
+   301→          });
+   302→
+   303→          if (order && ['paid', 'partially_refunded'].includes(order.paymentStatus)) {
+   304→            log.info('Refund required for cancelled order', { orderId, amount: order.totalAmount });
+   305→            observability.metrics.counter('order.refund_required', 'Refunds required for cancelled orders', { tenantId });
+   306→          }
+   307→        } catch (err) {
+   308→          log.error('Failed to check refund requirements', err instanceof Error ? err : undefined, { orderId });
+   309→        }
+   310→
+   311→        // Update order status
+   312→        try {
+   313→          await db.order.update({
+   314→            where: { id: orderId },
+   315→            data: { status: 'cancelled' },
+   316→          });
+   317→        } catch (err) {
+   318→          log.error('Failed to update order status to cancelled', err instanceof Error ? err : undefined, { orderId });
+   319→        }
+   320→
+   321→        // Send notification
+   322→        try {
+   323→          await db.notification.create({
+   324→            data: {
+   325→              type: 'warning',
+   326→              title: 'Order Cancelled',
+   327→              message: `Order ${orderId} has been cancelled. Reason: ${reason}`,
+   328→              userId: 'system',
+   329→            },
+   330→          });
+   331→        } catch (err) {
+   332→          log.error('Failed to send cancellation notification', err instanceof Error ? err : undefined, { orderId });
+   333→        }
+   334→      },
+   335→      { id: 'order.cancelled.restore-refund-notify', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   336→    )
+   337→  );
+   338→
+   339→  // order.refunded → Update payment records, send notification, restore inventory
+   340→  unsubscribeFunctions.push(
+   341→    subscribe(
+   342→      'order.refunded',
+   343→      async (event) => {
+   344→        const payload = event.payload as ExtractPayload<'order.refunded'>;
+   345→        const { orderId, tenantId, amount, reason } = payload;
+   346→        log.info('Processing order.refunded', { orderId, tenantId, amount });
+   347→
+   348→        // Update order status
+   349→        try {
+   350→          await db.order.update({
+   351→            where: { id: orderId },
+   352→            data: {
+   353→              status: 'refunded',
+   354→              paymentStatus: 'refunded',
+   355→            },
+   356→          });
+   357→        } catch (err) {
+   358→          log.error('Failed to update order status to refunded', err instanceof Error ? err : undefined, { orderId });
+   359→        }
+   360→
+   361→        // Send notification
+   362→        try {
+   363→          await db.notification.create({
+   364→            data: {
+   365→              type: 'info',
+   366→              title: 'Refund Processed',
+   367→              message: `Refund of ${amount} processed for order ${orderId}. Reason: ${reason}`,
+   368→              userId: 'system',
+   369→            },
+   370→          });
+   371→        } catch (err) {
+   372→          log.error('Failed to send refund notification', err instanceof Error ? err : undefined, { orderId });
+   373→        }
+   374→
+   375→        // Restore inventory
+   376→        try {
+   377→          const orderItems = await db.orderItem.findMany({
+   378→            where: { orderId },
+   379→            select: { productId: true, quantity: true },
+   380→          });
+   381→
+   382→          for (const item of orderItems) {
+   383→            const product = await db.product.findUnique({
+   384→              where: { id: item.productId },
+   385→              select: { stock: true },
+   386→            });
+   387→
+   388→            if (product) {
+   389→              await db.product.update({
+   390→                where: { id: item.productId },
+   391→                data: { stock: product.stock + item.quantity },
+   392→              });
+   393→            }
+   394→          }
+   395→          log.info('Inventory restored for refunded order', { orderId });
+   396→        } catch (err) {
+   397→          log.error('Failed to restore inventory for refunded order', err instanceof Error ? err : undefined, { orderId });
+   398→        }
+   399→      },
+   400→      { id: 'order.refunded.payment-notify-restore', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   401→    )
+   402→  );
+   403→
+   404→  // ============ PRODUCT EVENT HANDLERS ============
+   405→
+   406→  // product.created → Update search index, clear cache, trigger webhook
+   407→  unsubscribeFunctions.push(
+   408→    subscribe(
+   409→      'product.created',
+   410→      async (event) => {
+   411→        const payload = event.payload as ExtractPayload<'product.created'>;
+   412→        const { productId, tenantId, vendorId, name, price } = payload;
+   413→        log.info('Processing product.created', { productId, tenantId });
+   414→
+   415→        // Clear product caches
+   416→        try {
+   417→          invalidateCache('product:*');
+   418→          invalidateCache('products:list:*');
+   419→          invalidateCache('search:*');
+   420→          productsCache.invalidatePattern('*');
+   421→          log.info('Product caches cleared', { productId });
+   422→        } catch (err) {
+   423→          log.error('Failed to clear product cache', err instanceof Error ? err : undefined, { productId });
+   424→        }
+   425→
+   426→        // Trigger webhook
+   427→        try {
+   428→          await dispatchWebhook(tenantId, 'product.created', event.payload);
+   429→        } catch (err) {
+   430→          log.error('Failed to dispatch webhook for product.created', err instanceof Error ? err : undefined, { productId });
+   431→        }
+   432→
+   433→        observability.metrics.counter('product.created', 'Products created', { tenantId });
+   434→      },
+   435→      { id: 'product.created.search-cache-webhook', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   436→    )
+   437→  );
+   438→
+   439→  // product.updated → Update search index, clear cache, trigger webhook
+   440→  unsubscribeFunctions.push(
+   441→    subscribe(
+   442→      'product.updated',
+   443→      async (event) => {
+   444→        const payload = event.payload as ExtractPayload<'product.updated'>;
+   445→        const { productId, tenantId, changes } = payload;
+   446→        log.info('Processing product.updated', { productId, tenantId, changes });
+   447→
+   448→        // Clear product caches
+   449→        try {
+   450→          invalidateCache('product:*');
+   451→          invalidateCache('products:list:*');
+   452→          invalidateCache('search:*');
+   453→          productsCache.invalidatePattern('*');
+   454→          log.info('Product caches cleared for update', { productId });
+   455→        } catch (err) {
+   456→          log.error('Failed to clear product cache on update', err instanceof Error ? err : undefined, { productId });
+   457→        }
+   458→
+   459→        // Trigger webhook
+   460→        try {
+   461→          await dispatchWebhook(tenantId, 'product.updated', event.payload);
+   462→        } catch (err) {
+   463→          log.error('Failed to dispatch webhook for product.updated', err instanceof Error ? err : undefined, { productId });
+   464→        }
+   465→
+   466→        observability.metrics.counter('product.updated', 'Products updated', { tenantId });
+   467→      },
+   468→      { id: 'product.updated.search-cache-webhook', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   469→    )
+   470→  );
+   471→
+   472→  // ============ INVENTORY EVENT HANDLERS ============
+   473→
+   474→  // inventory.low_stock → Send alert notification, create auto-reorder if configured
+   475→  unsubscribeFunctions.push(
+   476→    subscribe(
+   477→      'inventory.low_stock',
+   478→      async (event) => {
+   479→        const payload = event.payload as ExtractPayload<'inventory.low_stock'>;
+   480→        const { productId, tenantId, warehouseId, currentStock, threshold } = payload;
+   481→        log.warn('Low stock alert', { productId, tenantId, currentStock, threshold });
+   482→
+   483→        // Send alert notification
+   484→        try {
+   485→          await db.notification.create({
+   486→            data: {
+   487→              type: 'warning',
+   488→              title: 'Low Stock Alert',
+   489→              message: `Product ${productId} at warehouse ${warehouseId}: ${currentStock} units remaining (threshold: ${threshold})`,
+   490→              userId: 'system',
+   491→            },
+   492→          });
+   493→        } catch (err) {
+   494→          log.error('Failed to send low stock notification', err instanceof Error ? err : undefined, { productId });
+   495→        }
+   496→
+   497→        // Create auto-reorder if configured
+   498→        try {
+   499→          const tenantSettings = await db.tenant.findUnique({
+   500→            where: { id: tenantId },
+   501→            select: { settings: true },
+   502→          });
+   503→
+   504→          if (tenantSettings?.settings) {
+   505→            const settings = typeof tenantSettings.settings === 'string'
+   506→              ? JSON.parse(tenantSettings.settings)
+   507→              : tenantSettings.settings;
+   508→
+   509→            if (settings?.autoReorder?.enabled) {
+   510→              log.info('Auto-reorder triggered for low stock product', {
+   511→                productId,
+   512→                reorderQuantity: settings.autoReorder.quantity ?? 50,
+   513→              });
+   514→              observability.metrics.counter('inventory.auto_reorder', 'Auto-reorders triggered', { tenantId });
+   515→            }
+   516→          }
+   517→        } catch (err) {
+   518→          log.error('Failed to process auto-reorder for low stock', err instanceof Error ? err : undefined, { productId });
+   519→        }
+   520→      },
+   521→      { id: 'inventory.low_stock.alert-autoreorder', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   522→    )
+   523→  );
+   524→
+   525→  // inventory.updated → Clear product cache, update analytics
+   526→  unsubscribeFunctions.push(
+   527→    subscribe(
+   528→      'inventory.updated',
+   529→      async (event) => {
+   530→        const payload = event.payload as ExtractPayload<'inventory.updated'>;
+   531→        const { productId, tenantId, previousStock, newStock, reason } = payload;
+   532→        log.info('Processing inventory.updated', { productId, tenantId, previousStock, newStock, reason });
+   533→
+   534→        // Clear product cache
+   535→        try {
+   536→          invalidateCache('product:*');
+   537→          invalidateCache('products:list:*');
+   538→          productsCache.invalidatePattern('*');
+   539→        } catch (err) {
+   540→          log.error('Failed to clear product cache on inventory update', err instanceof Error ? err : undefined, { productId });
+   541→        }
+   542→
+   543→        // Update analytics
+   544→        observability.metrics.gauge('inventory.stock_level', 'Current stock level', { tenantId, productId }, newStock);
+   545→        observability.metrics.counter('inventory.updated', 'Inventory updates', { tenantId, reason });
+   546→      },
+   547→      { id: 'inventory.updated.cache-analytics', priority: 5, retryCount: 2, retryDelayMs: 500 }
+   548→    )
+   549→  );
+   550→
+   551→  // ============ USER EVENT HANDLERS ============
+   552→
+   553→  // user.registered → Send welcome email, create CRM contact, update analytics
+   554→  unsubscribeFunctions.push(
+   555→    subscribe(
+   556→      'user.registered',
+   557→      async (event) => {
+   558→        const payload = event.payload as ExtractPayload<'user.registered'>;
+   559→        const { userId, email, role } = payload;
+   560→        log.info('Processing user.registered', { userId, email, role });
+   561→
+   562→        // Send welcome email notification
+   563→        try {
+   564→          await db.notification.create({
+   565→            data: {
+   566→              type: 'success',
+   567→              title: 'Welcome to ShopBD!',
+   568→              message: `Welcome! Your account has been created with email ${email}.`,
+   569→              userId,
+   570→            },
+   571→          });
+   572→        } catch (err) {
+   573→          log.error('Failed to send welcome notification', err instanceof Error ? err : undefined, { userId });
+   574→        }
+   575→
+   576→        // Create CRM contact (using a try-catch since model may vary)
+   577→        try {
+   578→          // Check if contact already exists
+   579→          const existingContact = await db.crmContact.findFirst({ where: { email } });
+   580→          if (!existingContact) {
+   581→            await db.crmContact.create({
+   582→              data: {
+   583→                email,
+   584→                firstName: email.split('@')[0] || 'New',
+   585→                lastName: 'User',
+   586→                type: 'lead',
+   587→                lifecycleStage: 'lead',
+   588→                source: 'organic',
+   589→              },
+   590→            });
+   591→            log.info('CRM contact created for new user', { userId, email });
+   592→          }
+   593→        } catch (err) {
+   594→          // CRM contact creation is best-effort
+   595→          log.warn('Could not create CRM contact for new user', { userId, email });
+   596→        }
+   597→
+   598→        observability.metrics.counter('user.registered', 'User registrations', { role });
+   599→      },
+   600→      { id: 'user.registered.welcome-crm-analytics', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   601→    )
+   602→  );
+   603→
+   604→  // user.login → Check for anomalies, update last login
+   605→  unsubscribeFunctions.push(
+   606→    subscribe(
+   607→      'user.login',
+   608→      async (event) => {
+   609→        const payload = event.payload as ExtractPayload<'user.login'>;
+   610→        const { userId, ip, userAgent } = payload;
+   611→        log.info('Processing user.login', { userId, ip });
+   612→
+   613→        // Update last login timestamp and IP
+   614→        try {
+   615→          const user = await db.user.findUnique({
+   616→            where: { id: userId },
+   617→            select: { lastLoginIp: true },
+   618→          });
+   619→
+   620→          // Check for anomalies (new IP)
+   621→          if (user) {
+   622→            const isNewIp = user.lastLoginIp && user.lastLoginIp !== ip;
+   623→            if (isNewIp) {
+   624→              log.warn('Login from new IP detected', { userId, previousIp: user.lastLoginIp, newIp: ip });
+   625→              observability.metrics.counter('user.login_anomaly', 'Login anomalies detected', { type: 'new_ip' });
+   626→            }
+   627→          }
+   628→
+   629→          await db.user.update({
+   630→            where: { id: userId },
+   631→            data: {
+   632→              lastLoginAt: new Date(),
+   633→              lastLoginIp: ip,
+   634→              loginCount: { increment: 1 },
+   635→            },
+   636→          });
+   637→        } catch (err) {
+   638→          log.error('Failed to update last login', err instanceof Error ? err : undefined, { userId });
+   639→        }
+   640→
+   641→        observability.metrics.counter('user.login', 'User logins', {});
+   642→      },
+   643→      { id: 'user.login.anomaly-lastlogin', priority: 5, retryCount: 2, retryDelayMs: 500 }
+   644→    )
+   645→  );
+   646→
+   647→  // ============ TENANT EVENT HANDLERS ============
+   648→
+   649→  // tenant.created → Provision tenant resources, send onboarding email
+   650→  unsubscribeFunctions.push(
+   651→    subscribe(
+   652→      'tenant.created',
+   653→      async (event) => {
+   654→        const payload = event.payload as ExtractPayload<'tenant.created'>;
+   655→        const { tenantId, name, plan, ownerId } = payload;
+   656→        log.info('Processing tenant.created', { tenantId, name, plan });
+   657→
+   658→        // Provision tenant resources (update default settings)
+   659→        try {
+   660→          const defaultSettings = JSON.stringify({
+   661→            autoReorder: { enabled: false, quantity: 50 },
+   662→            notifications: { email: true, sms: false },
+   663→            currency: 'USD',
+   664→            language: 'en',
+   665→          });
+   666→
+   667→          await db.tenant.update({
+   668→            where: { id: tenantId },
+   669→            data: { settings: defaultSettings },
+   670→          });
+   671→
+   672→          log.info('Tenant resources provisioned', { tenantId });
+   673→        } catch (err) {
+   674→          log.error('Failed to provision tenant resources', err instanceof Error ? err : undefined, { tenantId });
+   675→        }
+   676→
+   677→        // Send onboarding email
+   678→        try {
+   679→          await db.notification.create({
+   680→            data: {
+   681→              type: 'success',
+   682→              title: 'Welcome to ShopBD CommerceOS!',
+   683→              message: `Your store "${name}" on the ${plan} plan is ready. Let's get you started!`,
+   684→              userId: ownerId,
+   685→            },
+   686→          });
+   687→        } catch (err) {
+   688→          log.error('Failed to send onboarding notification', err instanceof Error ? err : undefined, { tenantId });
+   689→        }
+   690→
+   691→        observability.metrics.counter('tenant.created', 'Tenants created', { plan });
+   692→      },
+   693→      { id: 'tenant.created.provision-onboarding', priority: 10, retryCount: 3, retryDelayMs: 2000 }
+   694→    )
+   695→  );
+   696→
+   697→  // tenant.plan_changed → Update feature flags, send notification
+   698→  unsubscribeFunctions.push(
+   699→    subscribe(
+   700→      'tenant.plan_changed',
+   701→      async (event) => {
+   702→        const payload = event.payload as ExtractPayload<'tenant.plan_changed'>;
+   703→        const { tenantId, oldPlan, newPlan } = payload;
+   704→        log.info('Processing tenant.plan_changed', { tenantId, oldPlan, newPlan });
+   705→
+   706→        // Update feature flags based on new plan
+   707→        try {
+   708→          const planFeatures: Record<string, Record<string, boolean>> = {
+   709→            free: { webhooks: false, api: false, analytics: false, multiWarehouse: false },
+   710→            starter: { webhooks: true, api: false, analytics: true, multiWarehouse: false },
+   711→            pro: { webhooks: true, api: true, analytics: true, multiWarehouse: true },
+   712→            enterprise: { webhooks: true, api: true, analytics: true, multiWarehouse: true },
+   713→          };
+   714→
+   715→          const features = planFeatures[newPlan] || planFeatures.free;
+   716→
+   717→          await db.tenant.update({
+   718→            where: { id: tenantId },
+   719→            data: {
+   720→              features: JSON.stringify(features),
+   721→              plan: newPlan,
+   722→            },
+   723→          });
+   724→
+   725→          log.info('Feature flags updated for plan change', { tenantId, newPlan });
+   726→        } catch (err) {
+   727→          log.error('Failed to update feature flags for plan change', err instanceof Error ? err : undefined, { tenantId });
+   728→        }
+   729→
+   730→        // Send notification
+   731→        try {
+   732→          await db.notification.create({
+   733→            data: {
+   734→              type: 'info',
+   735→              title: 'Plan Updated',
+   736→              message: `Your plan has been changed from ${oldPlan} to ${newPlan}. New features are now available!`,
+   737→              userId: 'system',
+   738→            },
+   739→          });
+   740→        } catch (err) {
+   741→          log.error('Failed to send plan change notification', err instanceof Error ? err : undefined, { tenantId });
+   742→        }
+   743→
+   744→        observability.metrics.counter('tenant.plan_changed', 'Plan changes', { oldPlan, newPlan });
+   745→      },
+   746→      { id: 'tenant.plan_changed.features-notify', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   747→    )
+   748→  );
+   749→
+   750→  // ============ SUBSCRIPTION EVENT HANDLERS ============
+   751→
+   752→  // subscription.cancelled → Schedule deprovisioning, send retention email
+   753→  unsubscribeFunctions.push(
+   754→    subscribe(
+   755→      'subscription.cancelled',
+   756→      async (event) => {
+   757→        const payload = event.payload as ExtractPayload<'subscription.cancelled'>;
+   758→        const { subscriptionId, tenantId, reason } = payload;
+   759→        log.info('Processing subscription.cancelled', { subscriptionId, tenantId, reason });
+   760→
+   761→        // Schedule deprovisioning at end of billing period
+   762→        try {
+   763→          const subscription = await db.tenantSubscription.findUnique({
+   764→            where: { id: subscriptionId },
+   765→            select: { currentPeriodEnd: true },
+   766→          });
+   767→
+   768→          if (subscription) {
+   769→            log.info('Deprovisioning scheduled', {
+   770→              subscriptionId,
+   771→              scheduledFor: subscription.currentPeriodEnd,
+   772→            });
+   773→          }
+   774→        } catch (err) {
+   775→          log.error('Failed to schedule deprovisioning', err instanceof Error ? err : undefined, { subscriptionId });
+   776→        }
+   777→
+   778→        // Send retention email
+   779→        try {
+   780→          await db.notification.create({
+   781→            data: {
+   782→              type: 'warning',
+   783→              title: 'Subscription Cancelled',
+   784→              message: `Your subscription has been cancelled. Reason: ${reason}. We're sorry to see you go!`,
+   785→              userId: 'system',
+   786→            },
+   787→          });
+   788→        } catch (err) {
+   789→          log.error('Failed to send cancellation/retention notification', err instanceof Error ? err : undefined, { subscriptionId });
+   790→        }
+   791→
+   792→        observability.metrics.counter('subscription.cancelled', 'Subscriptions cancelled', { reason });
+   793→      },
+   794→      { id: 'subscription.cancelled.deprovision-retain', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   795→    )
+   796→  );
+   797→
+   798→  // ============ PAYMENT EVENT HANDLERS ============
+   799→
+   800→  // payment.failed → Send notification, log for fraud analysis
+   801→  unsubscribeFunctions.push(
+   802→    subscribe(
+   803→      'payment.failed',
+   804→      async (event) => {
+   805→        const payload = event.payload as ExtractPayload<'payment.failed'>;
+   806→        const { paymentId, tenantId, orderId, amount, gateway, error } = payload;
+   807→        log.warn('Processing payment.failed', { paymentId, tenantId, orderId, error });
+   808→
+   809→        // Send notification
+   810→        try {
+   811→          await db.notification.create({
+   812→            data: {
+   813→              type: 'error',
+   814→              title: 'Payment Failed',
+   815→              message: `Payment of ${amount} via ${gateway} failed for order ${orderId}. Error: ${error}`,
+   816→              userId: 'system',
+   817→            },
+   818→          });
+   819→        } catch (err) {
+   820→          log.error('Failed to send payment failure notification', err instanceof Error ? err : undefined, { paymentId });
+   821→        }
+   822→
+   823→        // Log for fraud analysis
+   824→        observability.metrics.counter('payment.failed', 'Payment failures', { gateway, tenantId });
+   825→        log.warn('Payment failure logged for fraud analysis', { paymentId, orderId, amount, gateway, error });
+   826→      },
+   827→      { id: 'payment.failed.notify-fraud', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   828→    )
+   829→  );
+   830→
+   831→  // ============ VENDOR EVENT HANDLERS ============
+   832→
+   833→  // vendor.registered → Send approval notification to admin
+   834→  unsubscribeFunctions.push(
+   835→    subscribe(
+   836→      'vendor.registered',
+   837→      async (event) => {
+   838→        const payload = event.payload as ExtractPayload<'vendor.registered'>;
+   839→        const { vendorId, storeName } = payload;
+   840→        log.info('Processing vendor.registered', { vendorId, storeName });
+   841→
+   842→        // Send approval notification to admin
+   843→        try {
+   844→          await db.notification.create({
+   845→            data: {
+   846→              type: 'info',
+   847→              title: 'New Vendor Registration',
+   848→              message: `Vendor "${storeName}" has registered and is awaiting approval.`,
+   849→              userId: 'system',
+   850→            },
+   851→          });
+   852→        } catch (err) {
+   853→          log.error('Failed to send vendor registration notification', err instanceof Error ? err : undefined, { vendorId });
+   854→        }
+   855→
+   856→        observability.metrics.counter('vendor.registered', 'Vendor registrations', {});
+   857→      },
+   858→      { id: 'vendor.registered.admin-approval', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   859→    )
+   860→  );
+   861→
+   862→  // vendor.payout → Update earnings, send notification
+   863→  unsubscribeFunctions.push(
+   864→    subscribe(
+   865→      'vendor.payout',
+   866→      async (event) => {
+   867→        const payload = event.payload as ExtractPayload<'vendor.payout'>;
+   868→        const { vendorId, amount, method } = payload;
+   869→        log.info('Processing vendor.payout', { vendorId, amount, method });
+   870→
+   871→        // Update vendor earnings
+   872→        try {
+   873→          const vendor = await db.vendorProfile.findUnique({
+   874→            where: { id: vendorId },
+   875→            select: { totalEarnings: true, balance: true },
+   876→          });
+   877→
+   878→          if (vendor) {
+   879→            await db.vendorProfile.update({
+   880→              where: { id: vendorId },
+   881→              data: {
+   882→                totalEarnings: vendor.totalEarnings - amount,
+   883→                balance: Math.max(0, vendor.balance - amount),
+   884→              },
+   885→            });
+   886→          }
+   887→        } catch (err) {
+   888→          log.error('Failed to update vendor earnings after payout', err instanceof Error ? err : undefined, { vendorId });
+   889→        }
+   890→
+   891→        // Send notification
+   892→        try {
+   893→          await db.notification.create({
+   894→            data: {
+   895→              type: 'success',
+   896→              title: 'Payout Processed',
+   897→              message: `A payout of ${amount} via ${method} has been processed.`,
+   898→              userId: 'system',
+   899→            },
+   900→          });
+   901→        } catch (err) {
+   902→          log.error('Failed to send payout notification', err instanceof Error ? err : undefined, { vendorId });
+   903→        }
+   904→
+   905→        observability.metrics.counter('vendor.payout', 'Vendor payouts', { method });
+   906→      },
+   907→      { id: 'vendor.payout.earnings-notify', priority: 10, retryCount: 3, retryDelayMs: 1000 }
+   908→    )
+   909→  );
+   910→
+   911→  log.info('CommerceOS event handlers registered', { count: unsubscribeFunctions.length });
+   912→  return unsubscribeFunctions;
+   913→}
+   914→
+   915→/**
+   916→ * Unregister all event handlers. Useful for testing and graceful shutdown.
+   917→ */
+   918→export function unregisterAllHandlers(): void {
+   919→  for (const unsubscribe of unsubscribeFunctions) {
+   920→    try {
+   921→      unsubscribe();
+   922→    } catch (err) {
+   923→      log.error('Failed to unregister handler', err instanceof Error ? err : undefined);
+   924→    }
+   925→  }
+   926→  unsubscribeFunctions = [];
+   927→  log.info('All event handlers unregistered');
+   928→}
+   929→

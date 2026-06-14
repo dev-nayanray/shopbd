@@ -1,6 +1,5 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
@@ -13,6 +12,8 @@ import {
   Tag,
   Star,
 } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -20,10 +21,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { useUIStore } from '@/stores/ui-store';
 import { formatPriceShort, getDiscountPercent, CATEGORY_ICONS } from '@/lib/utils-ecommerce';
+import { useUIStore } from '@/stores/ui-store';
 import type { Category, Brand } from '@/types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -112,7 +112,7 @@ export default function SearchModal() {
   const [isSearching, setIsSearching] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Load recent searches on mount
   useEffect(() => {

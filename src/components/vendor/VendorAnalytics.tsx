@@ -1,6 +1,5 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
 import {
   TrendingUp,
   TrendingDown,
@@ -9,6 +8,7 @@ import {
   Package,
   BarChart3,
 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import {
   AreaChart,
   Area,
@@ -24,10 +24,10 @@ import {
   Cell,
   Legend,
 } from 'recharts';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatPriceShort } from '@/lib/utils-ecommerce';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -436,3 +436,5 @@ export function VendorAnalytics() {
     </div>
   );
 }
+
+export default VendorAnalytics;

@@ -1,0 +1,973 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  AlertCircle,
+     5→  Award,
+     6→  Briefcase,
+     7→  Calendar,
+     8→  CheckCircle,
+     9→  ChevronRight,
+    10→  Clock,
+    11→  DollarSign,
+    12→  FileSignature,
+    13→  Plus,
+    14→  TrendingUp,
+    15→  Users,
+    16→} from 'lucide-react';
+    17→import React, { useState } from 'react';
+    18→import { Badge } from '@/components/ui/badge';
+    19→import { Button } from '@/components/ui/button';
+    20→import {
+    21→  Card,
+    22→  CardContent,
+    23→  CardHeader,
+    24→  CardTitle,
+    25→} from '@/components/ui/card';
+    26→import {
+    27→  Dialog,
+    28→  DialogContent,
+    29→  DialogHeader,
+    30→  DialogTitle,
+    31→  DialogTrigger,
+    32→} from '@/components/ui/dialog';
+    33→import { Input } from '@/components/ui/input';
+    34→import { Label } from '@/components/ui/label';
+    35→import { Progress } from '@/components/ui/progress';
+    36→import {
+    37→  Select,
+    38→  SelectContent,
+    39→  SelectItem,
+    40→  SelectTrigger,
+    41→  SelectValue,
+    42→} from '@/components/ui/select';
+    43→import { Separator } from '@/components/ui/separator';
+    44→import {
+    45→  Table,
+    46→  TableBody,
+    47→  TableCell,
+    48→  TableHead,
+    49→  TableHeader,
+    50→  TableRow,
+    51→} from '@/components/ui/table';
+    52→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    53→
+    54→// ─── Types ───────────────────────────────────────────────────────────────────
+    55→
+    56→type LeadStage = 'Lead' | 'Qualified' | 'Proposal' | 'Negotiation' | 'Closed Won' | 'Closed Lost';
+    57→type LeadSource = 'Website' | 'Referral' | 'LinkedIn' | 'Cold Call' | 'Trade Show' | 'Inbound';
+    58→
+    59→interface Lead {
+    60→  id: string;
+    61→  company: string;
+    62→  contactName: string;
+    63→  estimatedValue: number;
+    64→  probability: number;
+    65→  stage: LeadStage;
+    66→  source: LeadSource;
+    67→  nextFollowUp: string;
+    68→  assignedRep: string;
+    69→  createdAt: string;
+    70→}
+    71→
+    72→type DealStage = 'Discovery' | 'Qualified' | 'Proposal' | 'Negotiation' | 'Closed Won' | 'Closed Lost';
+    73→
+    74→interface Deal {
+    75→  id: string;
+    76→  company: string;
+    77→  value: number;
+    78→  stage: DealStage;
+    79→  probability: number;
+    80→  closeDate: string;
+    81→  assignedTo: string;
+    82→  daysInStage: number;
+    83→}
+    84→
+    85→type CommissionStatus = 'pending' | 'approved' | 'paid';
+    86→
+    87→interface Commission {
+    88→  id: string;
+    89→  repName: string;
+    90→  dealsClosed: number;
+    91→  revenue: number;
+    92→  commissionRate: number;
+    93→  commissionEarned: number;
+    94→  status: CommissionStatus;
+    95→}
+    96→
+    97→type ContractStatus = 'draft' | 'sent' | 'signed' | 'active' | 'expired';
+    98→
+    99→interface Contract {
+   100→  id: string;
+   101→  contractNumber: string;
+   102→  company: string;
+   103→  value: number;
+   104→  duration: string;
+   105→  startDate: string;
+   106→  endDate: string;
+   107→  status: ContractStatus;
+   108→}
+   109→
+   110→// ─── Demo Data ───────────────────────────────────────────────────────────────
+   111→
+   112→const pipelineStages: LeadStage[] = ['Lead', 'Qualified', 'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost'];
+   113→
+   114→const stageColors: Record<LeadStage, string> = {
+   115→  'Lead': 'bg-slate-100 dark:bg-slate-800',
+   116→  'Qualified': 'bg-sky-50 dark:bg-sky-950',
+   117→  'Proposal': 'bg-amber-50 dark:bg-amber-950',
+   118→  'Negotiation': 'bg-purple-50 dark:bg-purple-950',
+   119→  'Closed Won': 'bg-emerald-50 dark:bg-emerald-950',
+   120→  'Closed Lost': 'bg-red-50 dark:bg-red-950',
+   121→};
+   122→
+   123→const stageBadgeColors: Record<LeadStage, string> = {
+   124→  'Lead': 'bg-slate-500',
+   125→  'Qualified': 'bg-sky-500',
+   126→  'Proposal': 'bg-amber-500',
+   127→  'Negotiation': 'bg-purple-500',
+   128→  'Closed Won': 'bg-emerald-600',
+   129→  'Closed Lost': 'bg-red-500',
+   130→};
+   131→
+   132→const sourceBadgeVariants: Record<LeadSource, 'default' | 'secondary' | 'outline'> = {
+   133→  'Website': 'default',
+   134→  'Referral': 'secondary',
+   135→  'LinkedIn': 'outline',
+   136→  'Cold Call': 'outline',
+   137→  'Trade Show': 'secondary',
+   138→  'Inbound': 'default',
+   139→};
+   140→
+   141→const demoLeads: Lead[] = [
+   142→  { id: 'L001', company: 'Apex Industries', contactName: 'Sarah Chen', estimatedValue: 120000, probability: 10, stage: 'Lead', source: 'Website', nextFollowUp: '2025-03-15', assignedRep: 'Mike Torres', createdAt: '2025-02-28' },
+   143→  { id: 'L002', company: 'Nexus Corp', contactName: 'James Wilson', estimatedValue: 85000, probability: 25, stage: 'Lead', source: 'LinkedIn', nextFollowUp: '2025-03-12', assignedRep: 'Emily Park', createdAt: '2025-02-25' },
+   144→  { id: 'L003', company: 'TechVault Inc', contactName: 'Maria Garcia', estimatedValue: 210000, probability: 40, stage: 'Qualified', source: 'Referral', nextFollowUp: '2025-03-10', assignedRep: 'Mike Torres', createdAt: '2025-02-20' },
+   145→  { id: 'L004', company: 'BlueSky Systems', contactName: 'David Kim', estimatedValue: 95000, probability: 50, stage: 'Qualified', source: 'Inbound', nextFollowUp: '2025-03-14', assignedRep: 'Sarah Johnson', createdAt: '2025-02-18' },
+   146→  { id: 'L005', company: 'GreenPath Solutions', contactName: 'Lisa Brown', estimatedValue: 175000, probability: 60, stage: 'Proposal', source: 'Trade Show', nextFollowUp: '2025-03-08', assignedRep: 'Emily Park', createdAt: '2025-02-15' },
+   147→  { id: 'L006', company: 'Orion Dynamics', contactName: 'Robert Zhang', estimatedValue: 320000, probability: 70, stage: 'Proposal', source: 'Website', nextFollowUp: '2025-03-09', assignedRep: 'Mike Torres', createdAt: '2025-02-10' },
+   148→  { id: 'L007', company: 'Summit Partners', contactName: 'Anna Kowalski', estimatedValue: 145000, probability: 75, stage: 'Negotiation', source: 'Referral', nextFollowUp: '2025-03-07', assignedRep: 'Sarah Johnson', createdAt: '2025-02-05' },
+   149→  { id: 'L008', company: 'Vertex Labs', contactName: 'Tom Harris', estimatedValue: 98000, probability: 80, stage: 'Negotiation', source: 'LinkedIn', nextFollowUp: '2025-03-06', assignedRep: 'Emily Park', createdAt: '2025-01-28' },
+   150→  { id: 'L009', company: 'Pinnacle Group', contactName: 'Karen Lee', estimatedValue: 265000, probability: 100, stage: 'Closed Won', source: 'Referral', nextFollowUp: '-', assignedRep: 'Mike Torres', createdAt: '2025-01-15' },
+   151→  { id: 'L010', company: 'CloudNine Tech', contactName: 'Chris Martin', estimatedValue: 78000, probability: 100, stage: 'Closed Won', source: 'Website', nextFollowUp: '-', assignedRep: 'Sarah Johnson', createdAt: '2025-01-20' },
+   152→  { id: 'L011', company: 'Atlas Corp', contactName: 'Diana Ross', estimatedValue: 190000, probability: 0, stage: 'Closed Lost', source: 'Cold Call', nextFollowUp: '-', assignedRep: 'Emily Park', createdAt: '2025-01-10' },
+   153→  { id: 'L012', company: 'Meridian Software', contactName: 'Alex Turner', estimatedValue: 55000, probability: 0, stage: 'Closed Lost', source: 'Trade Show', nextFollowUp: '-', assignedRep: 'Mike Torres', createdAt: '2025-01-05' },
+   154→];
+   155→
+   156→const demoDeals: Deal[] = [
+   157→  { id: 'D001', company: 'Apex Industries', value: 120000, stage: 'Discovery', probability: 10, closeDate: '2025-06-30', assignedTo: 'Mike Torres', daysInStage: 5 },
+   158→  { id: 'D002', company: 'Nexus Corp', value: 85000, stage: 'Qualified', probability: 25, closeDate: '2025-05-15', assignedTo: 'Emily Park', daysInStage: 12 },
+   159→  { id: 'D003', company: 'TechVault Inc', value: 210000, stage: 'Qualified', probability: 40, closeDate: '2025-05-20', assignedTo: 'Mike Torres', daysInStage: 8 },
+   160→  { id: 'D004', company: 'GreenPath Solutions', value: 175000, stage: 'Proposal', probability: 60, closeDate: '2025-04-30', assignedTo: 'Emily Park', daysInStage: 14 },
+   161→  { id: 'D005', company: 'Orion Dynamics', value: 320000, stage: 'Proposal', probability: 70, closeDate: '2025-04-15', assignedTo: 'Mike Torres', daysInStage: 21 },
+   162→  { id: 'D006', company: 'Summit Partners', value: 145000, stage: 'Negotiation', probability: 75, closeDate: '2025-03-30', assignedTo: 'Sarah Johnson', daysInStage: 18 },
+   163→  { id: 'D007', company: 'Vertex Labs', value: 98000, stage: 'Negotiation', probability: 80, closeDate: '2025-03-25', assignedTo: 'Emily Park', daysInStage: 25 },
+   164→  { id: 'D008', company: 'Pinnacle Group', value: 265000, stage: 'Closed Won', probability: 100, closeDate: '2025-02-28', assignedTo: 'Mike Torres', daysInStage: 0 },
+   165→  { id: 'D009', company: 'CloudNine Tech', value: 78000, stage: 'Closed Won', probability: 100, closeDate: '2025-02-15', assignedTo: 'Sarah Johnson', daysInStage: 0 },
+   166→  { id: 'D010', company: 'Atlas Corp', value: 190000, stage: 'Closed Lost', probability: 0, closeDate: '2025-01-30', assignedTo: 'Emily Park', daysInStage: 0 },
+   167→  { id: 'D011', company: 'Meridian Software', value: 55000, stage: 'Closed Lost', probability: 0, closeDate: '2025-01-20', assignedTo: 'Mike Torres', daysInStage: 0 },
+   168→  { id: 'D012', company: 'BlueSky Systems', value: 95000, stage: 'Qualified', probability: 50, closeDate: '2025-05-25', assignedTo: 'Sarah Johnson', daysInStage: 6 },
+   169→  { id: 'D013', company: 'Fusion Analytics', value: 140000, stage: 'Proposal', probability: 55, closeDate: '2025-04-20', assignedTo: 'Mike Torres', daysInStage: 10 },
+   170→  { id: 'D014', company: 'Eclipse Digital', value: 68000, stage: 'Negotiation', probability: 85, closeDate: '2025-03-20', assignedTo: 'Sarah Johnson', daysInStage: 30 },
+   171→];
+   172→
+   173→const demoCommissions: Commission[] = [
+   174→  { id: 'C001', repName: 'Mike Torres', dealsClosed: 8, revenue: 685000, commissionRate: 8, commissionEarned: 14800, status: 'approved' },
+   175→  { id: 'C002', repName: 'Emily Park', dealsClosed: 6, revenue: 458000, commissionRate: 7, commissionEarned: 9200, status: 'pending' },
+   176→  { id: 'C003', repName: 'Sarah Johnson', dealsClosed: 7, revenue: 518000, commissionRate: 7.5, commissionEarned: 12400, status: 'approved' },
+   177→  { id: 'C004', repName: 'David Chen', dealsClosed: 4, revenue: 310000, commissionRate: 6, commissionEarned: 6200, status: 'pending' },
+   178→  { id: 'C005', repName: 'Rachel Kim', dealsClosed: 5, revenue: 389000, commissionRate: 6.5, commissionEarned: 8600, status: 'paid' },
+   179→];
+   180→
+   181→const demoContracts: Contract[] = [
+   182→  { id: 'CT001', contractNumber: 'ENT-2025-001', company: 'Pinnacle Group', value: 265000, duration: '24 months', startDate: '2025-03-01', endDate: '2027-02-28', status: 'active' },
+   183→  { id: 'CT002', contractNumber: 'ENT-2025-002', company: 'CloudNine Tech', value: 78000, duration: '12 months', startDate: '2025-02-15', endDate: '2026-02-14', status: 'active' },
+   184→  { id: 'CT003', contractNumber: 'ENT-2025-003', company: 'Orion Dynamics', value: 320000, duration: '36 months', startDate: '2025-04-01', endDate: '2028-03-31', status: 'draft' },
+   185→  { id: 'CT004', contractNumber: 'ENT-2025-004', company: 'Summit Partners', value: 145000, duration: '24 months', startDate: '2025-03-15', endDate: '2027-03-14', status: 'sent' },
+   186→  { id: 'CT005', contractNumber: 'ENT-2024-012', company: 'Vertex Labs', value: 98000, duration: '12 months', startDate: '2024-06-01', endDate: '2025-05-31', status: 'signed' },
+   187→  { id: 'CT006', contractNumber: 'ENT-2024-008', company: 'Atlas Corp', value: 190000, duration: '12 months', startDate: '2024-01-15', endDate: '2025-01-14', status: 'expired' },
+   188→  { id: 'CT007', contractNumber: 'ENT-2025-005', company: 'GreenPath Solutions', value: 175000, duration: '24 months', startDate: '2025-04-01', endDate: '2027-03-31', status: 'draft' },
+   189→  { id: 'CT008', contractNumber: 'ENT-2025-006', company: 'Fusion Analytics', value: 140000, duration: '18 months', startDate: '2025-05-01', endDate: '2026-10-31', status: 'sent' },
+   190→];
+   191→
+   192→// ─── Helpers ─────────────────────────────────────────────────────────────────
+   193→
+   194→const formatCurrency = (val: number) =>
+   195→  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(val);
+   196→
+   197→const formatCompactCurrency = (val: number) => {
+   198→  if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(1)}M`;
+   199→  if (val >= 1_000) return `$${(val / 1_000).toFixed(0)}K`;
+   200→  return `$${val}`;
+   201→};
+   202→
+   203→// ─── Component ───────────────────────────────────────────────────────────────
+   204→
+   205→export function AdminSalesPipeline() {
+   206→  const [leads, setLeads] = useState<Lead[]>(demoLeads);
+   207→  const [contracts, setContracts] = useState<Contract[]>(demoContracts);
+   208→  const [commissions, setCommissions] = useState<Commission[]>(demoCommissions);
+   209→
+   210→  // New lead dialog
+   211→  const [newLeadOpen, setNewLeadOpen] = useState(false);
+   212→  const [newLead, setNewLead] = useState({ company: '', contactName: '', estimatedValue: '', source: 'Website' as LeadSource, assignedRep: 'Mike Torres' });
+   213→
+   214→  // New contract dialog
+   215→  const [newContractOpen, setNewContractOpen] = useState(false);
+   216→  const [newContract, setNewContract] = useState({ company: '', value: '', duration: '12 months', startDate: '', endDate: '' });
+   217→
+   218→  // ─── Leads Tab Helpers ──────────────────────────────────────────────────
+   219→
+   220→  const getLeadsByStage = (stage: LeadStage) => leads.filter((l) => l.stage === stage);
+   221→  const getStageValue = (stage: LeadStage) => getLeadsByStage(stage).reduce((sum, l) => sum + l.estimatedValue, 0);
+   222→
+   223→  const handleAddLead = () => {
+   224→    if (!newLead.company || !newLead.contactName || !newLead.estimatedValue) return;
+   225→    const lead: Lead = {
+   226→      id: `L${String(leads.length + 1).padStart(3, '0')}`,
+   227→      company: newLead.company,
+   228→      contactName: newLead.contactName,
+   229→      estimatedValue: Number(newLead.estimatedValue),
+   230→      probability: 10,
+   231→      stage: 'Lead',
+   232→      source: newLead.source,
+   233→      nextFollowUp: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+   234→      assignedRep: newLead.assignedRep,
+   235→      createdAt: new Date().toISOString().split('T')[0],
+   236→    };
+   237→    setLeads((prev) => [...prev, lead]);
+   238→    setNewLead({ company: '', contactName: '', estimatedValue: '', source: 'Website', assignedRep: 'Mike Torres' });
+   239→    setNewLeadOpen(false);
+   240→  };
+   241→
+   242→  const advanceLeadStage = (leadId: string) => {
+   243→    setLeads((prev) =>
+   244→      prev.map((l) => {
+   245→        if (l.id !== leadId) return l;
+   246→        const idx = pipelineStages.indexOf(l.stage);
+   247→        if (idx >= pipelineStages.length - 1) return l;
+   248→        const nextStage = pipelineStages[idx + 1];
+   249→        const probMap: Record<string, number> = { 'Lead': 10, 'Qualified': 30, 'Proposal': 55, 'Negotiation': 75, 'Closed Won': 100, 'Closed Lost': 0 };
+   250→        return { ...l, stage: nextStage, probability: probMap[nextStage] ?? l.probability };
+   251→      }),
+   252→    );
+   253→  };
+   254→
+   255→  // ─── Commissions Tab Helpers ────────────────────────────────────────────
+   256→
+   257→  const totalCommissions = commissions.reduce((s, c) => s + c.commissionEarned, 0);
+   258→  const approvedCommissions = commissions.filter((c) => c.status === 'approved').reduce((s, c) => s + c.commissionEarned, 0);
+   259→  const pendingCommissions = commissions.filter((c) => c.status === 'pending').reduce((s, c) => s + c.commissionEarned, 0);
+   260→
+   261→  const handleApproveCommission = (id: string) => {
+   262→    setCommissions((prev) => prev.map((c) => (c.id === id && c.status === 'pending' ? { ...c, status: 'approved' as CommissionStatus } : c)));
+   263→  };
+   264→
+   265→  const handlePayCommission = (id: string) => {
+   266→    setCommissions((prev) => prev.map((c) => (c.id === id && c.status === 'approved' ? { ...c, status: 'paid' as CommissionStatus } : c)));
+   267→  };
+   268→
+   269→  // ─── Contract Helpers ───────────────────────────────────────────────────
+   270→
+   271→  const handleAddContract = () => {
+   272→    if (!newContract.company || !newContract.value || !newContract.startDate || !newContract.endDate) return;
+   273→    const contract: Contract = {
+   274→      id: `CT${String(contracts.length + 1).padStart(3, '0')}`,
+   275→      contractNumber: `ENT-2025-${String(contracts.length + 1).padStart(3, '0')}`,
+   276→      company: newContract.company,
+   277→      value: Number(newContract.value),
+   278→      duration: newContract.duration,
+   279→      startDate: newContract.startDate,
+   280→      endDate: newContract.endDate,
+   281→      status: 'draft',
+   282→    };
+   283→    setContracts((prev) => [...prev, contract]);
+   284→    setNewContract({ company: '', value: '', duration: '12 months', startDate: '', endDate: '' });
+   285→    setNewContractOpen(false);
+   286→  };
+   287→
+   288→  const contractStatusCounts = contracts.reduce<Record<ContractStatus, number>>(
+   289→    (acc, c) => { acc[c.status] = (acc[c.status] || 0) + 1; return acc; },
+   290→    { draft: 0, sent: 0, signed: 0, active: 0, expired: 0 },
+   291→  );
+   292→
+   293→  const contractStatusColors: Record<ContractStatus, string> = {
+   294→    draft: 'bg-slate-500',
+   295→    sent: 'bg-amber-500',
+   296→    signed: 'bg-sky-500',
+   297→    active: 'bg-emerald-600',
+   298→    expired: 'bg-red-500',
+   299→  };
+   300→
+   301→  const contractStatusBadgeVariant: Record<ContractStatus, 'default' | 'secondary' | 'outline' | 'destructive'> = {
+   302→    draft: 'secondary',
+   303→    sent: 'outline',
+   304→    signed: 'secondary',
+   305→    active: 'default',
+   306→    expired: 'destructive',
+   307→  };
+   308→
+   309→  // ─── Deal Helpers ───────────────────────────────────────────────────────
+   310→
+   311→  const pipelineValue = demoDeals.reduce((s, d) => s + d.value, 0);
+   312→  const weightedValue = demoDeals.reduce((s, d) => s + d.value * (d.probability / 100), 0);
+   313→  const avgDealSize = pipelineValue / demoDeals.length;
+   314→  const wonDeals = demoDeals.filter((d) => d.stage === 'Closed Won');
+   315→  const totalClosedDeals = demoDeals.filter((d) => d.stage === 'Closed Won' || d.stage === 'Closed Lost');
+   316→  const winRate = totalClosedDeals.length > 0 ? Math.round((wonDeals.length / totalClosedDeals.length) * 100) : 0;
+   317→
+   318→  const dealStageDistribution: Record<DealStage, number> = demoDeals.reduce(
+   319→    (acc, d) => { acc[d.stage] = (acc[d.stage] || 0) + d.value; return acc; },
+   320→    { Discovery: 0, Qualified: 0, Proposal: 0, Negotiation: 0, 'Closed Won': 0, 'Closed Lost': 0 },
+   321→  );
+   322→
+   323→  const maxDealStageValue = Math.max(...Object.values(dealStageDistribution));
+   324→  const dealStageBarColors: Record<DealStage, string> = {
+   325→    Discovery: 'bg-slate-400',
+   326→    Qualified: 'bg-sky-400',
+   327→    Proposal: 'bg-amber-400',
+   328→    Negotiation: 'bg-purple-400',
+   329→    'Closed Won': 'bg-emerald-500',
+   330→    'Closed Lost': 'bg-red-400',
+   331→  };
+   332→
+   333→  const dealStageBadgeColor: Record<DealStage, string> = {
+   334→    Discovery: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+   335→    Qualified: 'bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300',
+   336→    Proposal: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
+   337→    Negotiation: 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300',
+   338→    'Closed Won': 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300',
+   339→    'Closed Lost': 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300',
+   340→  };
+   341→
+   342→  // ─── Render ─────────────────────────────────────────────────────────────
+   343→
+   344→  return (
+   345→    <div className="space-y-6">
+   346→      {/* Header */}
+   347→      <div className="flex items-center justify-between">
+   348→        <div>
+   349→          <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+   350→            <Briefcase className="h-6 w-6 text-emerald-600" />
+   351→            Sales Pipeline
+   352→          </h2>
+   353→          <p className="text-muted-foreground">Enterprise sales pipeline management &amp; commission tracking</p>
+   354→        </div>
+   355→        <Badge variant="outline" className="text-emerald-700 border-emerald-300 bg-emerald-50 dark:text-emerald-400 dark:border-emerald-700 dark:bg-emerald-950">
+   356→          <TrendingUp className="h-3 w-3 mr-1" />
+   357→          Q1 2025
+   358→        </Badge>
+   359→      </div>
+   360→
+   361→      <Tabs defaultValue="leads" className="space-y-4">
+   362→        <TabsList className="grid w-full grid-cols-4">
+   363→          <TabsTrigger value="leads" className="flex items-center gap-1.5">
+   364→            <Users className="h-4 w-4" />
+   365→            Leads
+   366→          </TabsTrigger>
+   367→          <TabsTrigger value="deals" className="flex items-center gap-1.5">
+   368→            <DollarSign className="h-4 w-4" />
+   369→            Deals
+   370→          </TabsTrigger>
+   371→          <TabsTrigger value="commissions" className="flex items-center gap-1.5">
+   372→            <Award className="h-4 w-4" />
+   373→            Commissions
+   374→          </TabsTrigger>
+   375→          <TabsTrigger value="contracts" className="flex items-center gap-1.5">
+   376→            <FileSignature className="h-4 w-4" />
+   377→            Contracts
+   378→          </TabsTrigger>
+   379→        </TabsList>
+   380→
+   381→        {/* ═══════════════════════════════════════════════════════════════════
+   382→            LEADS TAB
+   383→        ═══════════════════════════════════════════════════════════════════ */}
+   384→        <TabsContent value="leads" className="space-y-4">
+   385→          {/* Pipeline Summary Bar */}
+   386→          <div className="flex items-center justify-between gap-4 flex-wrap">
+   387→            <div className="flex items-center gap-4">
+   388→              <div className="flex items-center gap-2 text-sm">
+   389→                <Users className="h-4 w-4 text-emerald-600" />
+   390→                <span className="text-muted-foreground">Total Leads:</span>
+   391→                <span className="font-semibold">{leads.length}</span>
+   392→              </div>
+   393→              <Separator orientation="vertical" className="h-5" />
+   394→              <div className="flex items-center gap-2 text-sm">
+   395→                <DollarSign className="h-4 w-4 text-emerald-600" />
+   396→                <span className="text-muted-foreground">Pipeline Value:</span>
+   397→                <span className="font-semibold">{formatCurrency(leads.reduce((s, l) => s + l.estimatedValue, 0))}</span>
+   398→              </div>
+   399→            </div>
+   400→            <Dialog open={newLeadOpen} onOpenChange={setNewLeadOpen}>
+   401→              <DialogTrigger asChild>
+   402→                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+   403→                  <Plus className="h-4 w-4 mr-1" />
+   404→                  Add Lead
+   405→                </Button>
+   406→              </DialogTrigger>
+   407→              <DialogContent>
+   408→                <DialogHeader>
+   409→                  <DialogTitle>Add New Lead</DialogTitle>
+   410→                </DialogHeader>
+   411→                <div className="space-y-4 pt-2">
+   412→                  <div className="space-y-2">
+   413→                    <Label>Company Name</Label>
+   414→                    <Input placeholder="Enter company name" value={newLead.company} onChange={(e) => setNewLead((p) => ({ ...p, company: e.target.value }))} />
+   415→                  </div>
+   416→                  <div className="space-y-2">
+   417→                    <Label>Contact Name</Label>
+   418→                    <Input placeholder="Enter contact name" value={newLead.contactName} onChange={(e) => setNewLead((p) => ({ ...p, contactName: e.target.value }))} />
+   419→                  </div>
+   420→                  <div className="space-y-2">
+   421→                    <Label>Estimated Value ($)</Label>
+   422→                    <Input type="number" placeholder="Enter estimated value" value={newLead.estimatedValue} onChange={(e) => setNewLead((p) => ({ ...p, estimatedValue: e.target.value }))} />
+   423→                  </div>
+   424→                  <div className="grid grid-cols-2 gap-4">
+   425→                    <div className="space-y-2">
+   426→                      <Label>Source</Label>
+   427→                      <Select value={newLead.source} onValueChange={(v) => setNewLead((p) => ({ ...p, source: v as LeadSource }))}>
+   428→                        <SelectTrigger><SelectValue /></SelectTrigger>
+   429→                        <SelectContent>
+   430→                          {(['Website', 'Referral', 'LinkedIn', 'Cold Call', 'Trade Show', 'Inbound'] as LeadSource[]).map((s) => (
+   431→                            <SelectItem key={s} value={s}>{s}</SelectItem>
+   432→                          ))}
+   433→                        </SelectContent>
+   434→                      </Select>
+   435→                    </div>
+   436→                    <div className="space-y-2">
+   437→                      <Label>Assigned Rep</Label>
+   438→                      <Select value={newLead.assignedRep} onValueChange={(v) => setNewLead((p) => ({ ...p, assignedRep: v }))}>
+   439→                        <SelectTrigger><SelectValue /></SelectTrigger>
+   440→                        <SelectContent>
+   441→                          {['Mike Torres', 'Emily Park', 'Sarah Johnson', 'David Chen', 'Rachel Kim'].map((r) => (
+   442→                            <SelectItem key={r} value={r}>{r}</SelectItem>
+   443→                          ))}
+   444→                        </SelectContent>
+   445→                      </Select>
+   446→                    </div>
+   447→                  </div>
+   448→                  <Button onClick={handleAddLead} className="w-full bg-emerald-600 hover:bg-emerald-700">Add Lead</Button>
+   449→                </div>
+   450→              </DialogContent>
+   451→            </Dialog>
+   452→          </div>
+   453→
+   454→          {/* Kanban Columns */}
+   455→          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+   456→            {pipelineStages.map((stage) => {
+   457→              const stageLeads = getLeadsByStage(stage);
+   458→              const stageVal = getStageValue(stage);
+   459→              return (
+   460→                <div key={stage} className="space-y-2">
+   461→                  {/* Stage Header */}
+   462→                  <div className={`rounded-lg p-2.5 ${stageColors[stage]} border`}>
+   463→                    <div className="flex items-center justify-between mb-1">
+   464→                      <span className="text-xs font-semibold uppercase tracking-wide">{stage}</span>
+   465→                      <span className={`inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full text-[10px] font-bold text-white ${stageBadgeColors[stage]}`}>
+   466→                        {stageLeads.length}
+   467→                      </span>
+   468→                    </div>
+   469→                    <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+   470→                      {formatCompactCurrency(stageVal)}
+   471→                    </div>
+   472→                  </div>
+   473→
+   474→                  {/* Lead Cards */}
+   475→                  <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+   476→                    {stageLeads.map((lead) => (
+   477→                      <Card key={lead.id} className="p-2.5 shadow-sm hover:shadow-md transition-shadow cursor-pointer group">
+   478→                        <div className="space-y-1.5">
+   479→                          <div className="flex items-center justify-between">
+   480→                            <span className="text-sm font-semibold truncate">{lead.company}</span>
+   481→                          </div>
+   482→                          <div className="text-xs text-muted-foreground">{lead.contactName}</div>
+   483→                          <div className="flex items-center justify-between">
+   484→                            <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">{formatCompactCurrency(lead.estimatedValue)}</span>
+   485→                            <span className="text-xs text-muted-foreground">{lead.probability}%</span>
+   486→                          </div>
+   487→                          <Progress value={lead.probability} className="h-1" />
+   488→                          <div className="flex items-center justify-between gap-1">
+   489→                            <Badge variant={sourceBadgeVariants[lead.source]} className="text-[10px] px-1.5 py-0">
+   490→                              {lead.source}
+   491→                            </Badge>
+   492→                            <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+   493→                              <Calendar className="h-2.5 w-2.5" />
+   494→                              {lead.nextFollowUp !== '-' ? lead.nextFollowUp.slice(5) : '—'}
+   495→                            </span>
+   496→                          </div>
+   497→                          <div className="flex items-center justify-between">
+   498→                            <span className="text-[10px] text-muted-foreground truncate">{lead.assignedRep}</span>
+   499→                            {stage !== 'Closed Won' && stage !== 'Closed Lost' && (
+   500→                              <button
+   501→                                onClick={() => advanceLeadStage(lead.id)}
+   502→                                className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald-600 hover:text-emerald-700"
+   503→                                title="Advance to next stage"
+   504→                              >
+   505→                                <ChevronRight className="h-3.5 w-3.5" />
+   506→                              </button>
+   507→                            )}
+   508→                          </div>
+   509→                        </div>
+   510→                      </Card>
+   511→                    ))}
+   512→                    {stageLeads.length === 0 && (
+   513→                      <div className="text-xs text-muted-foreground text-center py-4">No leads</div>
+   514→                    )}
+   515→                  </div>
+   516→                </div>
+   517→              );
+   518→            })}
+   519→          </div>
+   520→        </TabsContent>
+   521→
+   522→        {/* ═══════════════════════════════════════════════════════════════════
+   523→            DEALS TAB
+   524→        ═══════════════════════════════════════════════════════════════════ */}
+   525→        <TabsContent value="deals" className="space-y-4">
+   526→          {/* Summary Cards */}
+   527→          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+   528→            <Card className="border-l-4 border-l-emerald-500">
+   529→              <CardHeader className="pb-2 pt-4 px-4">
+   530→                <CardTitle className="text-xs font-medium text-muted-foreground">Pipeline Value</CardTitle>
+   531→              </CardHeader>
+   532→              <CardContent className="px-4 pb-4">
+   533→                <div className="text-2xl font-bold">{formatCompactCurrency(pipelineValue)}</div>
+   534→                <p className="text-xs text-emerald-600 flex items-center gap-1 mt-1">
+   535→                  <TrendingUp className="h-3 w-3" /> +12.5% from last quarter
+   536→                </p>
+   537→              </CardContent>
+   538→            </Card>
+   539→            <Card className="border-l-4 border-l-emerald-500">
+   540→              <CardHeader className="pb-2 pt-4 px-4">
+   541→                <CardTitle className="text-xs font-medium text-muted-foreground">Weighted Value</CardTitle>
+   542→              </CardHeader>
+   543→              <CardContent className="px-4 pb-4">
+   544→                <div className="text-2xl font-bold">{formatCompactCurrency(weightedValue)}</div>
+   545→                <p className="text-xs text-muted-foreground mt-1">Probability-adjusted</p>
+   546→              </CardContent>
+   547→            </Card>
+   548→            <Card className="border-l-4 border-l-emerald-500">
+   549→              <CardHeader className="pb-2 pt-4 px-4">
+   550→                <CardTitle className="text-xs font-medium text-muted-foreground">Avg Deal Size</CardTitle>
+   551→              </CardHeader>
+   552→              <CardContent className="px-4 pb-4">
+   553→                <div className="text-2xl font-bold">{formatCompactCurrency(avgDealSize)}</div>
+   554→                <p className="text-xs text-emerald-600 flex items-center gap-1 mt-1">
+   555→                  <TrendingUp className="h-3 w-3" /> +5.2% vs target
+   556→                </p>
+   557→              </CardContent>
+   558→            </Card>
+   559→            <Card className="border-l-4 border-l-emerald-500">
+   560→              <CardHeader className="pb-2 pt-4 px-4">
+   561→                <CardTitle className="text-xs font-medium text-muted-foreground">Win Rate</CardTitle>
+   562→              </CardHeader>
+   563→              <CardContent className="px-4 pb-4">
+   564→                <div className="text-2xl font-bold">{winRate}%</div>
+   565→                <p className="text-xs text-emerald-600 flex items-center gap-1 mt-1">
+   566→                  <TrendingUp className="h-3 w-3" /> +3% from last quarter
+   567→                </p>
+   568→              </CardContent>
+   569→            </Card>
+   570→          </div>
+   571→
+   572→          {/* Deal Stage Distribution Chart */}
+   573→          <Card>
+   574→            <CardHeader className="pb-3">
+   575→              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+   576→                <TrendingUp className="h-4 w-4 text-emerald-600" />
+   577→                Deal Stage Distribution
+   578→              </CardTitle>
+   579→            </CardHeader>
+   580→            <CardContent>
+   581→              <div className="space-y-3">
+   582→                {(Object.entries(dealStageDistribution) as [DealStage, number][]).map(([stage, value]) => (
+   583→                  <div key={stage} className="space-y-1">
+   584→                    <div className="flex items-center justify-between text-sm">
+   585→                      <span className="font-medium">{stage}</span>
+   586→                      <span className="text-muted-foreground">{formatCurrency(value)}</span>
+   587→                    </div>
+   588→                    <div className="h-6 bg-muted rounded-md overflow-hidden">
+   589→                      <div
+   590→                        className={`h-full rounded-md ${dealStageBarColors[stage]} transition-all duration-500`}
+   591→                        style={{ width: `${maxDealStageValue > 0 ? (value / maxDealStageValue) * 100 : 0}%` }}
+   592→                      />
+   593→                    </div>
+   594→                  </div>
+   595→                ))}
+   596→              </div>
+   597→            </CardContent>
+   598→          </Card>
+   599→
+   600→          {/* Deals Table */}
+   601→          <Card>
+   602→            <CardHeader className="pb-3">
+   603→              <CardTitle className="text-sm font-semibold">All Deals</CardTitle>
+   604→            </CardHeader>
+   605→            <CardContent>
+   606→              <div className="max-h-96 overflow-y-auto">
+   607→                <Table>
+   608→                  <TableHeader>
+   609→                    <TableRow>
+   610→                      <TableHead>Company</TableHead>
+   611→                      <TableHead>Value</TableHead>
+   612→                      <TableHead>Stage</TableHead>
+   613→                      <TableHead>Probability</TableHead>
+   614→                      <TableHead>Close Date</TableHead>
+   615→                      <TableHead>Assigned To</TableHead>
+   616→                      <TableHead>Days in Stage</TableHead>
+   617→                    </TableRow>
+   618→                  </TableHeader>
+   619→                  <TableBody>
+   620→                    {demoDeals.map((deal) => (
+   621→                      <TableRow key={deal.id}>
+   622→                        <TableCell className="font-medium">{deal.company}</TableCell>
+   623→                        <TableCell>{formatCurrency(deal.value)}</TableCell>
+   624→                        <TableCell>
+   625→                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${dealStageBadgeColor[deal.stage]}`}>
+   626→                            {deal.stage}
+   627→                          </span>
+   628→                        </TableCell>
+   629→                        <TableCell>
+   630→                          <div className="flex items-center gap-2">
+   631→                            <Progress value={deal.probability} className="h-1.5 w-14" />
+   632→                            <span className="text-xs">{deal.probability}%</span>
+   633→                          </div>
+   634→                        </TableCell>
+   635→                        <TableCell className="text-sm">{deal.closeDate}</TableCell>
+   636→                        <TableCell className="text-sm">{deal.assignedTo}</TableCell>
+   637→                        <TableCell>
+   638→                          <span className={`text-sm ${deal.daysInStage > 20 ? 'text-red-600 font-medium' : deal.daysInStage > 14 ? 'text-amber-600' : ''}`}>
+   639→                            {deal.daysInStage > 0 ? `${deal.daysInStage}d` : '—'}
+   640→                          </span>
+   641→                        </TableCell>
+   642→                      </TableRow>
+   643→                    ))}
+   644→                  </TableBody>
+   645→                </Table>
+   646→              </div>
+   647→            </CardContent>
+   648→          </Card>
+   649→        </TabsContent>
+   650→
+   651→        {/* ═══════════════════════════════════════════════════════════════════
+   652→            COMMISSIONS TAB
+   653→        ═══════════════════════════════════════════════════════════════════ */}
+   654→        <TabsContent value="commissions" className="space-y-4">
+   655→          {/* Summary Cards */}
+   656→          <div className="grid grid-cols-3 gap-4">
+   657→            <Card className="border-l-4 border-l-emerald-500">
+   658→              <CardHeader className="pb-2 pt-4 px-4">
+   659→                <CardTitle className="text-xs font-medium text-muted-foreground">Total Commissions</CardTitle>
+   660→              </CardHeader>
+   661→              <CardContent className="px-4 pb-4">
+   662→                <div className="text-2xl font-bold">{formatCurrency(totalCommissions)}</div>
+   663→              </CardContent>
+   664→            </Card>
+   665→            <Card className="border-l-4 border-l-emerald-500">
+   666→              <CardHeader className="pb-2 pt-4 px-4">
+   667→                <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+   668→                  <CheckCircle className="h-3 w-3 text-emerald-600" />
+   669→                  Approved
+   670→                </CardTitle>
+   671→              </CardHeader>
+   672→              <CardContent className="px-4 pb-4">
+   673→                <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">{formatCurrency(approvedCommissions)}</div>
+   674→              </CardContent>
+   675→            </Card>
+   676→            <Card className="border-l-4 border-l-amber-400">
+   677→              <CardHeader className="pb-2 pt-4 px-4">
+   678→                <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+   679→                  <Clock className="h-3 w-3 text-amber-500" />
+   680→                  Pending
+   681→                </CardTitle>
+   682→              </CardHeader>
+   683→              <CardContent className="px-4 pb-4">
+   684→                <div className="text-2xl font-bold text-amber-600">{formatCurrency(pendingCommissions)}</div>
+   685→              </CardContent>
+   686→            </Card>
+   687→          </div>
+   688→
+   689→          {/* Commission Table */}
+   690→          <Card>
+   691→            <CardHeader className="pb-3">
+   692→              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+   693→                <Award className="h-4 w-4 text-emerald-600" />
+   694→                Sales Rep Commissions
+   695→              </CardTitle>
+   696→            </CardHeader>
+   697→            <CardContent>
+   698→              <Table>
+   699→                <TableHeader>
+   700→                  <TableRow>
+   701→                    <TableHead>Rep Name</TableHead>
+   702→                    <TableHead>Deals Closed</TableHead>
+   703→                    <TableHead>Revenue</TableHead>
+   704→                    <TableHead>Commission Rate</TableHead>
+   705→                    <TableHead>Commission Earned</TableHead>
+   706→                    <TableHead>Status</TableHead>
+   707→                    <TableHead className="text-right">Actions</TableHead>
+   708→                  </TableRow>
+   709→                </TableHeader>
+   710→                <TableBody>
+   711→                  {commissions.map((c) => (
+   712→                    <TableRow key={c.id}>
+   713→                      <TableCell className="font-medium flex items-center gap-2">
+   714→                        <div className="h-7 w-7 rounded-full bg-emerald-100 dark:bg-emerald-900 flex items-center justify-center text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+   715→                          {c.repName.split(' ').map((n) => n[0]).join('')}
+   716→                        </div>
+   717→                        {c.repName}
+   718→                      </TableCell>
+   719→                      <TableCell>{c.dealsClosed}</TableCell>
+   720→                      <TableCell>{formatCurrency(c.revenue)}</TableCell>
+   721→                      <TableCell>{c.commissionRate}%</TableCell>
+   722→                      <TableCell className="font-semibold">{formatCurrency(c.commissionEarned)}</TableCell>
+   723→                      <TableCell>
+   724→                        <Badge
+   725→                          variant={c.status === 'paid' ? 'default' : c.status === 'approved' ? 'secondary' : 'outline'}
+   726→                          className={
+   727→                            c.status === 'paid'
+   728→                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
+   729→                              : c.status === 'approved'
+   730→                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
+   731→                                : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400 border-amber-200 dark:border-amber-700'
+   732→                          }
+   733→                        >
+   734→                          {c.status === 'paid' && <CheckCircle className="h-3 w-3 mr-1" />}
+   735→                          {c.status === 'approved' && <CheckCircle className="h-3 w-3 mr-1" />}
+   736→                          {c.status === 'pending' && <Clock className="h-3 w-3 mr-1" />}
+   737→                          {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
+   738→                        </Badge>
+   739→                      </TableCell>
+   740→                      <TableCell className="text-right">
+   741→                        <div className="flex items-center justify-end gap-1">
+   742→                          {c.status === 'pending' && (
+   743→                            <Button
+   744→                              size="sm"
+   745→                              variant="outline"
+   746→                              className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950"
+   747→                              onClick={() => handleApproveCommission(c.id)}
+   748→                            >
+   749→                              Approve
+   750→                            </Button>
+   751→                          )}
+   752→                          {c.status === 'approved' && (
+   753→                            <Button
+   754→                              size="sm"
+   755→                              className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700"
+   756→                              onClick={() => handlePayCommission(c.id)}
+   757→                            >
+   758→                              Pay
+   759→                            </Button>
+   760→                          )}
+   761→                          {c.status === 'paid' && (
+   762→                            <span className="text-xs text-emerald-600 flex items-center gap-1">
+   763→                              <CheckCircle className="h-3.5 w-3.5" />
+   764→                              Paid
+   765→                            </span>
+   766→                          )}
+   767→                        </div>
+   768→                      </TableCell>
+   769→                    </TableRow>
+   770→                  ))}
+   771→                </TableBody>
+   772→              </Table>
+   773→            </CardContent>
+   774→          </Card>
+   775→        </TabsContent>
+   776→
+   777→        {/* ═══════════════════════════════════════════════════════════════════
+   778→            CONTRACTS TAB
+   779→        ═══════════════════════════════════════════════════════════════════ */}
+   780→        <TabsContent value="contracts" className="space-y-4">
+   781→          {/* Contract Status Summary Bar */}
+   782→          <Card>
+   783→            <CardContent className="pt-4">
+   784→              <div className="flex items-center justify-between mb-3">
+   785→                <span className="text-sm font-semibold flex items-center gap-2">
+   786→                  <FileSignature className="h-4 w-4 text-emerald-600" />
+   787→                  Contract Status Overview
+   788→                </span>
+   789→                <span className="text-xs text-muted-foreground">{contracts.length} Total Contracts</span>
+   790→              </div>
+   791→              <div className="flex h-3 rounded-full overflow-hidden">
+   792→                {(['draft', 'sent', 'signed', 'active', 'expired'] as ContractStatus[]).map((status) => {
+   793→                  const count = contractStatusCounts[status] || 0;
+   794→                  if (count === 0) return null;
+   795→                  return (
+   796→                    <div
+   797→                      key={status}
+   798→                      className={`${contractStatusColors[status]} transition-all duration-300`}
+   799→                      style={{ width: `${(count / contracts.length) * 100}%` }}
+   800→                      title={`${status}: ${count}`}
+   801→                    />
+   802→                  );
+   803→                })}
+   804→              </div>
+   805→              <div className="flex items-center gap-4 mt-2 flex-wrap">
+   806→                {(['draft', 'sent', 'signed', 'active', 'expired'] as ContractStatus[]).map((status) => (
+   807→                  <div key={status} className="flex items-center gap-1.5 text-xs">
+   808→                    <div className={`h-2.5 w-2.5 rounded-full ${contractStatusColors[status]}`} />
+   809→                    <span className="text-muted-foreground capitalize">{status}</span>
+   810→                    <span className="font-medium">{contractStatusCounts[status] || 0}</span>
+   811→                  </div>
+   812→                ))}
+   813→              </div>
+   814→            </CardContent>
+   815→          </Card>
+   816→
+   817→          {/* Add Contract Button */}
+   818→          <div className="flex justify-end">
+   819→            <Dialog open={newContractOpen} onOpenChange={setNewContractOpen}>
+   820→              <DialogTrigger asChild>
+   821→                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+   822→                  <Plus className="h-4 w-4 mr-1" />
+   823→                  Add Contract
+   824→                </Button>
+   825→              </DialogTrigger>
+   826→              <DialogContent>
+   827→                <DialogHeader>
+   828→                  <DialogTitle>Add New Contract</DialogTitle>
+   829→                </DialogHeader>
+   830→                <div className="space-y-4 pt-2">
+   831→                  <div className="space-y-2">
+   832→                    <Label>Company Name</Label>
+   833→                    <Input placeholder="Enter company name" value={newContract.company} onChange={(e) => setNewContract((p) => ({ ...p, company: e.target.value }))} />
+   834→                  </div>
+   835→                  <div className="grid grid-cols-2 gap-4">
+   836→                    <div className="space-y-2">
+   837→                      <Label>Contract Value ($)</Label>
+   838→                      <Input type="number" placeholder="Enter value" value={newContract.value} onChange={(e) => setNewContract((p) => ({ ...p, value: e.target.value }))} />
+   839→                    </div>
+   840→                    <div className="space-y-2">
+   841→                      <Label>Duration</Label>
+   842→                      <Select value={newContract.duration} onValueChange={(v) => setNewContract((p) => ({ ...p, duration: v }))}>
+   843→                        <SelectTrigger><SelectValue /></SelectTrigger>
+   844→                        <SelectContent>
+   845→                          <SelectItem value="6 months">6 months</SelectItem>
+   846→                          <SelectItem value="12 months">12 months</SelectItem>
+   847→                          <SelectItem value="18 months">18 months</SelectItem>
+   848→                          <SelectItem value="24 months">24 months</SelectItem>
+   849→                          <SelectItem value="36 months">36 months</SelectItem>
+   850→                        </SelectContent>
+   851→                      </Select>
+   852→                    </div>
+   853→                  </div>
+   854→                  <div className="grid grid-cols-2 gap-4">
+   855→                    <div className="space-y-2">
+   856→                      <Label>Start Date</Label>
+   857→                      <Input type="date" value={newContract.startDate} onChange={(e) => setNewContract((p) => ({ ...p, startDate: e.target.value }))} />
+   858→                    </div>
+   859→                    <div className="space-y-2">
+   860→                      <Label>End Date</Label>
+   861→                      <Input type="date" value={newContract.endDate} onChange={(e) => setNewContract((p) => ({ ...p, endDate: e.target.value }))} />
+   862→                    </div>
+   863→                  </div>
+   864→                  <Button onClick={handleAddContract} className="w-full bg-emerald-600 hover:bg-emerald-700">Create Contract</Button>
+   865→                </div>
+   866→              </DialogContent>
+   867→            </Dialog>
+   868→          </div>
+   869→
+   870→          {/* Contract Cards */}
+   871→          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+   872→            {contracts.map((contract) => {
+   873→              const statusIcon = contract.status === 'active' ? <CheckCircle className="h-3.5 w-3.5" /> :
+   874→                contract.status === 'expired' ? <AlertCircle className="h-3.5 w-3.5" /> :
+   875→                  contract.status === 'signed' ? <FileSignature className="h-3.5 w-3.5" /> :
+   876→                    contract.status === 'sent' ? <Clock className="h-3.5 w-3.5" /> :
+   877→                      <Briefcase className="h-3.5 w-3.5" />;
+   878→
+   879→              return (
+   880→                <Card key={contract.id} className="hover:shadow-md transition-shadow">
+   881→                  <CardHeader className="pb-2 pt-4 px-4">
+   882→                    <div className="flex items-center justify-between">
+   883→                      <span className="text-xs font-mono text-muted-foreground">{contract.contractNumber}</span>
+   884→                      <Badge variant={contractStatusBadgeVariant[contract.status]} className={
+   885→                        contract.status === 'active'
+   886→                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
+   887→                          : contract.status === 'expired'
+   888→                            ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'
+   889→                            : contract.status === 'signed'
+   890→                              ? 'bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300'
+   891→                              : contract.status === 'sent'
+   892→                                ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300'
+   893→                                : ''
+   894→                      }>
+   895→                        {statusIcon}
+   896→                        <span className="ml-1 capitalize">{contract.status}</span>
+   897→                      </Badge>
+   898→                    </div>
+   899→                    <CardTitle className="text-base font-semibold">{contract.company}</CardTitle>
+   900→                  </CardHeader>
+   901→                  <CardContent className="px-4 pb-4 space-y-3">
+   902→                    <div className="grid grid-cols-2 gap-2 text-sm">
+   903→                      <div>
+   904→                        <span className="text-muted-foreground text-xs">Value</span>
+   905→                        <div className="font-semibold text-emerald-700 dark:text-emerald-400">{formatCurrency(contract.value)}</div>
+   906→                      </div>
+   907→                      <div>
+   908→                        <span className="text-muted-foreground text-xs">Duration</span>
+   909→                        <div className="font-medium">{contract.duration}</div>
+   910→                      </div>
+   911→                    </div>
+   912→                    <Separator />
+   913→                    <div className="grid grid-cols-2 gap-2 text-xs">
+   914→                      <div>
+   915→                        <span className="text-muted-foreground">Start</span>
+   916→                        <div className="font-medium flex items-center gap-1">
+   917→                          <Calendar className="h-3 w-3" />
+   918→                          {contract.startDate}
+   919→                        </div>
+   920→                      </div>
+   921→                      <div>
+   922→                        <span className="text-muted-foreground">End</span>
+   923→                        <div className="font-medium flex items-center gap-1">
+   924→                          <Calendar className="h-3 w-3" />
+   925→                          {contract.endDate}
+   926→                        </div>
+   927→                      </div>
+   928→                    </div>
+   929→                    {/* Contract progress bar */}
+   930→                    <div>
+   931→                      <div className="flex items-center justify-between text-xs mb-1">
+   932→                        <span className="text-muted-foreground">Progress</span>
+   933→                        <span className="font-medium">
+   934→                          {contract.status === 'expired' ? '100%' :
+   935→                            contract.status === 'active' || contract.status === 'signed'
+   936→                              ? (() => {
+   937→                                const start = new Date(contract.startDate).getTime();
+   938→                                const end = new Date(contract.endDate).getTime();
+   939→                                const now = Date.now();
+   940→                                const pct = Math.min(100, Math.max(0, Math.round(((now - start) / (end - start)) * 100)));
+   941→                                return `${pct}%`;
+   942→                              })()
+   943→                              : '0%'}
+   944→                        </span>
+   945→                      </div>
+   946→                      <Progress
+   947→                        value={
+   948→                          contract.status === 'expired' ? 100 :
+   949→                            contract.status === 'active' || contract.status === 'signed'
+   950→                              ? (() => {
+   951→                                const start = new Date(contract.startDate).getTime();
+   952→                                const end = new Date(contract.endDate).getTime();
+   953→                                const now = Date.now();
+   954→                                return Math.min(100, Math.max(0, Math.round(((now - start) / (end - start)) * 100)));
+   955→                              })()
+   956→                              : 0
+   957→                        }
+   958→                        className={`h-1.5 ${contract.status === 'expired' ? '[&>div]:bg-red-400' : ''}`}
+   959→                      />
+   960→                    </div>
+   961→                  </CardContent>
+   962→                </Card>
+   963→              );
+   964→            })}
+   965→          </div>
+   966→        </TabsContent>
+   967→      </Tabs>
+   968→    </div>
+   969→  );
+   970→}
+   971→
+   972→export default AdminSalesPipeline;
+   973→

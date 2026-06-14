@@ -1,0 +1,903 @@
+     1→'use client';
+     2→
+     3→import { motion, AnimatePresence } from 'framer-motion';
+     4→import {
+     5→  SlidersHorizontal,
+     6→  Grid3X3,
+     7→  List,
+     8→  X,
+     9→  Star,
+    10→  Heart,
+    11→  ShoppingCart,
+    12→  ChevronRight,
+    13→  Eye,
+    14→  Loader2,
+    15→  Package,
+    16→} from 'lucide-react';
+    17→import React, { useState, useEffect, useCallback, useMemo } from 'react';
+    18→import { Badge } from '@/components/ui/badge';
+    19→import { Button } from '@/components/ui/button';
+    20→import { Checkbox } from '@/components/ui/checkbox';
+    21→import {
+    22→  Pagination,
+    23→  PaginationContent,
+    24→  PaginationItem,
+    25→  PaginationLink,
+    26→  PaginationNext,
+    27→  PaginationPrevious,
+    28→} from '@/components/ui/pagination';
+    29→import { ScrollArea } from '@/components/ui/scroll-area';
+    30→import {
+    31→  Select,
+    32→  SelectContent,
+    33→  SelectItem,
+    34→  SelectTrigger,
+    35→  SelectValue,
+    36→} from '@/components/ui/select';
+    37→import { Separator } from '@/components/ui/separator';
+    38→import {
+    39→  Sheet,
+    40→  SheetContent,
+    41→  SheetHeader,
+    42→  SheetTitle,
+    43→  SheetTrigger,
+    44→} from '@/components/ui/sheet';
+    45→import { Skeleton } from '@/components/ui/skeleton';
+    46→import { Slider } from '@/components/ui/slider';
+    47→import { formatPriceShort, getDiscountPercent, getStarRating } from '@/lib/utils-ecommerce';
+    48→import { useAuthStore } from '@/stores/auth-store';
+    49→import { useCartStore } from '@/stores/cart-store';
+    50→import { useUIStore } from '@/stores/ui-store';
+    51→import { useWishlistStore } from '@/stores/wishlist-store';
+    52→import type { Product, Category, Brand } from '@/types';
+    53→
+    54→// ─── Types ───────────────────────────────────────────────────────────────────
+    55→
+    56→interface ProductListItem extends Omit<Product, 'reviews' | 'variations' | 'attributes' | 'flashDeal'> {
+    57→  avgRating: number;
+    58→  reviewCount: number;
+    59→  discountPrice: number | null;
+    60→  flashDeal: { id: string; discountPercent: number; endDate: string } | null;
+    61→}
+    62→
+    63→interface Filters {
+    64→  categories: string[];
+    65→  brands: string[];
+    66→  minPrice: number;
+    67→  maxPrice: number;
+    68→  minRating: number;
+    69→}
+    70→
+    71→// ─── Star Rating Display ─────────────────────────────────────────────────────
+    72→
+    73→function StarRating({ rating, size = 14 }: { rating: number; size?: number }) {
+    74→  const { full, half, empty } = getStarRating(rating);
+    75→  return (
+    76→    <div className="flex items-center gap-0.5">
+    77→      {Array.from({ length: full }).map((_, i) => (
+    78→        <Star key={`f${i}`} size={size} className="fill-amber-400 text-amber-400" />
+    79→      ))}
+    80→      {half && (
+    81→        <div className="relative" style={{ width: size, height: size }}>
+    82→          <Star size={size} className="text-gray-300 dark:text-gray-600" />
+    83→          <div className="absolute inset-0 overflow-hidden w-1/2">
+    84→            <Star size={size} className="fill-amber-400 text-amber-400" />
+    85→          </div>
+    86→        </div>
+    87→      )}
+    88→      {Array.from({ length: empty }).map((_, i) => (
+    89→        <Star key={`e${i}`} size={size} className="text-gray-300 dark:text-gray-600" />
+    90→      ))}
+    91→    </div>
+    92→  );
+    93→}
+    94→
+    95→// ─── Product Card ────────────────────────────────────────────────────────────
+    96→
+    97→function ProductCard({
+    98→  product,
+    99→  viewMode,
+   100→}: {
+   101→  product: ProductListItem;
+   102→  viewMode: 'grid' | 'list';
+   103→}) {
+   104→  const { viewProduct, viewCategory } = useUIStore();
+   105→  const { addItem } = useCartStore();
+   106→  const { addItem: addToWishlist, removeItem: removeFromWishlist, isInWishlist } = useWishlistStore();
+   107→  const { user } = useAuthStore();
+   108→  const inWishlist = isInWishlist(product.id);
+   109→  const discount = product.discountPrice
+   110→    ? product.flashDeal?.discountPercent || getDiscountPercent(product.price, product.comparePrice || 0)
+   111→    : product.comparePrice
+   112→      ? getDiscountPercent(product.price, product.comparePrice)
+   113→      : 0;
+   114→
+   115→  const displayPrice = product.discountPrice || product.price;
+   116→  const mainImage = product.mainImage || product.images?.[0] || '/placeholder.png';
+   117→
+   118→  if (viewMode === 'list') {
+   119→    return (
+   120→      <motion.div
+   121→        initial={{ opacity: 0, y: 10 }}
+   122→        animate={{ opacity: 1, y: 0 }}
+   123→        className="group flex gap-4 rounded-xl border border-border/50 bg-card p-4 transition-all hover:shadow-md hover:border-amber-200 dark:hover:border-amber-800"
+   124→      >
+   125→        <div
+   126→          className="relative h-32 w-32 flex-shrink-0 cursor-pointer overflow-hidden rounded-lg bg-muted"
+   127→          onClick={() => viewProduct(product.slug)}
+   128→        >
+   129→          <img
+   130→            src={mainImage}
+   131→            alt={product.name}
+   132→            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+   133→          />
+   134→          {discount > 0 && (
+   135→            <Badge className="absolute left-1 top-1 bg-emerald-500 text-white text-[10px] px-1.5 py-0">
+   136→              -{discount}%
+   137→            </Badge>
+   138→          )}
+   139→        </div>
+   140→        <div className="flex flex-1 flex-col justify-between min-w-0">
+   141→          <div>
+   142→            {product.category && (
+   143→              <button
+   144→                onClick={() => viewCategory(product.category!.slug)}
+   145→                className="text-xs text-amber-600 dark:text-amber-400 hover:underline mb-1"
+   146→              >
+   147→                {product.category.name}
+   148→              </button>
+   149→            )}
+   150→            <h3
+   151→              className="font-semibold text-sm line-clamp-2 cursor-pointer hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+   152→              onClick={() => viewProduct(product.slug)}
+   153→            >
+   154→              {product.name}
+   155→            </h3>
+   156→            {product.shortDesc && (
+   157→              <p className="text-xs text-muted-foreground line-clamp-1 mt-1">{product.shortDesc}</p>
+   158→            )}
+   159→          </div>
+   160→          <div className="flex items-center justify-between mt-2">
+   161→            <div className="flex items-baseline gap-2">
+   162→              <span className="text-lg font-bold text-foreground">{formatPriceShort(displayPrice)}</span>
+   163→              {(product.comparePrice && product.comparePrice > product.price) && (
+   164→                <span className="text-xs text-muted-foreground line-through">
+   165→                  {formatPriceShort(product.comparePrice)}
+   166→                </span>
+   167→              )}
+   168→            </div>
+   169→            <div className="flex items-center gap-2">
+   170→              <div className="flex items-center gap-1">
+   171→                <StarRating rating={product.avgRating} size={12} />
+   172→                <span className="text-xs text-muted-foreground">({product.reviewCount})</span>
+   173→              </div>
+   174→            </div>
+   175→          </div>
+   176→          <div className="flex items-center gap-2 mt-2">
+   177→            <Button
+   178→              size="sm"
+   179→              className="bg-amber-500 hover:bg-amber-600 text-white"
+   180→              onClick={() => user && addItem(user.id, product as unknown as Product)}
+   181→            >
+   182→              <ShoppingCart className="size-3.5 mr-1" /> Add to Cart
+   183→            </Button>
+   184→            <Button
+   185→              size="sm"
+   186→              variant="outline"
+   187→              onClick={() =>
+   188→                user && (inWishlist ? removeFromWishlist(user.id, product.id) : addToWishlist(user.id, product.id))
+   189→              }
+   190→            >
+   191→              <Heart className={`size-3.5 ${inWishlist ? 'fill-red-500 text-red-500' : ''}`} />
+   192→            </Button>
+   193→          </div>
+   194→        </div>
+   195→      </motion.div>
+   196→    );
+   197→  }
+   198→
+   199→  return (
+   200→    <motion.div
+   201→      initial={{ opacity: 0, y: 10 }}
+   202→      animate={{ opacity: 1, y: 0 }}
+   203→      className="group relative flex flex-col rounded-xl border border-border/50 bg-card overflow-hidden transition-all hover:shadow-md hover:border-amber-200 dark:hover:border-amber-800"
+   204→    >
+   205→      <div
+   206→        className="relative aspect-square cursor-pointer overflow-hidden bg-muted"
+   207→        onClick={() => viewProduct(product.slug)}
+   208→      >
+   209→        <img
+   210→          src={mainImage}
+   211→          alt={product.name}
+   212→          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+   213→          loading="lazy"
+   214→        />
+   215→        {discount > 0 && (
+   216→          <Badge className="absolute left-2 top-2 bg-emerald-500 text-white text-[10px] px-1.5 py-0.5">
+   217→            -{discount}%
+   218→          </Badge>
+   219→        )}
+   220→        {product.isNewArrival && (
+   221→          <Badge className="absolute right-2 top-2 bg-amber-500 text-white text-[10px] px-1.5 py-0.5">
+   222→            New
+   223→          </Badge>
+   224→        )}
+   225→        <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/0 opacity-0 transition-all group-hover:bg-black/20 group-hover:opacity-100">
+   226→          <Button
+   227→            size="icon"
+   228→            variant="secondary"
+   229→            className="size-9 rounded-full shadow-md"
+   230→            onClick={(e) => {
+   231→              e.stopPropagation();
+   232→              viewProduct(product.slug);
+   233→            }}
+   234→          >
+   235→            <Eye className="size-4" />
+   236→          </Button>
+   237→          <Button
+   238→            size="icon"
+   239→            variant="secondary"
+   240→            className="size-9 rounded-full shadow-md"
+   241→            onClick={(e) => {
+   242→              e.stopPropagation();
+   243→              if (user) addItem(user.id, product as unknown as Product);
+   244→            }}
+   245→          >
+   246→            <ShoppingCart className="size-4" />
+   247→          </Button>
+   248→        </div>
+   249→      </div>
+   250→
+   251→      <div className="flex flex-1 flex-col gap-1.5 p-3">
+   252→        {product.category && (
+   253→          <button
+   254→            onClick={() => viewCategory(product.category!.slug)}
+   255→            className="text-[11px] text-amber-600 dark:text-amber-400 hover:underline w-fit"
+   256→          >
+   257→            {product.category.name}
+   258→          </button>
+   259→        )}
+   260→        <h3
+   261→          className="font-medium text-sm line-clamp-2 cursor-pointer hover:text-amber-600 dark:hover:text-amber-400 transition-colors leading-snug"
+   262→          onClick={() => viewProduct(product.slug)}
+   263→        >
+   264→          {product.name}
+   265→        </h3>
+   266→        <div className="flex items-center gap-1.5">
+   267→          <StarRating rating={product.avgRating} size={12} />
+   268→          <span className="text-[11px] text-muted-foreground">({product.reviewCount})</span>
+   269→        </div>
+   270→        <div className="mt-auto flex items-baseline gap-1.5 pt-1">
+   271→          <span className="text-base font-bold text-foreground">{formatPriceShort(displayPrice)}</span>
+   272→          {(product.comparePrice && product.comparePrice > product.price) && (
+   273→            <span className="text-xs text-muted-foreground line-through">
+   274→              {formatPriceShort(product.comparePrice)}
+   275→            </span>
+   276→          )}
+   277→        </div>
+   278→        <div className="flex items-center gap-1.5 pt-1">
+   279→          <Button
+   280→            size="sm"
+   281→            className="flex-1 bg-amber-500 hover:bg-amber-600 text-white h-8 text-xs"
+   282→            onClick={() => user && addItem(user.id, product as unknown as Product)}
+   283→          >
+   284→            <ShoppingCart className="size-3.5 mr-1" /> Add
+   285→          </Button>
+   286→          <Button
+   287→            size="icon"
+   288→            variant="outline"
+   289→            className="size-8"
+   290→            onClick={() =>
+   291→              user && (inWishlist ? removeFromWishlist(user.id, product.id) : addToWishlist(user.id, product.id))
+   292→            }
+   293→          >
+   294→            <Heart className={`size-3.5 ${inWishlist ? 'fill-red-500 text-red-500' : ''}`} />
+   295→          </Button>
+   296→        </div>
+   297→      </div>
+   298→    </motion.div>
+   299→  );
+   300→}
+   301→
+   302→// ─── Product Card Skeleton ───────────────────────────────────────────────────
+   303→
+   304→function ProductCardSkeleton({ viewMode }: { viewMode: 'grid' | 'list' }) {
+   305→  if (viewMode === 'list') {
+   306→    return (
+   307→      <div className="flex gap-4 rounded-xl border border-border/50 bg-card p-4">
+   308→        <Skeleton className="h-32 w-32 flex-shrink-0 rounded-lg" />
+   309→        <div className="flex flex-1 flex-col gap-2">
+   310→          <Skeleton className="h-3 w-16" />
+   311→          <Skeleton className="h-4 w-3/4" />
+   312→          <Skeleton className="h-3 w-1/2" />
+   313→          <Skeleton className="h-5 w-24" />
+   314→          <div className="flex gap-2">
+   315→            <Skeleton className="h-8 w-28" />
+   316→            <Skeleton className="h-8 w-8" />
+   317→          </div>
+   318→        </div>
+   319→      </div>
+   320→    );
+   321→  }
+   322→  return (
+   323→    <div className="flex flex-col rounded-xl border border-border/50 bg-card overflow-hidden">
+   324→      <Skeleton className="aspect-square w-full" />
+   325→      <div className="flex flex-col gap-2 p-3">
+   326→        <Skeleton className="h-2.5 w-16" />
+   327→        <Skeleton className="h-4 w-3/4" />
+   328→        <Skeleton className="h-3 w-20" />
+   329→        <Skeleton className="h-5 w-24" />
+   330→        <div className="flex gap-2">
+   331→          <Skeleton className="h-8 flex-1" />
+   332→          <Skeleton className="h-8 w-8" />
+   333→        </div>
+   334→      </div>
+   335→    </div>
+   336→  );
+   337→}
+   338→
+   339→// ─── Filter Sidebar Content ──────────────────────────────────────────────────
+   340→
+   341→function FilterContent({
+   342→  filters,
+   343→  setFilters,
+   344→  categories,
+   345→  brands,
+   346→  onClearAll,
+   347→}: {
+   348→  filters: Filters;
+   349→  setFilters: React.Dispatch<React.SetStateAction<Filters>>;
+   350→  categories: Category[];
+   351→  brands: Brand[];
+   352→  onClearAll: () => void;
+   353→}) {
+   354→  const hasFilters =
+   355→    filters.categories.length > 0 ||
+   356→    filters.brands.length > 0 ||
+   357→    filters.minPrice > 0 ||
+   358→    filters.maxPrice < 200000 ||
+   359→    filters.minRating > 0;
+   360→
+   361→  return (
+   362→    <div className="flex flex-col gap-6">
+   363→      {/* Clear All */}
+   364→      {hasFilters && (
+   365→        <Button variant="ghost" size="sm" onClick={onClearAll} className="self-start text-amber-600 dark:text-amber-400">
+   366→          <X className="size-3.5 mr-1" /> Clear All Filters
+   367→        </Button>
+   368→      )}
+   369→
+   370→      {/* Category Filter */}
+   371→      <div>
+   372→        <h4 className="font-semibold text-sm mb-3">Categories</h4>
+   373→        <ScrollArea className="max-h-48">
+   374→          <div className="flex flex-col gap-2 pr-3">
+   375→            {categories.map((cat) => (
+   376→              <label
+   377→                key={cat.id}
+   378→                className="flex items-center gap-2 cursor-pointer text-sm hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+   379→              >
+   380→                <Checkbox
+   381→                  checked={filters.categories.includes(cat.slug)}
+   382→                  onCheckedChange={(checked) => {
+   383→                    setFilters((prev) => ({
+   384→                      ...prev,
+   385→                      categories: checked
+   386→                        ? [...prev.categories, cat.slug]
+   387→                        : prev.categories.filter((s) => s !== cat.slug),
+   388→                    }));
+   389→                  }}
+   390→                />
+   391→                <span className="flex-1">{cat.name}</span>
+   392→                <span className="text-xs text-muted-foreground">
+   393→                  {(cat as Category & { productCount?: number }).productCount ?? ''}
+   394→                </span>
+   395→              </label>
+   396→            ))}
+   397→          </div>
+   398→        </ScrollArea>
+   399→      </div>
+   400→
+   401→      <Separator />
+   402→
+   403→      {/* Brand Filter */}
+   404→      <div>
+   405→        <h4 className="font-semibold text-sm mb-3">Brands</h4>
+   406→        <ScrollArea className="max-h-48">
+   407→          <div className="flex flex-col gap-2 pr-3">
+   408→            {brands.map((brand) => (
+   409→              <label
+   410→                key={brand.id}
+   411→                className="flex items-center gap-2 cursor-pointer text-sm hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+   412→              >
+   413→                <Checkbox
+   414→                  checked={filters.brands.includes(brand.slug)}
+   415→                  onCheckedChange={(checked) => {
+   416→                    setFilters((prev) => ({
+   417→                      ...prev,
+   418→                      brands: checked
+   419→                        ? [...prev.brands, brand.slug]
+   420→                        : prev.brands.filter((s) => s !== brand.slug),
+   421→                    }));
+   422→                  }}
+   423→                />
+   424→                <span className="flex-1">{brand.name}</span>
+   425→                <span className="text-xs text-muted-foreground">
+   426→                  {(brand as Brand & { productCount?: number }).productCount ?? ''}
+   427→                </span>
+   428→              </label>
+   429→            ))}
+   430→          </div>
+   431→        </ScrollArea>
+   432→      </div>
+   433→
+   434→      <Separator />
+   435→
+   436→      {/* Price Range */}
+   437→      <div>
+   438→        <h4 className="font-semibold text-sm mb-3">Price Range</h4>
+   439→        <div className="px-1">
+   440→          <Slider
+   441→            value={[filters.minPrice, filters.maxPrice]}
+   442→            min={0}
+   443→            max={200000}
+   444→            step={1000}
+   445→            onValueChange={([min, max]) =>
+   446→              setFilters((prev) => ({ ...prev, minPrice: min, maxPrice: max }))
+   447→            }
+   448→            className="mb-3"
+   449→          />
+   450→          <div className="flex items-center justify-between text-xs text-muted-foreground">
+   451→            <span>{formatPriceShort(filters.minPrice)}</span>
+   452→            <span>{formatPriceShort(filters.maxPrice)}</span>
+   453→          </div>
+   454→        </div>
+   455→      </div>
+   456→
+   457→      <Separator />
+   458→
+   459→      {/* Rating Filter */}
+   460→      <div>
+   461→        <h4 className="font-semibold text-sm mb-3">Minimum Rating</h4>
+   462→        <div className="flex flex-col gap-1.5">
+   463→          {[4, 3, 2, 1].map((rating) => (
+   464→            <button
+   465→              key={rating}
+   466→              onClick={() =>
+   467→                setFilters((prev) => ({
+   468→                  ...prev,
+   469→                  minRating: prev.minRating === rating ? 0 : rating,
+   470→                }))
+   471→              }
+   472→              className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${
+   473→                filters.minRating === rating
+   474→                  ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300'
+   475→                  : 'hover:bg-muted'
+   476→              }`}
+   477→            >
+   478→              <div className="flex items-center gap-0.5">
+   479→                {Array.from({ length: 5 }).map((_, i) => (
+   480→                  <Star
+   481→                    key={i}
+   482→                    size={13}
+   483→                    className={i < rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-gray-600'}
+   484→                  />
+   485→                ))}
+   486→              </div>
+   487→              <span className="text-muted-foreground">& Up</span>
+   488→            </button>
+   489→          ))}
+   490→        </div>
+   491→      </div>
+   492→    </div>
+   493→  );
+   494→}
+   495→
+   496→// ─── Main Shop Page Component ────────────────────────────────────────────────
+   497→
+   498→export default function ShopPage() {
+   499→  const { selectedCategorySlug } = useUIStore();
+   500→
+   501→  // Data
+   502→  const [products, setProducts] = useState<ProductListItem[]>([]);
+   503→  const [categories, setCategories] = useState<Category[]>([]);
+   504→  const [brands, setBrands] = useState<Brand[]>([]);
+   505→  const [isLoading, setIsLoading] = useState(true);
+   506→  const [totalProducts, setTotalProducts] = useState(0);
+   507→  const [totalPages, setTotalPages] = useState(1);
+   508→
+   509→  // UI State
+   510→  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+   511→  const [sort, setSort] = useState('newest');
+   512→  const [page, setPage] = useState(1);
+   513→  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+   514→
+   515→  const [filters, setFilters] = useState<Filters>({
+   516→    categories: selectedCategorySlug ? [selectedCategorySlug] : [],
+   517→    brands: [],
+   518→    minPrice: 0,
+   519→    maxPrice: 200000,
+   520→    minRating: 0,
+   521→  });
+   522→
+   523→  const limit = 12;
+   524→
+   525→  // Fetch categories and brands on mount
+   526→  useEffect(() => {
+   527→    async function fetchMeta() {
+   528→      try {
+   529→        const [catRes, brandRes] = await Promise.all([
+   530→          fetch('/api/categories'),
+   531→          fetch('/api/brands'),
+   532→        ]);
+   533→        const catData = await catRes.json();
+   534→        const brandData = await brandRes.json();
+   535→        if (catData.categories) setCategories(catData.categories);
+   536→        if (brandData.brands) setBrands(brandData.brands);
+   537→      } catch (err) {
+   538→        console.error('Failed to load filter data:', err);
+   539→      }
+   540→    }
+   541→    fetchMeta();
+   542→  }, []);
+   543→
+   544→  // Update category from store
+   545→  useEffect(() => {
+   546→    if (selectedCategorySlug) {
+   547→      setFilters((prev) => ({
+   548→        ...prev,
+   549→        categories: [selectedCategorySlug],
+   550→      }));
+   551→      setPage(1);
+   552→    }
+   553→  }, [selectedCategorySlug]);
+   554→
+   555→  // Build query and fetch products
+   556→  const fetchProducts = useCallback(async () => {
+   557→    setIsLoading(true);
+   558→    try {
+   559→      const params = new URLSearchParams();
+   560→      params.set('page', String(page));
+   561→      params.set('limit', String(limit));
+   562→      params.set('sort', sort);
+   563→
+   564→      if (filters.categories.length === 1) {
+   565→        params.set('category', filters.categories[0]);
+   566→      }
+   567→      if (filters.brands.length === 1) {
+   568→        params.set('brand', filters.brands[0]);
+   569→      }
+   570→      if (filters.minPrice > 0) params.set('minPrice', String(filters.minPrice));
+   571→      if (filters.maxPrice < 200000) params.set('maxPrice', String(filters.maxPrice));
+   572→
+   573→      const res = await fetch(`/api/products?${params.toString()}`);
+   574→      const data = await res.json();
+   575→
+   576→      if (data.products) {
+   577→        // Client-side filter for multiple categories/brands and rating
+   578→        let filtered = data.products as ProductListItem[];
+   579→
+   580→        if (filters.categories.length > 1) {
+   581→          filtered = filtered.filter(
+   582→            (p) => p.category && filters.categories.includes(p.category.slug)
+   583→          );
+   584→        }
+   585→        if (filters.brands.length > 1) {
+   586→          filtered = filtered.filter(
+   587→            (p) => p.brand && filters.brands.includes(p.brand.slug)
+   588→          );
+   589→        }
+   590→        if (filters.minRating > 0) {
+   591→          filtered = filtered.filter((p) => p.avgRating >= filters.minRating);
+   592→        }
+   593→
+   594→        setProducts(filtered);
+   595→        setTotalProducts(data.pagination?.total ?? filtered.length);
+   596→        setTotalPages(data.pagination?.totalPages ?? 1);
+   597→      }
+   598→    } catch (err) {
+   599→      console.error('Failed to fetch products:', err);
+   600→    } finally {
+   601→      setIsLoading(false);
+   602→    }
+   603→  }, [page, limit, sort, filters]);
+   604→
+   605→  useEffect(() => {
+   606→    fetchProducts();
+   607→  }, [fetchProducts]);
+   608→
+   609→  const clearAllFilters = () => {
+   610→    setFilters({
+   611→      categories: [],
+   612→      brands: [],
+   613→      minPrice: 0,
+   614→      maxPrice: 200000,
+   615→      minRating: 0,
+   616→    });
+   617→    setPage(1);
+   618→  };
+   619→
+   620→  // Page numbers for pagination
+   621→  const pageNumbers = useMemo(() => {
+   622→    const pages: number[] = [];
+   623→    const maxVisible = 5;
+   624→    let start = Math.max(1, page - Math.floor(maxVisible / 2));
+   625→    const end = Math.min(totalPages, start + maxVisible - 1);
+   626→    start = Math.max(1, end - maxVisible + 1);
+   627→    for (let i = start; i <= end; i++) pages.push(i);
+   628→    return pages;
+   629→  }, [page, totalPages]);
+   630→
+   631→  const startItem = (page - 1) * limit + 1;
+   632→  const endItem = Math.min(page * limit, totalProducts);
+   633→
+   634→  const activeFilterCount =
+   635→    filters.categories.length +
+   636→    filters.brands.length +
+   637→    (filters.minPrice > 0 ? 1 : 0) +
+   638→    (filters.maxPrice < 200000 ? 1 : 0) +
+   639→    (filters.minRating > 0 ? 1 : 0);
+   640→
+   641→  return (
+   642→    <div className="min-h-screen bg-background">
+   643→      {/* Header */}
+   644→      <div className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-30">
+   645→        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+   646→          <div className="flex items-center justify-between gap-4">
+   647→            <div>
+   648→              <h1 className="text-2xl font-bold tracking-tight">
+   649→                {filters.categories.length === 1
+   650→                  ? categories.find((c) => c.slug === filters.categories[0])?.name || 'Shop'
+   651→                  : 'All Products'}
+   652→              </h1>
+   653→              {!isLoading && (
+   654→                <p className="text-sm text-muted-foreground mt-0.5">
+   655→                  Showing {startItem}-{endItem} of {totalProducts} products
+   656→                </p>
+   657→              )}
+   658→            </div>
+   659→            <div className="flex items-center gap-2">
+   660→              {/* Mobile Filter Button */}
+   661→              <Sheet open={mobileFilterOpen} onOpenChange={setMobileFilterOpen}>
+   662→                <SheetTrigger asChild>
+   663→                  <Button variant="outline" size="sm" className="lg:hidden">
+   664→                    <SlidersHorizontal className="size-4 mr-1.5" />
+   665→                    Filters
+   666→                    {activeFilterCount > 0 && (
+   667→                      <Badge className="ml-1.5 bg-amber-500 text-white text-[10px] size-5 p-0 flex items-center justify-center">
+   668→                        {activeFilterCount}
+   669→                      </Badge>
+   670→                    )}
+   671→                  </Button>
+   672→                </SheetTrigger>
+   673→                <SheetContent side="left" className="w-80 overflow-y-auto">
+   674→                  <SheetHeader>
+   675→                    <SheetTitle>Filters</SheetTitle>
+   676→                  </SheetHeader>
+   677→                  <div className="px-4 pb-6">
+   678→                    <FilterContent
+   679→                      filters={filters}
+   680→                      setFilters={setFilters}
+   681→                      categories={categories}
+   682→                      brands={brands}
+   683→                      onClearAll={clearAllFilters}
+   684→                    />
+   685→                  </div>
+   686→                </SheetContent>
+   687→              </Sheet>
+   688→
+   689→              {/* Sort */}
+   690→              <Select value={sort} onValueChange={(v) => { setSort(v); setPage(1); }}>
+   691→                <SelectTrigger className="w-[150px] h-9 text-xs">
+   692→                  <SelectValue placeholder="Sort by" />
+   693→                </SelectTrigger>
+   694→                <SelectContent>
+   695→                  <SelectItem value="newest">Newest</SelectItem>
+   696→                  <SelectItem value="price_asc">Price: Low-High</SelectItem>
+   697→                  <SelectItem value="price_desc">Price: High-Low</SelectItem>
+   698→                  <SelectItem value="popular">Most Popular</SelectItem>
+   699→                </SelectContent>
+   700→              </Select>
+   701→
+   702→              {/* View Toggle */}
+   703→              <div className="hidden sm:flex items-center border rounded-md">
+   704→                <Button
+   705→                  variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+   706→                  size="icon"
+   707→                  className="size-9 rounded-r-none"
+   708→                  onClick={() => setViewMode('grid')}
+   709→                >
+   710→                  <Grid3X3 className="size-4" />
+   711→                </Button>
+   712→                <Button
+   713→                  variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+   714→                  size="icon"
+   715→                  className="size-9 rounded-l-none"
+   716→                  onClick={() => setViewMode('list')}
+   717→                >
+   718→                  <List className="size-4" />
+   719→                </Button>
+   720→              </div>
+   721→            </div>
+   722→          </div>
+   723→        </div>
+   724→      </div>
+   725→
+   726→      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+   727→        <div className="flex gap-6">
+   728→          {/* Desktop Sidebar */}
+   729→          <aside className="hidden lg:block w-64 flex-shrink-0">
+   730→            <div className="sticky top-24 rounded-xl border bg-card p-5">
+   731→              <h3 className="font-semibold text-base mb-4 flex items-center gap-2">
+   732→                <SlidersHorizontal className="size-4 text-amber-500" /> Filters
+   733→                {activeFilterCount > 0 && (
+   734→                  <Badge className="bg-amber-500 text-white text-[10px]">
+   735→                    {activeFilterCount}
+   736→                  </Badge>
+   737→                )}
+   738→              </h3>
+   739→              <FilterContent
+   740→                filters={filters}
+   741→                setFilters={setFilters}
+   742→                categories={categories}
+   743→                brands={brands}
+   744→                onClearAll={clearAllFilters}
+   745→              />
+   746→            </div>
+   747→          </aside>
+   748→
+   749→          {/* Main Content */}
+   750→          <main className="flex-1 min-w-0">
+   751→            {/* Active Filters */}
+   752→            {activeFilterCount > 0 && (
+   753→              <div className="flex flex-wrap items-center gap-2 mb-4">
+   754→                {filters.categories.map((slug) => {
+   755→                  const cat = categories.find((c) => c.slug === slug);
+   756→                  return cat ? (
+   757→                    <Badge
+   758→                      key={slug}
+   759→                      variant="secondary"
+   760→                      className="gap-1 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-900/30"
+   761→                      onClick={() =>
+   762→                        setFilters((prev) => ({
+   763→                          ...prev,
+   764→                          categories: prev.categories.filter((s) => s !== slug),
+   765→                        }))
+   766→                      }
+   767→                    >
+   768→                      {cat.name} <X className="size-3" />
+   769→                    </Badge>
+   770→                  ) : null;
+   771→                })}
+   772→                {filters.brands.map((slug) => {
+   773→                  const brand = brands.find((b) => b.slug === slug);
+   774→                  return brand ? (
+   775→                    <Badge
+   776→                      key={slug}
+   777→                      variant="secondary"
+   778→                      className="gap-1 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-900/30"
+   779→                      onClick={() =>
+   780→                        setFilters((prev) => ({
+   781→                          ...prev,
+   782→                          brands: prev.brands.filter((s) => s !== slug),
+   783→                        }))
+   784→                      }
+   785→                    >
+   786→                      {brand.name} <X className="size-3" />
+   787→                    </Badge>
+   788→                  ) : null;
+   789→                })}
+   790→                {filters.minRating > 0 && (
+   791→                  <Badge
+   792→                    variant="secondary"
+   793→                    className="gap-1 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-900/30"
+   794→                    onClick={() => setFilters((prev) => ({ ...prev, minRating: 0 }))}
+   795→                  >
+   796→                    {filters.minRating}+ Stars <X className="size-3" />
+   797→                  </Badge>
+   798→                )}
+   799→                {(filters.minPrice > 0 || filters.maxPrice < 200000) && (
+   800→                  <Badge
+   801→                    variant="secondary"
+   802→                    className="gap-1 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-900/30"
+   803→                    onClick={() =>
+   804→                      setFilters((prev) => ({ ...prev, minPrice: 0, maxPrice: 200000 }))
+   805→                    }
+   806→                  >
+   807→                    {formatPriceShort(filters.minPrice)} - {formatPriceShort(filters.maxPrice)}{' '}
+   808→                    <X className="size-3" />
+   809→                  </Badge>
+   810→                )}
+   811→              </div>
+   812→            )}
+   813→
+   814→            {/* Products Grid/List */}
+   815→            {isLoading ? (
+   816→              <div
+   817→                className={
+   818→                  viewMode === 'grid'
+   819→                    ? 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4'
+   820→                    : 'flex flex-col gap-4'
+   821→                }
+   822→              >
+   823→                {Array.from({ length: 8 }).map((_, i) => (
+   824→                  <ProductCardSkeleton key={i} viewMode={viewMode} />
+   825→                ))}
+   826→              </div>
+   827→            ) : products.length > 0 ? (
+   828→              <AnimatePresence mode="wait">
+   829→                <motion.div
+   830→                  key={`${viewMode}-${sort}-${page}`}
+   831→                  initial={{ opacity: 0 }}
+   832→                  animate={{ opacity: 1 }}
+   833→                  exit={{ opacity: 0 }}
+   834→                  transition={{ duration: 0.2 }}
+   835→                  className={
+   836→                    viewMode === 'grid'
+   837→                      ? 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4'
+   838→                      : 'flex flex-col gap-4'
+   839→                  }
+   840→                >
+   841→                  {products.map((product) => (
+   842→                    <ProductCard key={product.id} product={product} viewMode={viewMode} />
+   843→                  ))}
+   844→                </motion.div>
+   845→              </AnimatePresence>
+   846→            ) : (
+   847→              <div className="flex flex-col items-center justify-center py-16 text-center">
+   848→                <Package className="size-16 text-muted-foreground/40 mb-4" />
+   849→                <h3 className="font-semibold text-lg mb-2">No products found</h3>
+   850→                <p className="text-muted-foreground text-sm max-w-sm">
+   851→                  Try adjusting your filters or search criteria to find what you are looking for.
+   852→                </p>
+   853→                <Button
+   854→                  variant="outline"
+   855→                  className="mt-4 border-amber-300 dark:border-amber-700"
+   856→                  onClick={clearAllFilters}
+   857→                >
+   858→                  Clear All Filters
+   859→                </Button>
+   860→              </div>
+   861→            )}
+   862→
+   863→            {/* Pagination */}
+   864→            {totalPages > 1 && !isLoading && (
+   865→              <div className="mt-8">
+   866→                <Pagination>
+   867→                  <PaginationContent>
+   868→                    <PaginationItem>
+   869→                      <PaginationPrevious
+   870→                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+   871→                        className={page <= 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+   872→                      />
+   873→                    </PaginationItem>
+   874→                    {pageNumbers.map((p) => (
+   875→                      <PaginationItem key={p}>
+   876→                        <PaginationLink
+   877→                          isActive={p === page}
+   878→                          onClick={() => setPage(p)}
+   879→                          className="cursor-pointer"
+   880→                        >
+   881→                          {p}
+   882→                        </PaginationLink>
+   883→                      </PaginationItem>
+   884→                    ))}
+   885→                    <PaginationItem>
+   886→                      <PaginationNext
+   887→                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+   888→                        className={
+   889→                          page >= totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'
+   890→                        }
+   891→                      />
+   892→                    </PaginationItem>
+   893→                  </PaginationContent>
+   894→                </Pagination>
+   895→              </div>
+   896→            )}
+   897→          </main>
+   898→        </div>
+   899→      </div>
+   900→    </div>
+   901→  );
+   902→}
+   903→

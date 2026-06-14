@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,6 +31,9 @@ export async function GET(request: NextRequest) {
         where,
         include: {
           _count: { select: { products: true, inventoryLogs: true } },
+          products: {
+            select: { stock: true },
+          },
         },
         orderBy,
         skip,
@@ -39,9 +42,15 @@ export async function GET(request: NextRequest) {
       db.warehouse.count({ where }),
     ]);
 
+    const enrichedWarehouses = warehouses.map((wh) => ({
+      ...wh,
+      currentStock: wh.products.reduce((sum, p) => sum + p.stock, 0),
+      products: undefined,
+    }));
+
     return NextResponse.json({
       success: true,
-      data: warehouses,
+      data: enrichedWarehouses,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error) {
@@ -53,11 +62,11 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, code, address, city, state, phone, email, manager, isActive } = body;
+    const { name, code, address, city, state, phone, email, manager, capacity, isActive } = body;
 
-    if (!name || !code || !address || !city || !state) {
+    if (!name || !code) {
       return NextResponse.json(
-        { success: false, error: 'name, code, address, city, and state are required' },
+        { success: false, error: 'name and code are required' },
         { status: 400 }
       );
     }
@@ -75,12 +84,13 @@ export async function POST(request: NextRequest) {
       data: {
         name,
         code,
-        address,
-        city,
-        state,
+        address: address || '',
+        city: city || '',
+        state: state || '',
         phone: phone || null,
         email: email || null,
         manager: manager || null,
+        capacity: capacity || 10000,
         isActive: isActive !== undefined ? isActive : true,
       },
     });

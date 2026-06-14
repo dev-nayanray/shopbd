@@ -1,0 +1,927 @@
+     1→'use client';
+     2→
+     3→import React, { useState } from 'react';
+     4→import { useTheme } from 'next-themes';
+     5→import {
+     6→  LayoutDashboard,
+     7→  Package,
+     8→  ShoppingCart,
+     9→  Users,
+    10→  BarChart3,
+    11→  Tag,
+    12→  FileText,
+    13→  Star,
+    14→  Headphones,
+    15→  Settings,
+    16→  ChevronDown,
+    17→  ChevronRight,
+    18→  Search,
+    19→  Bell,
+    20→  Moon,
+    21→  Sun,
+    22→  LogOut,
+    23→  User,
+    24→  Store,
+    25→  Menu,
+    26→  X,
+    27→  Warehouse,
+    28→  CreditCard,
+    29→  Truck,
+    30→  Layout,
+    31→  Sparkles,
+    32→  Shield,
+    33→  Gift,
+    34→  Zap,
+    35→  UserCheck,
+    36→  ClipboardList,
+    37→  RefreshCw,
+    38→  AlertTriangle,
+    39→  Receipt,
+    40→  Globe,
+    41→  MessageCircle,
+    42→  // Phase 3 icons
+    43→  Building2,
+    44→  Palette,
+    45→  TrendingUp,
+    46→  Key,
+    47→  Languages,
+    48→  Puzzle,
+    49→  ShieldCheck,
+    50→  Activity,
+    51→  FileBarChart,
+    52→  Brain,
+    53→  Search as SearchIcon,
+    54→  // Phase 4 icons
+    55→  Truck as TruckIcon,
+    56→  BarChart3 as BarChart3Icon,
+    57→  MessageSquare,
+    58→  GitBranch,
+    59→  Hash,
+    60→  Briefcase,
+    61→  FolderOpen,
+    62→  ShieldAlert,
+    63→  // Phase 4 CRM/ERP icons
+    64→  Users as UsersIcon,
+    65→  BookOpen,
+    66→} from 'lucide-react';
+    67→import {
+    68→  Sidebar,
+    69→  SidebarContent,
+    70→  SidebarFooter,
+    71→  SidebarGroup,
+    72→  SidebarGroupContent,
+    73→  SidebarGroupLabel,
+    74→  SidebarHeader,
+    75→  SidebarMenu,
+    76→  SidebarMenuButton,
+    77→  SidebarMenuItem,
+    78→  SidebarMenuSub,
+    79→  SidebarMenuSubButton,
+    80→  SidebarMenuSubItem,
+    81→  SidebarProvider,
+    82→  SidebarInset,
+    83→  SidebarTrigger,
+    84→  SidebarRail,
+    85→} from '@/components/ui/sidebar';
+    86→import {
+    87→  DropdownMenu,
+    88→  DropdownMenuContent,
+    89→  DropdownMenuItem,
+    90→  DropdownMenuLabel,
+    91→  DropdownMenuSeparator,
+    92→  DropdownMenuTrigger,
+    93→} from '@/components/ui/dropdown-menu';
+    94→import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+    95→import { Badge } from '@/components/ui/badge';
+    96→import { Button } from '@/components/ui/button';
+    97→import { Input } from '@/components/ui/input';
+    98→import { Separator } from '@/components/ui/separator';
+    99→import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+   100→import { useUIStore, type AdminSection } from '@/stores/ui-store';
+   101→import { useAuthStore } from '@/stores/auth-store';
+   102→import { AdminDashboard } from './AdminDashboard';
+   103→import { AdminProducts } from './AdminProducts';
+   104→import { AdminOrders } from './AdminOrders';
+   105→import { AdminCustomers } from './AdminCustomers';
+   106→import { AdminAnalytics } from './AdminAnalytics';
+   107→import { AdminSettings } from './AdminSettings';
+   108→import { AdminVendors } from './AdminVendors';
+   109→import { AdminVendorApprovals } from './AdminVendorApprovals';
+   110→import { AdminInventory } from './AdminInventory';
+   111→import { AdminInventoryLogs } from './AdminInventoryLogs';
+   112→import { AdminStockAdjustments } from './AdminStockAdjustments';
+   113→import { AdminPurchaseOrders } from './AdminPurchaseOrders';
+   114→import { AdminPayments } from './AdminPayments';
+   115→import { AdminPaymentRefunds } from './AdminPaymentRefunds';
+   116→import { AdminShipping } from './AdminShipping';
+   117→import { AdminCms } from './AdminCms';
+   118→import { AdminMarketing } from './AdminMarketing';
+   119→import { AdminAiTools } from './AdminAiTools';
+   120→import { AdminSupport } from './AdminSupport';
+   121→import { AdminSecurity } from './AdminSecurity';
+   122→// Phase 3 components
+   123→import { AdminSaas } from './AdminSaas';
+   124→import { AdminThemeBuilder } from './AdminThemeBuilder';
+   125→import { AdminAnalyticsPro } from './AdminAnalyticsPro';
+   126→import { AdminHeadlessApi } from './AdminHeadlessApi';
+   127→import { AdminGlobalCommerce } from './AdminGlobalCommerce';
+   128→import { AdminMarketplace } from './AdminMarketplace';
+   129→import { AdminSecurityPro } from './AdminSecurityPro';
+   130→import { AdminObservability } from './AdminObservability';
+   131→import { AdminReports } from './AdminReports';
+   132→import { AdminAiEngine } from './AdminAiEngine';
+   133→import { AdminSearch } from './AdminSearch';
+   134→// Phase 4 components
+   135→import { AdminScm } from './AdminScm';
+   136→import { AdminBi } from './AdminBi';
+   137→import { AdminAiCopilot } from './AdminAiCopilot';
+   138→import { AdminWorkflow } from './AdminWorkflow';
+   139→import { AdminCommunication } from './AdminCommunication';
+   140→import { AdminHrm } from './AdminHrm';
+   141→import { AdminDms } from './AdminDms';
+   142→import { AdminSecurityCenter } from './AdminSecurityCenter';
+   143→
+   144→interface NavItem {
+   145→  id: AdminSection;
+   146→  label: string;
+   147→  icon: React.ElementType;
+   148→  children?: { id: AdminSection; label: string }[];
+   149→}
+   150→
+   151→const navItems: NavItem[] = [
+   152→  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+   153→  {
+   154→    id: 'products',
+   155→    label: 'Products',
+   156→    icon: Package,
+   157→    children: [
+   158→      { id: 'products-all', label: 'All Products' },
+   159→      { id: 'products-add', label: 'Add Product' },
+   160→      { id: 'products-categories', label: 'Categories' },
+   161→      { id: 'products-brands', label: 'Brands' },
+   162→    ],
+   163→  },
+   164→  { id: 'orders', label: 'Orders', icon: ShoppingCart },
+   165→  { id: 'customers', label: 'Customers', icon: Users },
+   166→  {
+   167→    id: 'vendors',
+   168→    label: 'Vendors',
+   169→    icon: Store,
+   170→    children: [
+   171→      { id: 'vendors-all', label: 'All Vendors' },
+   172→      { id: 'vendors-approvals', label: 'Approvals' },
+   173→      { id: 'vendors-commissions', label: 'Commissions' },
+   174→    ],
+   175→  },
+   176→  {
+   177→    id: 'inventory',
+   178→    label: 'Inventory',
+   179→    icon: Warehouse,
+   180→    children: [
+   181→      { id: 'inventory-warehouses', label: 'Warehouses' },
+   182→      { id: 'inventory-logs', label: 'Stock Logs' },
+   183→      { id: 'inventory-adjustments', label: 'Adjustments' },
+   184→      { id: 'inventory-purchase-orders', label: 'Purchase Orders' },
+   185→      { id: 'inventory-alerts', label: 'Alerts' },
+   186→    ],
+   187→  },
+   188→  {
+   189→    id: 'marketing',
+   190→    label: 'Marketing',
+   191→    icon: Tag,
+   192→    children: [
+   193→      { id: 'marketing-coupons', label: 'Coupons' },
+   194→      { id: 'marketing-flash-deals', label: 'Flash Deals' },
+   195→      { id: 'marketing-gift-cards', label: 'Gift Cards' },
+   196→      { id: 'marketing-referrals', label: 'Referrals' },
+   197→      { id: 'marketing-loyalty', label: 'Loyalty' },
+   198→      { id: 'marketing-affiliates', label: 'Affiliates' },
+   199→      { id: 'marketing-email-campaigns', label: 'Email Campaigns' },
+   200→      { id: 'marketing-push', label: 'Push Notifications' },
+   201→    ],
+   202→  },
+   203→  {
+   204→    id: 'payments',
+   205→    label: 'Payments',
+   206→    icon: CreditCard,
+   207→    children: [
+   208→      { id: 'payments-transactions', label: 'Transactions' },
+   209→      { id: 'payments-refunds', label: 'Refunds' },
+   210→      { id: 'payments-webhooks', label: 'Webhooks' },
+   211→    ],
+   212→  },
+   213→  {
+   214→    id: 'shipping',
+   215→    label: 'Shipping',
+   216→    icon: Truck,
+   217→    children: [
+   218→      { id: 'shipping-shipments', label: 'Shipments' },
+   219→      { id: 'shipping-tracking', label: 'Tracking' },
+   220→    ],
+   221→  },
+   222→  {
+   223→    id: 'cms',
+   224→    label: 'CMS',
+   225→    icon: Layout,
+   226→    children: [
+   227→      { id: 'cms-pages', label: 'Pages' },
+   228→      { id: 'cms-banners', label: 'Banners' },
+   229→      { id: 'cms-sliders', label: 'Sliders' },
+   230→      { id: 'cms-menus', label: 'Menus' },
+   231→      { id: 'cms-blocks', label: 'Blocks' },
+   232→    ],
+   233→  },
+   234→  {
+   235→    id: 'ai',
+   236→    label: 'AI Tools',
+   237→    icon: Sparkles,
+   238→    children: [
+   239→      { id: 'ai-description', label: 'Description Generator' },
+   240→      { id: 'ai-seo', label: 'SEO Meta' },
+   241→      { id: 'ai-tags', label: 'Tags Generator' },
+   242→      { id: 'ai-analysis', label: 'Review Analysis' },
+   243→      { id: 'ai-forecast', label: 'Sales Forecast' },
+   244→    ],
+   245→  },
+   246→  {
+   247→    id: 'support',
+   248→    label: 'Support',
+   249→    icon: Headphones,
+   250→    children: [
+   251→      { id: 'support-tickets', label: 'Tickets' },
+   252→      { id: 'support-faq', label: 'FAQ' },
+   253→      { id: 'support-knowledge-base', label: 'Knowledge Base' },
+   254→      { id: 'support-chat', label: 'Live Chat' },
+   255→    ],
+   256→  },
+   257→  {
+   258→    id: 'security',
+   259→    label: 'Security',
+   260→    icon: Shield,
+   261→    children: [
+   262→      { id: 'security-audit', label: 'Audit Logs' },
+   263→      { id: 'security-events', label: 'Security Events' },
+   264→      { id: 'security-login-monitor', label: 'Login Monitor' },
+   265→    ],
+   266→  },
+   267→  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+   268→  { id: 'blog', label: 'Blog', icon: FileText },
+   269→  { id: 'reviews', label: 'Reviews', icon: Star },
+   270→  // ============ Phase 3 Sections ============
+   271→  {
+   272→    id: 'saas',
+   273→    label: 'SaaS Platform',
+   274→    icon: Building2,
+   275→    children: [
+   276→      { id: 'saas-tenants', label: 'Tenants' },
+   277→      { id: 'saas-plans', label: 'Plans' },
+   278→      { id: 'saas-subscriptions', label: 'Subscriptions' },
+   279→      { id: 'saas-usage', label: 'Usage' },
+   280→    ],
+   281→  },
+   282→  {
+   283→    id: 'theme-builder',
+   284→    label: 'Theme Builder',
+   285→    icon: Palette,
+   286→    children: [
+   287→      { id: 'theme-config', label: 'Theme Config' },
+   288→      { id: 'theme-homepage', label: 'Homepage Builder' },
+   289→      { id: 'theme-header', label: 'Header Builder' },
+   290→      { id: 'theme-footer', label: 'Footer Builder' },
+   291→    ],
+   292→  },
+   293→  {
+   294→    id: 'analytics-pro',
+   295→    label: 'Analytics Pro',
+   296→    icon: TrendingUp,
+   297→    children: [
+   298→      { id: 'analytics-revenue', label: 'Revenue' },
+   299→      { id: 'analytics-cohort', label: 'Cohort' },
+   300→      { id: 'analytics-funnels', label: 'Funnels' },
+   301→      { id: 'analytics-clv', label: 'CLV' },
+   302→      { id: 'analytics-retention', label: 'Retention' },
+   303→    ],
+   304→  },
+   305→  {
+   306→    id: 'headless-api',
+   307→    label: 'Headless API',
+   308→    icon: Key,
+   309→    children: [
+   310→      { id: 'headless-api-keys', label: 'API Keys' },
+   311→      { id: 'headless-webhooks', label: 'Webhooks' },
+   312→    ],
+   313→  },
+   314→  {
+   315→    id: 'global-commerce',
+   316→    label: 'Global Commerce',
+   317→    icon: Globe,
+   318→    children: [
+   319→      { id: 'global-currencies', label: 'Currencies' },
+   320→      { id: 'global-languages', label: 'Languages' },
+   321→      { id: 'global-tax-rules', label: 'Tax Rules' },
+   322→      { id: 'global-geo-pricing', label: 'Geo Pricing' },
+   323→    ],
+   324→  },
+   325→  {
+   326→    id: 'marketplace',
+   327→    label: 'Marketplace',
+   328→    icon: Puzzle,
+   329→    children: [
+   330→      { id: 'marketplace-plugins', label: 'Plugins' },
+   331→      { id: 'marketplace-installed', label: 'Installed Plugins' },
+   332→    ],
+   333→  },
+   334→  {
+   335→    id: 'security-pro',
+   336→    label: 'Security Pro',
+   337→    icon: ShieldCheck,
+   338→    children: [
+   339→      { id: 'security-pro-sso', label: 'SSO' },
+   340→      { id: 'security-pro-fraud-rules', label: 'Fraud Rules' },
+   341→      { id: 'security-pro-fraud-events', label: 'Fraud Events' },
+   342→      { id: 'security-pro-bot-protection', label: 'Bot Protection' },
+   343→    ],
+   344→  },
+   345→  {
+   346→    id: 'observability',
+   347→    label: 'Observability',
+   348→    icon: Activity,
+   349→    children: [
+   350→      { id: 'observability-errors', label: 'Error Logs' },
+   351→      { id: 'observability-performance', label: 'Performance' },
+   352→      { id: 'observability-health', label: 'Health' },
+   353→    ],
+   354→  },
+   355→  {
+   356→    id: 'reports',
+   357→    label: 'Reports',
+   358→    icon: FileBarChart,
+   359→    children: [
+   360→      { id: 'reports', label: 'Reports' },
+   361→      { id: 'reports-scheduled', label: 'Scheduled' },
+   362→    ],
+   363→  },
+   364→  {
+   365→    id: 'ai-engine',
+   366→    label: 'AI Engine',
+   367→    icon: Brain,
+   368→    children: [
+   369→      { id: 'ai-engine-recommendations', label: 'Recommendations' },
+   370→      { id: 'ai-engine-pricing', label: 'Dynamic Pricing' },
+   371→      { id: 'ai-engine-segments', label: 'Segments' },
+   372→      { id: 'ai-engine-forecast', label: 'Forecasting' },
+   373→    ],
+   374→  },
+   375→  {
+   376→    id: 'search',
+   377→    label: 'Search',
+   378→    icon: SearchIcon,
+   379→    children: [
+   380→      { id: 'search-config', label: 'Search Config' },
+   381→      { id: 'search-analytics', label: 'Search Analytics' },
+   382→    ],
+   383→  },
+   384→  // ============ Phase 4 Sections ============
+   385→  {
+   386→    id: 'scm',
+   387→    label: 'Supply Chain',
+   388→    icon: TruckIcon,
+   389→    children: [
+   390→      { id: 'scm-suppliers', label: 'Suppliers' },
+   391→      { id: 'scm-products', label: 'Supplier Products' },
+   392→      { id: 'scm-forecast', label: 'Demand Forecast' },
+   393→      { id: 'scm-procurement', label: 'Procurement' },
+   394→    ],
+   395→  },
+   396→  {
+   397→    id: 'bi',
+   398→    label: 'Business Intel',
+   399→    icon: BarChart3Icon,
+   400→    children: [
+   401→      { id: 'bi-dashboards', label: 'Dashboards' },
+   402→      { id: 'bi-kpis', label: 'KPIs' },
+   403→      { id: 'bi-pipelines', label: 'ETL Pipelines' },
+   404→      { id: 'bi-reports', label: 'Custom Reports' },
+   405→    ],
+   406→  },
+   407→  { id: 'ai-copilot', label: 'AI Copilot', icon: MessageSquare },
+   408→  {
+   409→    id: 'workflow',
+   410→    label: 'Workflows',
+   411→    icon: GitBranch,
+   412→    children: [
+   413→      { id: 'workflow-list', label: 'All Workflows' },
+   414→      { id: 'workflow-builder', label: 'Builder' },
+   415→      { id: 'workflow-executions', label: 'Executions' },
+   416→      { id: 'workflow-templates', label: 'Templates' },
+   417→    ],
+   418→  },
+   419→  // Phase 4: Communication, HRM, DMS, Security Center
+   420→  {
+   421→    id: 'communication',
+   422→    label: 'Communication',
+   423→    icon: Hash,
+   424→    children: [
+   425→      { id: 'comms-channels', label: 'Channels' },
+   426→      { id: 'comms-messages', label: 'Messages' },
+   427→      { id: 'comms-meetings', label: 'Meetings' },
+   428→      { id: 'comms-announcements', label: 'Announcements' },
+   429→    ],
+   430→  },
+   431→  {
+   432→    id: 'hrm',
+   433→    label: 'HRM',
+   434→    icon: Briefcase,
+   435→    children: [
+   436→      { id: 'hrm-dashboard', label: 'Dashboard' },
+   437→      { id: 'hrm-employees', label: 'Employees' },
+   438→      { id: 'hrm-attendance', label: 'Attendance' },
+   439→      { id: 'hrm-leave', label: 'Leave' },
+   440→      { id: 'hrm-payroll', label: 'Payroll' },
+   441→      { id: 'hrm-departments', label: 'Departments' },
+   442→      { id: 'hrm-performance', label: 'Performance' },
+   443→    ],
+   444→  },
+   445→  {
+   446→    id: 'dms',
+   447→    label: 'Documents',
+   448→    icon: FolderOpen,
+   449→    children: [
+   450→      { id: 'dms-folders', label: 'Folders' },
+   451→      { id: 'dms-files', label: 'Files' },
+   452→      { id: 'dms-approvals', label: 'Approvals' },
+   453→      { id: 'dms-recent', label: 'Recent' },
+   454→    ],
+   455→  },
+   456→  {
+   457→    id: 'security-center',
+   458→    label: 'Security Center',
+   459→    icon: ShieldAlert,
+   460→    children: [
+   461→      { id: 'security-center-dashboard', label: 'SOC Dashboard' },
+   462→      { id: 'security-center-threats', label: 'Threat Detection' },
+   463→      { id: 'security-center-risk-scores', label: 'Risk Scores' },
+   464→      { id: 'security-center-devices', label: 'Devices' },
+   465→      { id: 'security-center-sessions', label: 'Sessions' },
+   466→    ],
+   467→  },
+   468→  { id: 'settings', label: 'Settings', icon: Settings },
+   469→];
+   470→
+   471→function SidebarNav() {
+   472→  const { adminSection, setAdminSection } = useUIStore();
+   473→  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
+   474→
+   475→  const toggleMenu = (id: string) => {
+   476→    setOpenMenus((prev) => ({ ...prev, [id]: !prev[id] }));
+   477→  };
+   478→
+   479→  const isActive = (id: AdminSection) => {
+   480→    if (id === adminSection) return true;
+   481→    const navItem = navItems.find((item) => item.id === id);
+   482→    if (navItem?.children) {
+   483→      return navItem.children.some((child) => child.id === adminSection);
+   484→    }
+   485→    return false;
+   486→  };
+   487→
+   488→  return (
+   489→    <SidebarMenu>
+   490→      {navItems.map((item) => {
+   491→        const Icon = item.icon;
+   492→        const active = isActive(item.id);
+   493→
+   494→        if (item.children) {
+   495→          return (
+   496→            <Collapsible
+   497→              key={item.id}
+   498→              open={openMenus[item.id] || active}
+   499→              onOpenChange={() => toggleMenu(item.id)}
+   500→              className="group/collapsible"
+   501→            >
+   502→              <SidebarMenuItem>
+   503→                <CollapsibleTrigger asChild>
+   504→                  <SidebarMenuButton
+   505→                    isActive={active}
+   506→                    tooltip={item.label}
+   507→                    className="cursor-pointer"
+   508→                  >
+   509→                    <Icon className="size-4" />
+   510→                    <span>{item.label}</span>
+   511→                    <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+   512→                  </SidebarMenuButton>
+   513→                </CollapsibleTrigger>
+   514→                <CollapsibleContent>
+   515→                  <SidebarMenuSub>
+   516→                    {item.children.map((child) => (
+   517→                      <SidebarMenuSubItem key={child.id}>
+   518→                        <SidebarMenuSubButton
+   519→                          isActive={adminSection === child.id}
+   520→                          onClick={() => setAdminSection(child.id)}
+   521→                          className="cursor-pointer"
+   522→                        >
+   523→                          <span>{child.label}</span>
+   524→                        </SidebarMenuSubButton>
+   525→                      </SidebarMenuSubItem>
+   526→                    ))}
+   527→                  </SidebarMenuSub>
+   528→                </CollapsibleContent>
+   529→              </SidebarMenuItem>
+   530→            </Collapsible>
+   531→          );
+   532→        }
+   533→
+   534→        return (
+   535→          <SidebarMenuItem key={item.id}>
+   536→            <SidebarMenuButton
+   537→              isActive={active}
+   538→              tooltip={item.label}
+   539→              onClick={() => setAdminSection(item.id)}
+   540→              className="cursor-pointer"
+   541→            >
+   542→              <Icon className="size-4" />
+   543→              <span>{item.label}</span>
+   544→            </SidebarMenuButton>
+   545→          </SidebarMenuItem>
+   546→        );
+   547→      })}
+   548→    </SidebarMenu>
+   549→  );
+   550→}
+   551→
+   552→function TopBar() {
+   553→  const { theme, setTheme } = useTheme();
+   554→  const { user } = useAuthStore();
+   555→  const [searchValue, setSearchValue] = useState('');
+   556→
+   557→  return (
+   558→    <header className="flex h-14 items-center gap-3 border-b bg-background px-4 lg:px-6">
+   559→      <SidebarTrigger className="-ml-1" />
+   560→      <Separator orientation="vertical" className="mr-2 h-4" />
+   561→
+   562→      {/* Search */}
+   563→      <div className="relative hidden max-w-sm flex-1 md:flex">
+   564→        <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+   565→        <Input
+   566→          placeholder="Search anything..."
+   567→          value={searchValue}
+   568→          onChange={(e) => setSearchValue(e.target.value)}
+   569→          className="pl-9 h-9"
+   570→        />
+   571→      </div>
+   572→
+   573→      <div className="ml-auto flex items-center gap-2">
+   574→        {/* Notifications */}
+   575→        <DropdownMenu>
+   576→          <DropdownMenuTrigger asChild>
+   577→            <Button variant="ghost" size="icon" className="relative size-9">
+   578→              <Bell className="size-4" />
+   579→              <Badge className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full p-0 text-[10px] bg-red-500 text-white">
+   580→                3
+   581→              </Badge>
+   582→            </Button>
+   583→          </DropdownMenuTrigger>
+   584→          <DropdownMenuContent align="end" className="w-80">
+   585→            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+   586→            <DropdownMenuSeparator />
+   587→            <DropdownMenuItem className="flex flex-col items-start gap-1 p-3">
+   588→              <span className="text-sm font-medium">New order received</span>
+   589→              <span className="text-xs text-muted-foreground">Order #ORD-1234 from Rahim Ahmed</span>
+   590→            </DropdownMenuItem>
+   591→            <DropdownMenuItem className="flex flex-col items-start gap-1 p-3">
+   592→              <span className="text-sm font-medium">Low stock alert</span>
+   593→              <span className="text-xs text-muted-foreground">5 products are running low on stock</span>
+   594→            </DropdownMenuItem>
+   595→            <DropdownMenuItem className="flex flex-col items-start gap-1 p-3">
+   596→              <span className="text-sm font-medium">New review</span>
+   597→              <span className="text-xs text-muted-foreground">A 5-star review on Wireless Headphones</span>
+   598→            </DropdownMenuItem>
+   599→          </DropdownMenuContent>
+   600→        </DropdownMenu>
+   601→
+   602→        {/* Theme Toggle */}
+   603→        <Button
+   604→          variant="ghost"
+   605→          size="icon"
+   606→          className="size-9"
+   607→          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+   608→        >
+   609→          <Sun className="size-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+   610→          <Moon className="absolute size-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+   611→          <span className="sr-only">Toggle theme</span>
+   612→        </Button>
+   613→
+   614→        {/* User Menu */}
+   615→        <DropdownMenu>
+   616→          <DropdownMenuTrigger asChild>
+   617→            <Button variant="ghost" className="flex items-center gap-2 px-2">
+   618→              <Avatar className="size-7">
+   619→                <AvatarFallback className="bg-emerald-600 text-white text-xs">
+   620→                  {user?.name?.charAt(0) || 'A'}
+   621→                </AvatarFallback>
+   622→              </Avatar>
+   623→              <span className="hidden text-sm font-medium md:inline-block">
+   624→                {user?.name || 'Admin'}
+   625→              </span>
+   626→              <ChevronDown className="size-3.5 text-muted-foreground" />
+   627→            </Button>
+   628→          </DropdownMenuTrigger>
+   629→          <DropdownMenuContent align="end" className="w-56">
+   630→            <DropdownMenuLabel>
+   631→              <div className="flex flex-col space-y-1">
+   632→                <p className="text-sm font-medium">{user?.name || 'Admin User'}</p>
+   633→                <p className="text-xs text-muted-foreground">{user?.email || 'admin@shopbd.com'}</p>
+   634→              </div>
+   635→            </DropdownMenuLabel>
+   636→            <DropdownMenuSeparator />
+   637→            <DropdownMenuItem className="cursor-pointer">
+   638→              <User className="mr-2 size-4" />
+   639→              Profile
+   640→            </DropdownMenuItem>
+   641→            <DropdownMenuItem className="cursor-pointer">
+   642→              <Settings className="mr-2 size-4" />
+   643→              Settings
+   644→            </DropdownMenuItem>
+   645→            <DropdownMenuSeparator />
+   646→            <DropdownMenuItem className="cursor-pointer text-red-600">
+   647→              <LogOut className="mr-2 size-4" />
+   648→              Log out
+   649→            </DropdownMenuItem>
+   650→          </DropdownMenuContent>
+   651→        </DropdownMenu>
+   652→      </div>
+   653→    </header>
+   654→  );
+   655→}
+   656→
+   657→function AdminContent() {
+   658→  const { adminSection } = useUIStore();
+   659→
+   660→  // Dashboard
+   661→  if (adminSection === 'dashboard') return <AdminDashboard />;
+   662→
+   663→  // Products
+   664→  if (['products', 'products-all', 'products-add', 'products-categories', 'products-brands'].includes(adminSection)) {
+   665→    return <AdminProducts />;
+   666→  }
+   667→
+   668→  // Orders
+   669→  if (adminSection === 'orders') return <AdminOrders />;
+   670→
+   671→  // Customers
+   672→  if (adminSection === 'customers') return <AdminCustomers />;
+   673→
+   674→  // Vendors
+   675→  if (adminSection === 'vendors' || adminSection === 'vendors-all' || adminSection === 'vendors-commissions') {
+   676→    return <AdminVendors />;
+   677→  }
+   678→  if (adminSection === 'vendors-approvals') return <AdminVendorApprovals />;
+   679→
+   680→  // Inventory
+   681→  if (adminSection === 'inventory' || adminSection === 'inventory-warehouses' || adminSection === 'inventory-alerts') {
+   682→    return <AdminInventory />;
+   683→  }
+   684→  if (adminSection === 'inventory-logs') return <AdminInventoryLogs />;
+   685→  if (adminSection === 'inventory-adjustments') return <AdminStockAdjustments />;
+   686→  if (adminSection === 'inventory-purchase-orders') return <AdminPurchaseOrders />;
+   687→
+   688→  // Marketing
+   689→  if (adminSection === 'marketing' || [
+   690→    'marketing-coupons', 'marketing-flash-deals', 'marketing-gift-cards',
+   691→    'marketing-referrals', 'marketing-loyalty', 'marketing-affiliates',
+   692→    'marketing-email-campaigns', 'marketing-push',
+   693→  ].includes(adminSection)) {
+   694→    return <AdminMarketing />;
+   695→  }
+   696→
+   697→  // Payments
+   698→  if (adminSection === 'payments' || adminSection === 'payments-transactions' || adminSection === 'payments-webhooks') {
+   699→    return <AdminPayments />;
+   700→  }
+   701→  if (adminSection === 'payments-refunds') return <AdminPaymentRefunds />;
+   702→
+   703→  // Shipping
+   704→  if (adminSection === 'shipping' || adminSection === 'shipping-shipments' || adminSection === 'shipping-tracking') {
+   705→    return <AdminShipping />;
+   706→  }
+   707→
+   708→  // CMS
+   709→  if (adminSection === 'cms' || ['cms-pages', 'cms-banners', 'cms-sliders', 'cms-menus', 'cms-blocks'].includes(adminSection)) {
+   710→    return <AdminCms />;
+   711→  }
+   712→
+   713→  // AI Tools
+   714→  if (adminSection === 'ai' || ['ai-description', 'ai-seo', 'ai-tags', 'ai-analysis', 'ai-forecast'].includes(adminSection)) {
+   715→    return <AdminAiTools />;
+   716→  }
+   717→
+   718→  // Support
+   719→  if (adminSection === 'support' || ['support-tickets', 'support-faq', 'support-knowledge-base', 'support-chat'].includes(adminSection)) {
+   720→    return <AdminSupport />;
+   721→  }
+   722→
+   723→  // Security
+   724→  if (adminSection === 'security' || ['security-audit', 'security-events', 'security-login-monitor'].includes(adminSection)) {
+   725→    return <AdminSecurity />;
+   726→  }
+   727→
+   728→  // Analytics
+   729→  if (adminSection === 'analytics') return <AdminAnalytics />;
+   730→
+   731→  // Blog
+   732→  if (adminSection === 'blog') return <BlogPlaceholder />;
+   733→
+   734→  // Reviews
+   735→  if (adminSection === 'reviews') return <ReviewsPlaceholder />;
+   736→
+   737→  // Settings
+   738→  if (adminSection === 'settings') return <AdminSettings />;
+   739→
+   740→  // ============ Phase 3 Routing ============
+   741→
+   742→  // SaaS Platform
+   743→  if (adminSection === 'saas' || ['saas-tenants', 'saas-plans', 'saas-subscriptions', 'saas-usage'].includes(adminSection)) {
+   744→    return <AdminSaas />;
+   745→  }
+   746→
+   747→  // Theme Builder
+   748→  if (adminSection === 'theme-builder' || ['theme-config', 'theme-homepage', 'theme-header', 'theme-footer'].includes(adminSection)) {
+   749→    return <AdminThemeBuilder />;
+   750→  }
+   751→
+   752→  // Analytics Pro
+   753→  if (adminSection === 'analytics-pro' || ['analytics-revenue', 'analytics-cohort', 'analytics-funnels', 'analytics-clv', 'analytics-retention'].includes(adminSection)) {
+   754→    return <AdminAnalyticsPro />;
+   755→  }
+   756→
+   757→  // Headless API
+   758→  if (adminSection === 'headless-api' || ['headless-api-keys', 'headless-webhooks'].includes(adminSection)) {
+   759→    return <AdminHeadlessApi />;
+   760→  }
+   761→
+   762→  // Global Commerce
+   763→  if (adminSection === 'global-commerce' || ['global-currencies', 'global-languages', 'global-tax-rules', 'global-geo-pricing'].includes(adminSection)) {
+   764→    return <AdminGlobalCommerce />;
+   765→  }
+   766→
+   767→  // Marketplace
+   768→  if (adminSection === 'marketplace' || ['marketplace-plugins', 'marketplace-installed'].includes(adminSection)) {
+   769→    return <AdminMarketplace />;
+   770→  }
+   771→
+   772→  // Security Pro
+   773→  if (adminSection === 'security-pro' || ['security-pro-sso', 'security-pro-fraud-rules', 'security-pro-fraud-events', 'security-pro-bot-protection'].includes(adminSection)) {
+   774→    return <AdminSecurityPro />;
+   775→  }
+   776→
+   777→  // Observability
+   778→  if (adminSection === 'observability' || ['observability-errors', 'observability-performance', 'observability-health'].includes(adminSection)) {
+   779→    return <AdminObservability />;
+   780→  }
+   781→
+   782→  // Reports
+   783→  if (adminSection === 'reports' || adminSection === 'reports-scheduled') {
+   784→    return <AdminReports />;
+   785→  }
+   786→
+   787→  // AI Engine
+   788→  if (adminSection === 'ai-engine' || ['ai-engine-recommendations', 'ai-engine-pricing', 'ai-engine-segments', 'ai-engine-forecast'].includes(adminSection)) {
+   789→    return <AdminAiEngine />;
+   790→  }
+   791→
+   792→  // Search
+   793→  if (adminSection === 'search' || ['search-config', 'search-analytics'].includes(adminSection)) {
+   794→    return <AdminSearch />;
+   795→  }
+   796→
+   797→  // ============ Phase 4 Routing ============
+   798→
+   799→  // Supply Chain Management
+   800→  if (adminSection === 'scm' || ['scm-suppliers', 'scm-products', 'scm-forecast', 'scm-procurement'].includes(adminSection)) {
+   801→    return <AdminScm />;
+   802→  }
+   803→
+   804→  // Business Intelligence
+   805→  if (adminSection === 'bi' || ['bi-dashboards', 'bi-kpis', 'bi-pipelines', 'bi-reports'].includes(adminSection)) {
+   806→    return <AdminBi />;
+   807→  }
+   808→
+   809→  // AI Copilot
+   810→  if (adminSection === 'ai-copilot') {
+   811→    return <AdminAiCopilot />;
+   812→  }
+   813→
+   814→  // Workflows
+   815→  if (adminSection === 'workflow' || ['workflow-list', 'workflow-builder', 'workflow-executions', 'workflow-templates'].includes(adminSection)) {
+   816→    return <AdminWorkflow />;
+   817→  }
+   818→
+   819→  // ============ Phase 4: Communication, HRM, DMS, Security Center ============
+   820→
+   821→  // Communication
+   822→  if (adminSection === 'communication' || ['comms-channels', 'comms-messages', 'comms-meetings', 'comms-announcements'].includes(adminSection)) {
+   823→    return <AdminCommunication />;
+   824→  }
+   825→
+   826→  // HRM
+   827→  if (adminSection === 'hrm' || ['hrm-dashboard', 'hrm-employees', 'hrm-attendance', 'hrm-leave', 'hrm-payroll', 'hrm-departments', 'hrm-performance'].includes(adminSection)) {
+   828→    return <AdminHrm />;
+   829→  }
+   830→
+   831→  // DMS
+   832→  if (adminSection === 'dms' || ['dms-folders', 'dms-files', 'dms-approvals', 'dms-recent'].includes(adminSection)) {
+   833→    return <AdminDms />;
+   834→  }
+   835→
+   836→  // Security Center
+   837→  if (adminSection === 'security-center' || ['security-center-dashboard', 'security-center-threats', 'security-center-risk-scores', 'security-center-devices', 'security-center-sessions'].includes(adminSection)) {
+   838→    return <AdminSecurityCenter />;
+   839→  }
+   840→
+   841→  return <AdminDashboard />;
+   842→}
+   843→
+   844→function PlaceholderPage({ title, description, icon: Icon }: { title: string; description: string; icon: React.ElementType }) {
+   845→  return (
+   846→    <div className="flex flex-1 items-center justify-center p-8">
+   847→      <div className="text-center">
+   848→        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/30">
+   849→          <Icon className="size-8 text-emerald-600" />
+   850→        </div>
+   851→        <h2 className="mb-2 text-xl font-semibold">{title}</h2>
+   852→        <p className="text-muted-foreground">{description}</p>
+   853→      </div>
+   854→    </div>
+   855→  );
+   856→}
+   857→
+   858→function BlogPlaceholder() {
+   859→  return <PlaceholderPage title="Blog" description="Manage blog posts and content" icon={FileText} />;
+   860→}
+   861→
+   862→function ReviewsPlaceholder() {
+   863→  return <PlaceholderPage title="Reviews" description="View and moderate product reviews" icon={Star} />;
+   864→}
+   865→
+   866→export function AdminLayout() {
+   867→  return (
+   868→    <SidebarProvider>
+   869→      <Sidebar variant="inset" collapsible="icon" className="border-r">
+   870→        <SidebarHeader className="p-3">
+   871→          <SidebarMenu>
+   872→            <SidebarMenuItem>
+   873→              <SidebarMenuButton size="lg" className="gap-3">
+   874→                <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+   875→                  <Store className="size-4" />
+   876→                </div>
+   877→                <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden">
+   878→                  <span className="font-semibold text-sm">ShopBD</span>
+   879→                  <span className="text-xs text-muted-foreground">Admin Panel</span>
+   880→                </div>
+   881→              </SidebarMenuButton>
+   882→            </SidebarMenuItem>
+   883→          </SidebarMenu>
+   884→        </SidebarHeader>
+   885→
+   886→        <SidebarContent>
+   887→          <SidebarGroup>
+   888→            <SidebarGroupLabel>Menu</SidebarGroupLabel>
+   889→            <SidebarGroupContent>
+   890→              <SidebarNav />
+   891→            </SidebarGroupContent>
+   892→          </SidebarGroup>
+   893→        </SidebarContent>
+   894→
+   895→        <SidebarFooter className="p-3">
+   896→          <SidebarMenu>
+   897→            <SidebarMenuItem>
+   898→              <SidebarMenuButton
+   899→                size="sm"
+   900→                className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 cursor-pointer"
+   901→                onClick={() => useUIStore.getState().navigate('home')}
+   902→              >
+   903→                <Store className="h-4 w-4" />
+   904→                <span className="group-data-[collapsible=icon]:hidden">View Store</span>
+   905→              </SidebarMenuButton>
+   906→            </SidebarMenuItem>
+   907→            <SidebarMenuItem>
+   908→              <SidebarMenuButton size="sm" className="text-xs text-muted-foreground">
+   909→                <span className="group-data-[collapsible=icon]:hidden">ShopBD Admin v3.0</span>
+   910→              </SidebarMenuButton>
+   911→            </SidebarMenuItem>
+   912→          </SidebarMenu>
+   913→        </SidebarFooter>
+   914→
+   915→        <SidebarRail />
+   916→      </Sidebar>
+   917→
+   918→      <SidebarInset>
+   919→        <TopBar />
+   920→        <div className="flex-1 overflow-auto">
+   921→          <AdminContent />
+   922→        </div>
+   923→      </SidebarInset>
+   924→    </SidebarProvider>
+   925→  );
+   926→}
+   927→

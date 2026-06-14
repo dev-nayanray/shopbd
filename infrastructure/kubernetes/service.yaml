@@ -1,0 +1,41 @@
+# =============================================================================
+# ShopBD CommerceOS - ClusterIP Service
+# =============================================================================
+# Internal service exposing the web application within the cluster.
+# Ingress controller routes external traffic to this service.
+# =============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: commerceos-web
+  namespace: commerceos
+  labels:
+    app.kubernetes.io/name: commerceos-web
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: commerceos-platform
+  annotations:
+    # For AWS NLB internal load balancer (if needed)
+    service.beta.kubernetes.io/aws-load-balancer-internal: "true"
+    # Prometheus service discovery
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "3000"
+spec:
+  type: ClusterIP
+  # Session affinity for WebSocket connections
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 3600  # 1 hour sticky session for WebSocket
+  # Port definition
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+    - name: metrics
+      port: 3000
+      targetPort: http
+      protocol: TCP
+  # Selector matches deployment pod labels
+  selector:
+    app.kubernetes.io/name: commerceos-web

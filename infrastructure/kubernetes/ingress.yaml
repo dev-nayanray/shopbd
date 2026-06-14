@@ -1,0 +1,126 @@
+# =============================================================================
+# ShopBD CommerceOS - Ingress with TLS
+# =============================================================================
+# NGINX Ingress Controller configuration with TLS termination,
+# rate limiting, and production-grade security headers.
+# =============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: commerceos-web
+  namespace: commerceos
+  labels:
+    app.kubernetes.io/name: commerceos-web
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: commerceos-platform
+  annotations:
+    # NGINX Ingress Controller annotations
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # -------------------------------------------------------------------
+    # TLS Configuration
+    # -------------------------------------------------------------------
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    nginx.ingress.kubernetes.io/ssl-proxy-headers: "X-Forwarded-Proto: https"
+    # -------------------------------------------------------------------
+    # Rate Limiting (100 req/min per IP, burst 50)
+    # -------------------------------------------------------------------
+    nginx.ingress.kubernetes.io/limit-connections: "20"
+    nginx.ingress.kubernetes.io/limit-rps: "100"
+    nginx.ingress.kubernetes.io/limit-burst: "50"
+    # -------------------------------------------------------------------
+    # Proxy Configuration
+    # -------------------------------------------------------------------
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "15"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-buffering: "on"
+    nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
+    # -------------------------------------------------------------------
+    # WebSocket Support
+    # -------------------------------------------------------------------
+    nginx.ingress.kubernetes.io/websocket-services: "commerceos-web"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    # -------------------------------------------------------------------
+    # Security Headers
+    # -------------------------------------------------------------------
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "X-Frame-Options: DENY";
+      more_set_headers "X-Content-Type-Options: nosniff";
+      more_set_headers "X-XSS-Protection: 1; mode=block";
+      more_set_headers "Referrer-Policy: strict-origin-when-cross-origin";
+      more_set_headers "Permissions-Policy: camera=(), microphone=(), geolocation=()";
+      more_set_headers "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.stripe.com wss: https:; frame-src https://js.stripe.com https://hooks.stripe.com;";
+    # -------------------------------------------------------------------
+    # CORS Configuration
+    # -------------------------------------------------------------------
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "https://shopbd.example.com"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, PATCH, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization"
+    nginx.ingress.kubernetes.io/cors-max-age: "86400"
+    # -------------------------------------------------------------------
+    # Cert Manager (Let's Encrypt / ACME)
+    # -------------------------------------------------------------------
+    cert-manager.io/cluster-issuer: letsencrypt-production
+    cert-manager.io/issuer: commerceos-issuer
+spec:
+  ingressClassName: nginx
+  # -----------------------------------------------------------------------
+  # TLS Configuration
+  # -----------------------------------------------------------------------
+  tls:
+    - hosts:
+        - shopbd.example.com
+        - api.shopbd.example.com
+      secretName: commerceos-tls
+    - hosts:
+        - admin.shopbd.example.com
+      secretName: commerceos-admin-tls
+  # -----------------------------------------------------------------------
+  # Routing Rules
+  # -----------------------------------------------------------------------
+  rules:
+    # Primary storefront
+    - host: shopbd.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: commerceos-web
+                port:
+                  number: 80
+          # API routes
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: commerceos-web
+                port:
+                  number: 80
+    # API subdomain
+    - host: api.shopbd.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: commerceos-web
+                port:
+                  number: 80
+    # Admin subdomain
+    - host: admin.shopbd.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: commerceos-web
+                port:
+                  number: 80

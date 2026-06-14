@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
 import { hashPassword, validatePasswordStrength } from '@/lib/auth-utils';
+import { db } from '@/lib/db';
 import { rateLimit, getClientKey } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {
@@ -86,8 +86,6 @@ export async function POST(request: NextRequest) {
       where: { id: resetToken.id },
       data: { used: true },
     });
-
-    console.log(`[Auth] Password reset successful for: ${user.email}`);
 
     return NextResponse.json(
       { message: 'Password has been reset successfully. You can now sign in with your new password.' },

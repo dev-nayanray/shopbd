@@ -1,0 +1,1310 @@
+     1→// ============ PLUGIN EXECUTION ENGINE - COMMERCEOS ============
+     2→// Complete plugin lifecycle, sandbox execution, permissions, hooks, messaging,
+     3→// dependency resolution, and monetization support
+     4→
+     5→import { db } from '@/lib/db';
+     6→import { cache, createCache } from '@/lib/cache';
+     7→import { observability, createLogger } from '@/lib/observability';
+     8→import { eventBus } from '@/lib/event-bus';
+     9→
+    10→// ============ TYPES ============
+    11→
+    12→export type PluginLifecycleState = 'uninstalled' | 'installed' | 'activated' | 'deactivated' | 'error';
+    13→
+    14→export type MonetizationTier = 'free' | 'paid' | 'freemium';
+    15→
+    16→export type PermissionName =
+    17→  | 'storage.read'
+    18→  | 'storage.write'
+    19→  | 'network.request'
+    20→  | 'ui.render'
+    21→  | 'hooks.register'
+    22→  | 'events.publish'
+    23→  | 'events.subscribe'
+    24→  | 'database.read'
+    25→  | 'database.write'
+    26→  | 'cache.read'
+    27→  | 'cache.write'
+    28→  | 'tenant.config'
+    29→  | 'orders.read'
+    30→  | 'orders.write'
+    31→  | 'products.read'
+    32→  | 'products.write'
+    33→  | 'customers.read'
+    34→  | 'customers.write';
+    35→
+    36→export interface PluginPermission {
+    37→  name: PermissionName;
+    38→  description: string;
+    39→  granted: boolean;
+    40→}
+    41→
+    42→export interface PluginManifest {
+    43→  id: string;
+    44→  name: string;
+    45→  slug: string;
+    46→  version: string;
+    47→  description?: string;
+    48→  author?: string;
+    49→  category?: string;
+    50→  icon?: string;
+    51→  permissions: PluginPermission[];
+    52→  dependencies?: PluginDependency[];
+    53→  monetization: PluginMonetization;
+    54→  hooks?: string[];
+    55→  configSchema?: Record<string, unknown>;
+    56→  entryPoint?: string;
+    57→}
+    58→
+    59→export interface PluginDependency {
+    60→  pluginId: string;
+    61→  versionRange: string; // semver range e.g. "^1.0.0", ">=2.0.0"
+    62→  required: boolean;
+    63→}
+    64→
+    65→export interface PluginMonetization {
+    66→  tier: MonetizationTier;
+    67→  price?: number;
+    68→  currency?: string;
+    69→  trialDays?: number;
+    70→  features?: { free: string[]; premium: string[] };
+    71→  licenseKeyRequired: boolean;
+    72→}
+    73→
+    74→export interface LicenseInfo {
+    75→  key: string;
+    76→  pluginId: string;
+    77→  tenantId: string;
+    78→  valid: boolean;
+    79→  expiresAt: Date | null;
+    80→  activatedAt: Date;
+    81→  metadata?: Record<string, unknown>;
+    82→}
+    83→
+    84→export interface HookRegistration {
+    85→  id: string;
+    86→  pluginId: string;
+    87→  hookName: string;
+    88→  handler: HookHandler;
+    89→  priority: number;
+    90→}
+    91→
+    92→export type HookHandler = (context: HookContext) => Promise<HookContext> | HookContext;
+    93→
+    94→export interface HookContext {
+    95→  operation: string;
+    96→  data: Record<string, unknown>;
+    97→  metadata: Record<string, unknown>;
+    98→  aborted: boolean;
+    99→  abortReason?: string;
+   100→}
+   101→
+   102→export interface PluginMessage {
+   103→  id: string;
+   104→  fromPlugin: string;
+   105→  toPlugin: string;
+   106→  type: string;
+   107→  payload: Record<string, unknown>;
+   108→  timestamp: number;
+   109→}
+   110→
+   111→export interface SandboxAPI {
+   112→  storage: {
+   113→    get: (key: string) => Promise<unknown>;
+   114→    set: (key: string, value: unknown, ttlMs?: number) => Promise<void>;
+   115→    delete: (key: string) => Promise<void>;
+   116→  };
+   117→  hooks: {
+   118→    register: (hookName: string, handler: HookHandler, priority?: number) => string;
+   119→    unregister: (registrationId: string) => void;
+   120→  };
+   121→  events: {
+   122→    publish: (type: string, payload: Record<string, unknown>) => Promise<void>;
+   123→    subscribe: (type: string, handler: (payload: Record<string, unknown>) => Promise<void>) => () => void;
+   124→  };
+   125→  messaging: {
+   126→    send: (toPlugin: string, type: string, payload: Record<string, unknown>) => void;
+   127→    onMessage: (type: string, handler: (message: PluginMessage) => void) => () => void;
+   128→  };
+   129→  cache: {
+   130→    get: (key: string) => unknown;
+   131→    set: (key: string, value: unknown, ttlMs?: number) => void;
+   132→  };
+   133→  logger: {
+   134→    info: (message: string, data?: Record<string, unknown>) => void;
+   135→    warn: (message: string, data?: Record<string, unknown>) => void;
+   136→    error: (message: string, error?: Error, data?: Record<string, unknown>) => void;
+   137→  };
+   138→  database: {
+   139→    query: (table: string, where?: Record<string, unknown>, options?: { limit?: number; offset?: number }) => Promise<unknown[]>;
+   140→  };
+   141→}
+   142→
+   143→export interface PluginRegistryEntry {
+   144→  manifest: PluginManifest;
+   145→  state: PluginLifecycleState;
+   146→  installedAt?: Date;
+   147→  activatedAt?: Date;
+   148→  config: Record<string, unknown>;
+   149→  licenseInfo?: LicenseInfo;
+   150→}
+   151→
+   152→// ============ PLUGIN CACHE ============
+   153→
+   154→const pluginCache = createCache({
+   155→  defaultTtl: 5 * 60 * 1000,
+   156→  maxEntries: 200,
+   157→  cleanupInterval: 60 * 1000,
+   158→});
+   159→
+   160→// ============ PLUGIN ENGINE ============
+   161→
+   162→class PluginEngine {
+   163→  private registry: Map<string, PluginRegistryEntry> = new Map();
+   164→  private hooks: Map<string, HookRegistration[]> = new Map();
+   165→  private messageHandlers: Map<string, Map<string, (message: PluginMessage) => void>> = new Map();
+   166→  private logger = createLogger('plugin-engine');
+   167→  private pluginStorage: Map<string, Map<string, { value: unknown; expiresAt?: number }>> = new Map();
+   168→
+   169→  // ============ PLUGIN REGISTRY ============
+   170→
+   171→  /** Register a plugin from its manifest */
+   172→  registerPlugin(manifest: PluginManifest): { success: boolean; error?: string } {
+   173→    if (this.registry.has(manifest.id)) {
+   174→      return { success: false, error: `Plugin ${manifest.id} is already registered` };
+   175→    }
+   176→
+   177→    // Validate manifest
+   178→    const validation = this.validateManifest(manifest);
+   179→    if (!validation.valid) {
+   180→      return { success: false, error: validation.error! };
+   181→    }
+   182→
+   183→    this.registry.set(manifest.id, {
+   184→      manifest,
+   185→      state: 'uninstalled',
+   186→      config: {},
+   187→    });
+   188→
+   189→    this.logger.info('Plugin registered', { pluginId: manifest.id, pluginName: manifest.name });
+   190→    observability.metrics.counter('plugin.registered', 'Plugin registrations', { pluginId: manifest.id });
+   191→
+   192→    // Invalidate cache
+   193→    pluginCache.invalidatePattern('plugins:*');
+   194→
+   195→    return { success: true };
+   196→  }
+   197→
+   198→  /** Unregister a plugin (must be uninstalled first) */
+   199→  unregisterPlugin(pluginId: string): { success: boolean; error?: string } {
+   200→    const entry = this.registry.get(pluginId);
+   201→    if (!entry) {
+   202→      return { success: false, error: `Plugin ${pluginId} is not registered` };
+   203→    }
+   204→
+   205→    if (entry.state !== 'uninstalled') {
+   206→      return { success: false, error: `Plugin ${pluginId} must be uninstalled before unregistering` };
+   207→    }
+   208→
+   209→    this.registry.delete(pluginId);
+   210→    this.pluginStorage.delete(pluginId);
+   211→
+   212→    this.logger.info('Plugin unregistered', { pluginId });
+   213→    observability.metrics.counter('plugin.unregistered', 'Plugin unregistrations', { pluginId });
+   214→
+   215→    pluginCache.invalidatePattern('plugins:*');
+   216→
+   217→    return { success: true };
+   218→  }
+   219→
+   220→  /** Get a registered plugin */
+   221→  getRegisteredPlugin(pluginId: string): PluginRegistryEntry | undefined {
+   222→    return this.registry.get(pluginId);
+   223→  }
+   224→
+   225→  /** Get all registered plugins */
+   226→  getAllRegisteredPlugins(): PluginRegistryEntry[] {
+   227→    return Array.from(this.registry.values());
+   228→  }
+   229→
+   230→  /** Get plugin version */
+   231→  getPluginVersion(pluginId: string): string | undefined {
+   232→    return this.registry.get(pluginId)?.manifest.version;
+   233→  }
+   234→
+   235→  // ============ PLUGIN LIFECYCLE ============
+   236→
+   237→  /** Install a plugin for a tenant */
+   238→  async installPlugin(
+   239→    pluginId: string,
+   240→    tenantId: string,
+   241→    options?: { config?: Record<string, unknown>; licenseKey?: string }
+   242→  ): Promise<{ success: boolean; error?: string; tenantPluginId?: string }> {
+   243→    const entry = this.registry.get(pluginId);
+   244→    if (!entry) {
+   245→      return { success: false, error: `Plugin ${pluginId} is not registered` };
+   246→    }
+   247→
+   248→    if (entry.state !== 'uninstalled') {
+   249→      return { success: false, error: `Plugin ${pluginId} is already installed` };
+   250→    }
+   251→
+   252→    // Check if already installed in DB for this tenant
+   253→    const existing = await db.tenantPlugin.findUnique({
+   254→      where: { tenantId_pluginId: { tenantId, pluginId } },
+   255→    });
+   256→    if (existing) {
+   257→      return { success: false, error: `Plugin ${pluginId} is already installed for tenant ${tenantId}` };
+   258→    }
+   259→
+   260→    // Resolve dependencies
+   261→    const depResult = await this.resolveDependencies(pluginId, tenantId);
+   262→    if (!depResult.satisfied) {
+   263→      return { success: false, error: `Unsatisfied dependencies: ${depResult.missing.join(', ')}` };
+   264→    }
+   265→
+   266→    // Validate license for paid plugins
+   267→    if (entry.manifest.monetization.licenseKeyRequired) {
+   268→      if (!options?.licenseKey) {
+   269→        return { success: false, error: `License key required for plugin ${pluginId}` };
+   270→      }
+   271→      const licenseResult = await this.validateLicenseKey(pluginId, tenantId, options.licenseKey);
+   272→      if (!licenseResult.valid) {
+   273→        return { success: false, error: `Invalid license key: ${licenseResult.error}` };
+   274→      }
+   275→      entry.licenseInfo = licenseResult.info!;
+   276→    }
+   277→
+   278→    // Install in DB
+   279→    const tenantPlugin = await db.tenantPlugin.create({
+   280→      data: {
+   281→        tenantId,
+   282→        pluginId,
+   283→        status: 'active',
+   284→        config: JSON.stringify(options?.config || {}),
+   285→        installedAt: new Date(),
+   286→      } as never,
+   287→    });
+   288→
+   289→    // Increment download count
+   290→    await db.plugin.update({
+   291→      where: { id: pluginId },
+   292→      data: { downloads: { increment: 1 } },
+   293→    });
+   294→
+   295→    // Update in-memory state
+   296→    entry.state = 'installed';
+   297→    entry.installedAt = new Date();
+   298→    entry.config = options?.config || {};
+   299→
+   300→    // Initialize plugin storage
+   301→    this.pluginStorage.set(pluginId, new Map());
+   302→
+   303→    this.logger.info('Plugin installed', { pluginId, tenantId });
+   304→    observability.metrics.counter('plugin.installed', 'Plugin installations', { pluginId, tenantId });
+   305→
+   306→    // Publish event
+   307→    await eventBus.publish({
+   308→      type: 'system.health_check',
+   309→      payload: {
+   310→        service: 'plugin-engine',
+   311→        status: 'plugin_installed',
+   312→        latencyMs: 0,
+   313→      },
+   314→    } as never);
+   315→
+   316→    // Auto-activate if no license or license is valid
+   317→    if (!entry.manifest.monetization.licenseKeyRequired || entry.licenseInfo?.valid) {
+   318→      await this.activatePlugin(pluginId, tenantId);
+   319→    }
+   320→
+   321→    pluginCache.invalidatePattern('plugins:*');
+   322→    pluginCache.invalidatePattern(`tenant:${tenantId}:plugins:*`);
+   323→
+   324→    return { success: true, tenantPluginId: tenantPlugin.id };
+   325→  }
+   326→
+   327→  /** Activate a previously installed/deactivated plugin */
+   328→  async activatePlugin(pluginId: string, tenantId: string): Promise<{ success: boolean; error?: string }> {
+   329→    const entry = this.registry.get(pluginId);
+   330→    if (!entry) {
+   331→      return { success: false, error: `Plugin ${pluginId} is not registered` };
+   332→    }
+   333→
+   334→    if (entry.state === 'activated') {
+   335→      return { success: false, error: `Plugin ${pluginId} is already activated` };
+   336→    }
+   337→
+   338→    if (entry.state === 'uninstalled') {
+   339→      return { success: false, error: `Plugin ${pluginId} must be installed first` };
+   340→    }
+   341→
+   342→    // Check license validity for paid plugins
+   343→    if (entry.manifest.monetization.licenseKeyRequired && entry.licenseInfo) {
+   344→      if (entry.licenseInfo.expiresAt && entry.licenseInfo.expiresAt < new Date()) {
+   345→        return { success: false, error: `License for plugin ${pluginId} has expired` };
+   346→      }
+   347→    }
+   348→
+   349→    // Check trial period
+   350→    if (entry.manifest.monetization.tier === 'freemium' && entry.manifest.monetization.trialDays) {
+   351→      const installedAt = entry.installedAt;
+   352→      if (installedAt) {
+   353→        const trialEnd = new Date(installedAt.getTime() + entry.manifest.monetization.trialDays * 24 * 60 * 60 * 1000);
+   354→        if (trialEnd < new Date() && !entry.licenseInfo?.valid) {
+   355→          return { success: false, error: `Trial period for plugin ${pluginId} has expired` };
+   356→        }
+   357→      }
+   358→    }
+   359→
+   360→    // Update DB
+   361→    await db.tenantPlugin.updateMany({
+   362→      where: { pluginId, tenantId },
+   363→      data: { status: 'active' },
+   364→    });
+   365→
+   366→    // Update in-memory state
+   367→    entry.state = 'activated';
+   368→    entry.activatedAt = new Date();
+   369→
+   370→    this.logger.info('Plugin activated', { pluginId, tenantId });
+   371→    observability.metrics.counter('plugin.activated', 'Plugin activations', { pluginId, tenantId });
+   372→
+   373→    pluginCache.invalidatePattern(`tenant:${tenantId}:plugins:*`);
+   374→
+   375→    return { success: true };
+   376→  }
+   377→
+   378→  /** Deactivate a plugin (keeps it installed) */
+   379→  async deactivatePlugin(pluginId: string, tenantId: string): Promise<{ success: boolean; error?: string }> {
+   380→    const entry = this.registry.get(pluginId);
+   381→    if (!entry) {
+   382→      return { success: false, error: `Plugin ${pluginId} is not registered` };
+   383→    }
+   384→
+   385→    if (entry.state !== 'activated') {
+   386→      return { success: false, error: `Plugin ${pluginId} is not activated` };
+   387→    }
+   388→
+   389→    // Unregister all hooks for this plugin
+   390→    for (const [hookName, registrations] of this.hooks.entries()) {
+   391→      const filtered = registrations.filter((r) => r.pluginId !== pluginId);
+   392→      this.hooks.set(hookName, filtered);
+   393→    }
+   394→
+   395→    // Clear message handlers
+   396→    this.messageHandlers.delete(pluginId);
+   397→
+   398→    // Update DB
+   399→    await db.tenantPlugin.updateMany({
+   400→      where: { pluginId, tenantId },
+   401→      data: { status: 'disabled' },
+   402→    });
+   403→
+   404→    // Update in-memory state
+   405→    entry.state = 'deactivated';
+   406→
+   407→    this.logger.info('Plugin deactivated', { pluginId, tenantId });
+   408→    observability.metrics.counter('plugin.deactivated', 'Plugin deactivations', { pluginId, tenantId });
+   409→
+   410→    pluginCache.invalidatePattern(`tenant:${tenantId}:plugins:*`);
+   411→
+   412→    return { success: true };
+   413→  }
+   414→
+   415→  /** Uninstall a plugin completely */
+   416→  async uninstallPlugin(pluginId: string, tenantId: string): Promise<{ success: boolean; error?: string }> {
+   417→    const entry = this.registry.get(pluginId);
+   418→    if (!entry) {
+   419→      return { success: false, error: `Plugin ${pluginId} is not registered` };
+   420→    }
+   421→
+   422→    if (entry.state === 'uninstalled') {
+   423→      return { success: false, error: `Plugin ${pluginId} is already uninstalled` };
+   424→    }
+   425→
+   426→    // Deactivate first if still active
+   427→    if (entry.state === 'activated') {
+   428→      await this.deactivatePlugin(pluginId, tenantId);
+   429→    }
+   430→
+   431→    // Remove from DB
+   432→    await db.tenantPlugin.deleteMany({
+   433→      where: { pluginId, tenantId },
+   434→    });
+   435→
+   436→    // Clean up storage
+   437→    this.pluginStorage.delete(pluginId);
+   438→
+   439→    // Update in-memory state
+   440→    entry.state = 'uninstalled';
+   441→    entry.installedAt = undefined;
+   442→    entry.activatedAt = undefined;
+   443→    entry.licenseInfo = undefined;
+   444→
+   445→    this.logger.info('Plugin uninstalled', { pluginId, tenantId });
+   446→    observability.metrics.counter('plugin.uninstalled', 'Plugin uninstallations', { pluginId, tenantId });
+   447→
+   448→    pluginCache.invalidatePattern('plugins:*');
+   449→    pluginCache.invalidatePattern(`tenant:${tenantId}:plugins:*`);
+   450→
+   451→    return { success: true };
+   452→  }
+   453→
+   454→  /** Get the lifecycle state of a plugin */
+   455→  getPluginState(pluginId: string): PluginLifecycleState | undefined {
+   456→    return this.registry.get(pluginId)?.state;
+   457→  }
+   458→
+   459→  // ============ SANDBOX EXECUTION ============
+   460→
+   461→  /** Create a sandboxed API surface for a plugin */
+   462→  createSandbox(pluginId: string, tenantId: string): SandboxAPI {
+   463→    const entry = this.registry.get(pluginId);
+   464→    if (!entry) {
+   465→      throw new Error(`Plugin ${pluginId} is not registered`);
+   466→    }
+   467→
+   468→    const permissions = entry.manifest.permissions;
+   469→    const permissionNames = new Set(permissions.filter((p) => p.granted).map((p) => p.name));
+   470→    const pluginLogger = createLogger(`plugin:${pluginId}`);
+   471→
+   472→    const checkPermission = (perm: PermissionName, action: string): void => {
+   473→      if (!permissionNames.has(perm)) {
+   474→        throw new Error(`Plugin ${pluginId} does not have permission: ${perm} (action: ${action})`);
+   475→      }
+   476→    };
+   477→
+   478→    return {
+   479→      storage: {
+   480→        get: async (key: string): Promise<unknown> => {
+   481→          checkPermission('storage.read', 'storage.get');
+   482→          const store = this.pluginStorage.get(pluginId);
+   483→          if (!store) return undefined;
+   484→          const item = store.get(key);
+   485→          if (!item) return undefined;
+   486→          if (item.expiresAt && item.expiresAt < Date.now()) {
+   487→            store.delete(key);
+   488→            return undefined;
+   489→          }
+   490→          return item.value;
+   491→        },
+   492→        set: async (key: string, value: unknown, ttlMs?: number): Promise<void> => {
+   493→          checkPermission('storage.write', 'storage.set');
+   494→          let store = this.pluginStorage.get(pluginId);
+   495→          if (!store) {
+   496→            store = new Map();
+   497→            this.pluginStorage.set(pluginId, store);
+   498→          }
+   499→          store.set(key, {
+   500→            value,
+   501→            expiresAt: ttlMs ? Date.now() + ttlMs : undefined,
+   502→          });
+   503→        },
+   504→        delete: async (key: string): Promise<void> => {
+   505→          checkPermission('storage.write', 'storage.delete');
+   506→          this.pluginStorage.get(pluginId)?.delete(key);
+   507→        },
+   508→      },
+   509→
+   510→      hooks: {
+   511→        register: (hookName: string, handler: HookHandler, priority = 0): string => {
+   512→          checkPermission('hooks.register', 'hooks.register');
+   513→          return this.registerHook(pluginId, hookName, handler, priority);
+   514→        },
+   515→        unregister: (registrationId: string): void => {
+   516→          this.unregisterHook(registrationId);
+   517→        },
+   518→      },
+   519→
+   520→      events: {
+   521→        publish: async (type: string, payload: Record<string, unknown>): Promise<void> => {
+   522→          checkPermission('events.publish', 'events.publish');
+   523→          await eventBus.publish({
+   524→            type: 'system.health_check' as never,
+   525→            payload: {
+   526→              service: `plugin:${pluginId}`,
+   527→              status: type,
+   528→              latencyMs: 0,
+   529→              tenantId,
+   530→              ...payload,
+   531→            },
+   532→          });
+   533→        },
+   534→        subscribe: (type: string, handler: (payload: Record<string, unknown>) => Promise<void>): (() => void) => {
+   535→          checkPermission('events.subscribe', 'events.subscribe');
+   536→          return eventBus.subscribe('system.health_check' as never, async (event) => {
+   537→            const payload = event.payload as Record<string, unknown>;
+   538→            if (payload.service === `plugin:${pluginId}` || payload.pluginBroadcast) {
+   539→              await handler(payload);
+   540→            }
+   541→          });
+   542→        },
+   543→      },
+   544→
+   545→      messaging: {
+   546→        send: (toPlugin: string, type: string, payload: Record<string, unknown>): void => {
+   547→          const message: PluginMessage = {
+   548→            id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+   549→            fromPlugin: pluginId,
+   550→            toPlugin,
+   551→            type,
+   552→            payload,
+   553→            timestamp: Date.now(),
+   554→          };
+   555→
+   556→          const handlers = this.messageHandlers.get(toPlugin);
+   557→          if (handlers) {
+   558→            const typeHandlers = handlers.get(type);
+   559→            if (typeHandlers) {
+   560→              // Type handlers are stored as single handler per type for simplicity
+   561→            }
+   562→            // Deliver to all handlers for the target plugin
+   563→            for (const [msgType, handler] of handlers.entries()) {
+   564→              if (msgType === type || msgType === '*') {
+   565→                handler(message);
+   566→              }
+   567→            }
+   568→          }
+   569→        },
+   570→        onMessage: (type: string, handler: (message: PluginMessage) => void): (() => void) => {
+   571→          let handlers = this.messageHandlers.get(pluginId);
+   572→          if (!handlers) {
+   573→            handlers = new Map();
+   574→            this.messageHandlers.set(pluginId, handlers);
+   575→          }
+   576→          handlers.set(type, handler);
+   577→
+   578→          return () => {
+   579→            handlers!.delete(type);
+   580→          };
+   581→        },
+   582→      },
+   583→
+   584→      cache: {
+   585→        get: (key: string): unknown => {
+   586→          checkPermission('cache.read', 'cache.get');
+   587→          return cache.get(`plugin:${pluginId}:${key}`);
+   588→        },
+   589→        set: (key: string, value: unknown, ttlMs?: number): void => {
+   590→          checkPermission('cache.write', 'cache.set');
+   591→          cache.set(`plugin:${pluginId}:${key}`, value, ttlMs);
+   592→        },
+   593→      },
+   594→
+   595→      logger: {
+   596→        info: (message: string, data?: Record<string, unknown>): void => {
+   597→          pluginLogger.info(`[Plugin:${pluginId}] ${message}`, data);
+   598→        },
+   599→        warn: (message: string, data?: Record<string, unknown>): void => {
+   600→          pluginLogger.warn(`[Plugin:${pluginId}] ${message}`, data);
+   601→        },
+   602→        error: (message: string, error?: Error, data?: Record<string, unknown>): void => {
+   603→          pluginLogger.error(`[Plugin:${pluginId}] ${message}`, error, data);
+   604→        },
+   605→      },
+   606→
+   607→      database: {
+   608→        query: async (table: string, where?: Record<string, unknown>, options?: { limit?: number; offset?: number }): Promise<unknown[]> => {
+   609→          checkPermission('database.read', `database.query:${table}`);
+   610→
+   611→          // Strict allowlist of readable tables
+   612→          const allowedTables = new Set([
+   613→            'product', 'category', 'brand', 'order', 'review', 'coupon',
+   614→            'tenant', 'plugin', 'tenantPlugin',
+   615→          ]);
+   616→          if (!allowedTables.has(table)) {
+   617→            throw new Error(`Plugin ${pluginId} cannot query table: ${table}`);
+   618→          }
+   619→
+   620→          try {
+   621→            const model = (db as unknown as Record<string, unknown>)[table];
+   622→            if (!model || typeof (model as Record<string, unknown>).findMany !== 'function') {
+   623→              throw new Error(`Invalid table: ${table}`);
+   624→            }
+   625→            const findMany = (model as Record<string, unknown>).findMany as (args: Record<string, unknown>) => Promise<unknown[]>;
+   626→            const result = await findMany({
+   627→              where: where || {},
+   628→              take: options?.limit ?? 50,
+   629→              skip: options?.offset ?? 0,
+   630→            });
+   631→            return result;
+   632→          } catch (err) {
+   633→            pluginLogger.error(`Database query failed for table ${table}`, err instanceof Error ? err : undefined);
+   634→            return [];
+   635→          }
+   636→        },
+   637→      },
+   638→    };
+   639→  }
+   640→
+   641→  /** Execute a plugin function in a sandbox */
+   642→  async executeSandboxed<T>(
+   643→    pluginId: string,
+   644→    tenantId: string,
+   645→    fn: (api: SandboxAPI) => Promise<T> | T
+   646→  ): Promise<T> {
+   647→    const entry = this.registry.get(pluginId);
+   648→    if (!entry) {
+   649→      throw new Error(`Plugin ${pluginId} is not registered`);
+   650→    }
+   651→
+   652→    if (entry.state !== 'activated') {
+   653→      throw new Error(`Plugin ${pluginId} is not activated`);
+   654→    }
+   655→
+   656→    const sandbox = this.createSandbox(pluginId, tenantId);
+   657→
+   658→    const { span, context } = observability.tracer.startSpan(
+   659→      `plugin.execute:${pluginId}`,
+   660→      'plugin-engine',
+   661→      { tags: { pluginId, tenantId } }
+   662→    );
+   663→
+   664→    try {
+   665→      const result = await fn(sandbox);
+   666→      observability.tracer.endSpan(span.spanId, 'ok');
+   667→      observability.metrics.counter('plugin.executed', 'Plugin executions', { pluginId, status: 'success' });
+   668→      return result;
+   669→    } catch (error) {
+   670→      observability.tracer.endSpan(span.spanId, 'error');
+   671→      observability.metrics.counter('plugin.executed', 'Plugin executions', { pluginId, status: 'error' });
+   672→      if (error instanceof Error) {
+   673→        observability.errorTracker.capture(error, { service: `plugin:${pluginId}`, traceId: context.traceId });
+   674→      }
+   675→      throw error;
+   676→    }
+   677→  }
+   678→
+   679→  // ============ PERMISSION SYSTEM ============
+   680→
+   681→  /** Check if a plugin has a specific permission */
+   682→  hasPermission(pluginId: string, permission: PermissionName): boolean {
+   683→    const entry = this.registry.get(pluginId);
+   684→    if (!entry) return false;
+   685→    return entry.manifest.permissions.some((p) => p.name === permission && p.granted);
+   686→  }
+   687→
+   688→  /** Grant a permission to a plugin */
+   689→  grantPermission(pluginId: string, permission: PermissionName): { success: boolean; error?: string } {
+   690→    const entry = this.registry.get(pluginId);
+   691→    if (!entry) {
+   692→      return { success: false, error: `Plugin ${pluginId} is not registered` };
+   693→    }
+   694→
+   695→    const perm = entry.manifest.permissions.find((p) => p.name === permission);
+   696→    if (!perm) {
+   697→      return { success: false, error: `Permission ${permission} is not declared by plugin` };
+   698→    }
+   699→
+   700→    perm.granted = true;
+   701→    this.logger.info('Permission granted', { pluginId, permission });
+   702→
+   703→    return { success: true };
+   704→  }
+   705→
+   706→  /** Revoke a permission from a plugin */
+   707→  revokePermission(pluginId: string, permission: PermissionName): { success: boolean; error?: string } {
+   708→    const entry = this.registry.get(pluginId);
+   709→    if (!entry) {
+   710→      return { success: false, error: `Plugin ${pluginId} is not registered` };
+   711→    }
+   712→
+   713→    const perm = entry.manifest.permissions.find((p) => p.name === permission);
+   714→    if (!perm) {
+   715→      return { success: false, error: `Permission ${permission} is not declared by plugin` };
+   716→    }
+   717→
+   718→    perm.granted = false;
+   719→    this.logger.info('Permission revoked', { pluginId, permission });
+   720→
+   721→    return { success: true };
+   722→  }
+   723→
+   724→  /** Get all permissions for a plugin */
+   725→  getPermissions(pluginId: string): PluginPermission[] {
+   726→    const entry = this.registry.get(pluginId);
+   727→    if (!entry) return [];
+   728→    return [...entry.manifest.permissions];
+   729→  }
+   730→
+   731→  /** Validate that a plugin's required permissions are all granted */
+   732→  validatePermissions(pluginId: string): { valid: boolean; missingPermissions: PermissionName[] } {
+   733→    const entry = this.registry.get(pluginId);
+   734→    if (!entry) return { valid: false, missingPermissions: [] };
+   735→
+   736→    const missing = entry.manifest.permissions
+   737→      .filter((p) => p.granted === false)
+   738→      .map((p) => p.name);
+   739→
+   740→    return { valid: missing.length === 0, missingPermissions: missing };
+   741→  }
+   742→
+   743→  // ============ HOOK SYSTEM ============
+   744→
+   745→  /** Register a hook for a plugin */
+   746→  registerHook(pluginId: string, hookName: string, handler: HookHandler, priority = 0): string {
+   747→    const id = `hook-${pluginId}-${hookName}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+   748→
+   749→    const registration: HookRegistration = {
+   750→      id,
+   751→      pluginId,
+   752→      hookName,
+   753→      handler,
+   754→      priority,
+   755→    };
+   756→
+   757→    const registrations = this.hooks.get(hookName) || [];
+   758→    registrations.push(registration);
+   759→    registrations.sort((a, b) => b.priority - a.priority); // Higher priority first
+   760→    this.hooks.set(hookName, registrations);
+   761→
+   762→    this.logger.info('Hook registered', { pluginId, hookName, registrationId: id });
+   763→
+   764→    return id;
+   765→  }
+   766→
+   767→  /** Unregister a specific hook */
+   768→  unregisterHook(registrationId: string): void {
+   769→    for (const [hookName, registrations] of this.hooks.entries()) {
+   770→      const idx = registrations.findIndex((r) => r.id === registrationId);
+   771→      if (idx !== -1) {
+   772→        registrations.splice(idx, 1);
+   773→        this.logger.info('Hook unregistered', { hookName, registrationId });
+   774→        break;
+   775→      }
+   776→    }
+   777→  }
+   778→
+   779→  /** Execute pre-hooks for an operation */
+   780→  async executePreHooks(hookName: string, context: HookContext): Promise<HookContext> {
+   781→    const registrations = this.hooks.get(`pre:${hookName}`) || [];
+   782→    let ctx = { ...context };
+   783→
+   784→    for (const reg of registrations) {
+   785→      try {
+   786→        ctx = await reg.handler(ctx);
+   787→        if (ctx.aborted) {
+   788→          this.logger.warn('Hook chain aborted', { hookName, registrationId: reg.id, reason: ctx.abortReason });
+   789→          break;
+   790→        }
+   791→      } catch (error) {
+   792→        this.logger.error(`Hook execution failed for ${hookName}`, error instanceof Error ? error : undefined, {
+   793→          registrationId: reg.id,
+   794→          pluginId: reg.pluginId,
+   795→        });
+   796→      }
+   797→    }
+   798→
+   799→    return ctx;
+   800→  }
+   801→
+   802→  /** Execute post-hooks for an operation */
+   803→  async executePostHooks(hookName: string, context: HookContext): Promise<HookContext> {
+   804→    const registrations = this.hooks.get(`post:${hookName}`) || [];
+   805→    let ctx = { ...context };
+   806→
+   807→    for (const reg of registrations) {
+   808→      try {
+   809→        ctx = await reg.handler(ctx);
+   810→      } catch (error) {
+   811→        this.logger.error(`Post-hook execution failed for ${hookName}`, error instanceof Error ? error : undefined, {
+   812→          registrationId: reg.id,
+   813→          pluginId: reg.pluginId,
+   814→        });
+   815→      }
+   816→    }
+   817→
+   818→    return ctx;
+   819→  }
+   820→
+   821→  /** Get all hook registrations */
+   822→  getHookRegistrations(hookName?: string): HookRegistration[] {
+   823→    if (hookName) {
+   824→      return this.hooks.get(hookName) || [];
+   825→    }
+   826→    const all: HookRegistration[] = [];
+   827→    for (const registrations of this.hooks.values()) {
+   828→      all.push(...registrations);
+   829→    }
+   830→    return all;
+   831→  }
+   832→
+   833→  // ============ PLUGIN COMMUNICATION ============
+   834→
+   835→  /** Send a message from one plugin to another */
+   836→  sendMessage(fromPluginId: string, toPluginId: string, type: string, payload: Record<string, unknown>): { success: boolean; error?: string } {
+   837→    const fromEntry = this.registry.get(fromPluginId);
+   838→    const toEntry = this.registry.get(toPluginId);
+   839→
+   840→    if (!fromEntry) {
+   841→      return { success: false, error: `Source plugin ${fromPluginId} is not registered` };
+   842→    }
+   843→    if (!toEntry) {
+   844→      return { success: false, error: `Target plugin ${toPluginId} is not registered` };
+   845→    }
+   846→
+   847→    if (fromEntry.state !== 'activated') {
+   848→      return { success: false, error: `Source plugin ${fromPluginId} is not activated` };
+   849→    }
+   850→    if (toEntry.state !== 'activated') {
+   851→      return { success: false, error: `Target plugin ${toPluginId} is not activated` };
+   852→    }
+   853→
+   854→    const message: PluginMessage = {
+   855→      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+   856→      fromPlugin: fromPluginId,
+   857→      toPlugin: toPluginId,
+   858→      type,
+   859→      payload,
+   860→      timestamp: Date.now(),
+   861→    };
+   862→
+   863→    // Deliver to target plugin's message handlers
+   864→    const handlers = this.messageHandlers.get(toPluginId);
+   865→    if (handlers) {
+   866→      for (const [msgType, handler] of handlers.entries()) {
+   867→        if (msgType === type || msgType === '*') {
+   868→          try {
+   869→            handler(message);
+   870→          } catch (error) {
+   871→            this.logger.error('Message handler error', error instanceof Error ? error : undefined, {
+   872→              fromPluginId,
+   873→              toPluginId,
+   874→              type: msgType,
+   875→            });
+   876→          }
+   877→        }
+   878→      }
+   879→    }
+   880→
+   881→    observability.metrics.counter('plugin.message_sent', 'Plugin messages sent', { fromPluginId, toPluginId, type });
+   882→
+   883→    return { success: true };
+   884→  }
+   885→
+   886→  /** Get pending messages for a plugin (no-op in sync impl, returns empty) */
+   887→  getPendingMessages(_pluginId: string): PluginMessage[] {
+   888→    return [];
+   889→  }
+   890→
+   891→  // ============ DEPENDENCY RESOLUTION ============
+   892→
+   893→  /** Resolve plugin dependencies and detect circular dependencies */
+   894→  async resolveDependencies(
+   895→    pluginId: string,
+   896→    tenantId: string
+   897→  ): Promise<{
+   898→    satisfied: boolean;
+   899→    missing: string[];
+   900→    circular: string[];
+   901→    resolved: string[];
+   902→  }> {
+   903→    const entry = this.registry.get(pluginId);
+   904→    if (!entry) {
+   905→      return { satisfied: false, missing: [pluginId], circular: [], resolved: [] };
+   906→    }
+   907→
+   908→    const dependencies = entry.manifest.dependencies || [];
+   909→    const missing: string[] = [];
+   910→    const resolved: string[] = [];
+   911→    const visited = new Set<string>();
+   912→    const inStack = new Set<string>();
+   913→    const circular: string[] = [];
+   914→
+   915→    const resolve = async (currentId: string): Promise<void> => {
+   916→      if (inStack.has(currentId)) {
+   917→        circular.push(currentId);
+   918→        return;
+   919→      }
+   920→      if (visited.has(currentId)) return;
+   921→
+   922→      visited.add(currentId);
+   923→      inStack.add(currentId);
+   924→
+   925→      const currentEntry = this.registry.get(currentId);
+   926→      if (!currentEntry) {
+   927→        // Check DB
+   928→        const dbPlugin = await db.plugin.findUnique({ where: { id: currentId } });
+   929→        if (!dbPlugin) {
+   930→          missing.push(currentId);
+   931→          inStack.delete(currentId);
+   932→          return;
+   933→        }
+   934→      }
+   935→
+   936→      // Check if installed for tenant
+   937→      const tenantInstall = await db.tenantPlugin.findUnique({
+   938→        where: { tenantId_pluginId: { tenantId, pluginId: currentId } },
+   939→      });
+   940→
+   941→      if (tenantInstall) {
+   942→        resolved.push(currentId);
+   943→      } else {
+   944→        // Not installed yet - check if it's a required dep
+   945→        const isRequired = dependencies.find((d) => d.pluginId === currentId)?.required;
+   946→        if (isRequired) {
+   947→          missing.push(currentId);
+   948→        }
+   949→      }
+   950→
+   951→      const currentDeps = currentEntry?.manifest.dependencies || [];
+   952→      for (const dep of currentDeps) {
+   953→        await resolve(dep.pluginId);
+   954→      }
+   955→
+   956→      inStack.delete(currentId);
+   957→    };
+   958→
+   959→    // Resolve each dependency
+   960→    for (const dep of dependencies) {
+   961→      await resolve(dep.pluginId);
+   962→    }
+   963→
+   964→    // Also check version compatibility
+   965→    for (const dep of dependencies) {
+   966→      const depEntry = this.registry.get(dep.pluginId);
+   967→      if (depEntry) {
+   968→        const compatible = this.checkVersionCompatibility(depEntry.manifest.version, dep.versionRange);
+   969→        if (!compatible && dep.required) {
+   970→          missing.push(`${dep.pluginId}@${dep.versionRange} (incompatible: ${depEntry.manifest.version})`);
+   971→        }
+   972→      }
+   973→    }
+   974→
+   975→    return {
+   976→      satisfied: missing.length === 0 && circular.length === 0,
+   977→      missing,
+   978→      circular,
+   979→      resolved,
+   980→    };
+   981→  }
+   982→
+   983→  /** Check if a version satisfies a semver range (simplified) */
+   984→  checkVersionCompatibility(version: string, versionRange: string): boolean {
+   985→    // Simplified semver check - supports ^, >=, >, <=, <, ~, exact
+   986→    const cleanVersion = version.replace(/^v/, '');
+   987→
+   988→    if (versionRange === '*') return true;
+   989→    if (versionRange === 'latest') return true;
+   990→
+   991→    // Exact match
+   992→    if (!versionRange.match(/^[\^~><=]/)) {
+   993→      return cleanVersion === versionRange;
+   994→    }
+   995→
+   996→    const versionParts = cleanVersion.split('.').map(Number);
+   997→    const rangeMatch = versionRange.match(/^([\^~><=]+)(.+)/);
+   998→    if (!rangeMatch) return true;
+   999→
+  1000→    const operator = rangeMatch[1];
+  1001→    const rangeVersion = rangeMatch[2].split('.').map(Number);
+  1002→
+  1003→    switch (operator) {
+  1004→      case '^': {
+  1005→        // Compatible with major version
+  1006→        return versionParts[0] === rangeVersion[0] && versionParts[1] >= rangeVersion[1];
+  1007→      }
+  1008→      case '~': {
+  1009→        // Compatible with minor version
+  1010→        return versionParts[0] === rangeVersion[0] && versionParts[1] === rangeVersion[1] && versionParts[2] >= rangeVersion[2];
+  1011→      }
+  1012→      case '>=': {
+  1013→        return this.compareVersions(versionParts, rangeVersion) >= 0;
+  1014→      }
+  1015→      case '>': {
+  1016→        return this.compareVersions(versionParts, rangeVersion) > 0;
+  1017→      }
+  1018→      case '<=': {
+  1019→        return this.compareVersions(versionParts, rangeVersion) <= 0;
+  1020→      }
+  1021→      case '<': {
+  1022→        return this.compareVersions(versionParts, rangeVersion) < 0;
+  1023→      }
+  1024→      default:
+  1025→        return true;
+  1026→    }
+  1027→  }
+  1028→
+  1029→  private compareVersions(a: number[], b: number[]): number {
+  1030→    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+  1031→      const aVal = a[i] || 0;
+  1032→      const bVal = b[i] || 0;
+  1033→      if (aVal !== bVal) return aVal - bVal;
+  1034→    }
+  1035→    return 0;
+  1036→  }
+  1037→
+  1038→  /** Detect circular dependencies in the entire registry */
+  1039→  detectCircularDependencies(): string[][] {
+  1040→    const cycles: string[][] = [];
+  1041→    const visited = new Set<string>();
+  1042→    const inStack = new Set<string>();
+  1043→    const stack: string[] = [];
+  1044→
+  1045→    const dfs = (pluginId: string): void => {
+  1046→      if (inStack.has(pluginId)) {
+  1047→        const cycleStart = stack.indexOf(pluginId);
+  1048→        if (cycleStart !== -1) {
+  1049→          cycles.push(stack.slice(cycleStart).concat(pluginId));
+  1050→        }
+  1051→        return;
+  1052→      }
+  1053→      if (visited.has(pluginId)) return;
+  1054→
+  1055→      visited.add(pluginId);
+  1056→      inStack.add(pluginId);
+  1057→      stack.push(pluginId);
+  1058→
+  1059→      const entry = this.registry.get(pluginId);
+  1060→      if (entry?.manifest.dependencies) {
+  1061→        for (const dep of entry.manifest.dependencies) {
+  1062→          dfs(dep.pluginId);
+  1063→        }
+  1064→      }
+  1065→
+  1066→      stack.pop();
+  1067→      inStack.delete(pluginId);
+  1068→    };
+  1069→
+  1070→    for (const pluginId of this.registry.keys()) {
+  1071→      dfs(pluginId);
+  1072→    }
+  1073→
+  1074→    return cycles;
+  1075→  }
+  1076→
+  1077→  // ============ MONETIZATION ============
+  1078→
+  1079→  /** Validate a license key for a paid plugin */
+  1080→  async validateLicenseKey(
+  1081→    pluginId: string,
+  1082→    tenantId: string,
+  1083→    licenseKey: string
+  1084→  ): Promise<{ valid: boolean; error?: string; info?: LicenseInfo }> {
+  1085→    const entry = this.registry.get(pluginId);
+  1086→    if (!entry) {
+  1087→      return { valid: false, error: `Plugin ${pluginId} is not registered` };
+  1088→    }
+  1089→
+  1090→    if (entry.manifest.monetization.tier === 'free') {
+  1091→      return { valid: true, info: {
+  1092→        key: 'free',
+  1093→        pluginId,
+  1094→        tenantId,
+  1095→        valid: true,
+  1096→        expiresAt: null,
+  1097→        activatedAt: new Date(),
+  1098→      } };
+  1099→    }
+  1100→
+  1101→    // License key validation logic
+  1102→    // Format: PKG-{pluginId prefix}-{random}-{checksum}
+  1103→    const keyPattern = /^PKC-[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+$/;
+  1104→    if (!keyPattern.test(licenseKey)) {
+  1105→      return { valid: false, error: 'Invalid license key format' };
+  1106→    }
+  1107→
+  1108→    // Simple checksum validation (in production, this would call an external license server)
+  1109→    const parts = licenseKey.split('-');
+  1110→    const checksum = parts[parts.length - 1];
+  1111→    const dataToValidate = parts.slice(1, -1).join('');
+  1112→    const expectedChecksum = this.simpleChecksum(dataToValidate);
+  1113→    if (checksum !== expectedChecksum) {
+  1114→      return { valid: false, error: 'Invalid license key checksum' };
+  1115→    }
+  1116→
+  1117→    // Check if license is already activated for another tenant
+  1118→    const existingLicense = await db.tenantPlugin.findFirst({
+  1119→      where: {
+  1120→        pluginId,
+  1121→        status: 'active',
+  1122→        config: { contains: licenseKey },
+  1123→      },
+  1124→    });
+  1125→
+  1126→    const licenseInfo: LicenseInfo = {
+  1127→      key: licenseKey,
+  1128→      pluginId,
+  1129→      tenantId,
+  1130→      valid: true,
+  1131→      expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year from now
+  1132→      activatedAt: new Date(),
+  1133→      metadata: existingLicense ? { reactivation: true } : undefined,
+  1134→    };
+  1135→
+  1136→    return { valid: true, info: licenseInfo };
+  1137→  }
+  1138→
+  1139→  /** Activate a license key for a plugin */
+  1140→  async activateLicense(
+  1141→    pluginId: string,
+  1142→    tenantId: string,
+  1143→    licenseKey: string
+  1144→  ): Promise<{ success: boolean; error?: string; licenseInfo?: LicenseInfo }> {
+  1145→    const validation = await this.validateLicenseKey(pluginId, tenantId, licenseKey);
+  1146→    if (!validation.valid) {
+  1147→      return { success: false, error: validation.error };
+  1148→    }
+  1149→
+  1150→    const entry = this.registry.get(pluginId);
+  1151→    if (entry) {
+  1152→      entry.licenseInfo = validation.info;
+  1153→    }
+  1154→
+  1155→    // Update DB with license info
+  1156→    await db.tenantPlugin.updateMany({
+  1157→      where: { pluginId, tenantId },
+  1158→      data: {
+  1159→        config: JSON.stringify({ licenseKey, activatedAt: new Date().toISOString() }),
+  1160→      },
+  1161→    });
+  1162→
+  1163→    this.logger.info('License activated', { pluginId, tenantId });
+  1164→    observability.metrics.counter('plugin.license_activated', 'Plugin license activations', { pluginId, tenantId });
+  1165→
+  1166→    return { success: true, licenseInfo: validation.info };
+  1167→  }
+  1168→
+  1169→  /** Check if a plugin is within its trial period */
+  1170→  isTrialActive(pluginId: string): { active: boolean; daysRemaining?: number } {
+  1171→    const entry = this.registry.get(pluginId);
+  1172→    if (!entry) return { active: false };
+  1173→
+  1174→    if (entry.manifest.monetization.tier !== 'freemium' || !entry.manifest.monetization.trialDays) {
+  1175→      return { active: false };
+  1176→    }
+  1177→
+  1178→    if (entry.licenseInfo?.valid) return { active: true, daysRemaining: Infinity };
+  1179→
+  1180→    if (!entry.installedAt) return { active: false };
+  1181→
+  1182→    const trialEnd = new Date(
+  1183→      entry.installedAt.getTime() + entry.manifest.monetization.trialDays * 24 * 60 * 60 * 1000
+  1184→    );
+  1185→
+  1186→    const now = new Date();
+  1187→    if (now > trialEnd) {
+  1188→      return { active: false, daysRemaining: 0 };
+  1189→    }
+  1190→
+  1191→    const daysRemaining = Math.ceil((trialEnd.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+  1192→    return { active: true, daysRemaining };
+  1193→  }
+  1194→
+  1195→  /** Get monetization info for a plugin */
+  1196→  getMonetizationInfo(pluginId: string): PluginMonetization | undefined {
+  1197→    return this.registry.get(pluginId)?.manifest.monetization;
+  1198→  }
+  1199→
+  1200→  // ============ VALIDATION ============
+  1201→
+  1202→  private validateManifest(manifest: PluginManifest): { valid: boolean; error?: string } {
+  1203→    if (!manifest.id || typeof manifest.id !== 'string') {
+  1204→      return { valid: false, error: 'Plugin manifest must have a valid id' };
+  1205→    }
+  1206→    if (!manifest.name || typeof manifest.name !== 'string') {
+  1207→      return { valid: false, error: 'Plugin manifest must have a valid name' };
+  1208→    }
+  1209→    if (!manifest.version || typeof manifest.version !== 'string') {
+  1210→      return { valid: false, error: 'Plugin manifest must have a valid version' };
+  1211→    }
+  1212→    if (!manifest.monetization || !['free', 'paid', 'freemium'].includes(manifest.monetization.tier)) {
+  1213→      return { valid: false, error: 'Plugin manifest must have a valid monetization tier' };
+  1214→    }
+  1215→    if (manifest.monetization.tier === 'paid' && !manifest.monetization.licenseKeyRequired) {
+  1216→      return { valid: false, error: 'Paid plugins must require a license key' };
+  1217→    }
+  1218→
+  1219→    // Check for self-dependencies
+  1220→    if (manifest.dependencies) {
+  1221→      for (const dep of manifest.dependencies) {
+  1222→        if (dep.pluginId === manifest.id) {
+  1223→          return { valid: false, error: 'Plugin cannot depend on itself' };
+  1224→        }
+  1225→      }
+  1226→    }
+  1227→
+  1228→    return { valid: true };
+  1229→  }
+  1230→
+  1231→  private simpleChecksum(data: string): string {
+  1232→    let hash = 0;
+  1233→    for (let i = 0; i < data.length; i++) {
+  1234→      const char = data.charCodeAt(i);
+  1235→      hash = ((hash << 5) - hash) + char;
+  1236→      hash = hash & hash; // Convert to 32bit integer
+  1237→    }
+  1238→    return Math.abs(hash).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+  1239→  }
+  1240→
+  1241→  // ============ ENGINE METRICS ============
+  1242→
+  1243→  getEngineStats(): {
+  1244→    registeredPlugins: number;
+  1245→    activatedPlugins: number;
+  1246→    installedPlugins: number;
+  1247→    totalHooks: number;
+  1248→    totalMessageHandlers: number;
+  1249→  } {
+  1250→    let activated = 0;
+  1251→    let installed = 0;
+  1252→    for (const entry of this.registry.values()) {
+  1253→      if (entry.state === 'activated') activated++;
+  1254→      if (entry.state === 'installed' || entry.state === 'activated') installed++;
+  1255→    }
+  1256→
+  1257→    let totalHooks = 0;
+  1258→    for (const registrations of this.hooks.values()) {
+  1259→      totalHooks += registrations.length;
+  1260→    }
+  1261→
+  1262→    let totalMessageHandlers = 0;
+  1263→    for (const handlers of this.messageHandlers.values()) {
+  1264→      totalMessageHandlers += handlers.size;
+  1265→    }
+  1266→
+  1267→    return {
+  1268→      registeredPlugins: this.registry.size,
+  1269→      activatedPlugins: activated,
+  1270→      installedPlugins: installed,
+  1271→      totalHooks,
+  1272→      totalMessageHandlers,
+  1273→    };
+  1274→  }
+  1275→}
+  1276→
+  1277→// ============ SINGLETON EXPORT ============
+  1278→
+  1279→export const pluginEngine = new PluginEngine();
+  1280→
+  1281→// ============ CONVENIENCE EXPORTS ============
+  1282→
+  1283→export function registerPlugin(manifest: PluginManifest) {
+  1284→  return pluginEngine.registerPlugin(manifest);
+  1285→}
+  1286→
+  1287→export function unregisterPlugin(pluginId: string) {
+  1288→  return pluginEngine.unregisterPlugin(pluginId);
+  1289→}
+  1290→
+  1291→export function installPlugin(pluginId: string, tenantId: string, options?: { config?: Record<string, unknown>; licenseKey?: string }) {
+  1292→  return pluginEngine.installPlugin(pluginId, tenantId, options);
+  1293→}
+  1294→
+  1295→export function activatePlugin(pluginId: string, tenantId: string) {
+  1296→  return pluginEngine.activatePlugin(pluginId, tenantId);
+  1297→}
+  1298→
+  1299→export function deactivatePlugin(pluginId: string, tenantId: string) {
+  1300→  return pluginEngine.deactivatePlugin(pluginId, tenantId);
+  1301→}
+  1302→
+  1303→export function uninstallPlugin(pluginId: string, tenantId: string) {
+  1304→  return pluginEngine.uninstallPlugin(pluginId, tenantId);
+  1305→}
+  1306→
+  1307→export function executeSandboxed<T>(pluginId: string, tenantId: string, fn: (api: SandboxAPI) => Promise<T> | T) {
+  1308→  return pluginEngine.executeSandboxed(pluginId, tenantId, fn);
+  1309→}
+  1310→

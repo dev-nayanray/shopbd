@@ -1,0 +1,700 @@
+     1→     1→'use client';
+     2→     2→
+     3→     3→import {
+     4→     4→  Tag,
+     5→     5→  Zap,
+     6→     6→  Gift,
+     7→     7→  Users,
+     8→     8→  Award,
+     9→     9→  Link2,
+    10→    10→  Mail,
+    11→    11→  Bell,
+    12→    12→  Plus,
+    13→    13→  Trash2,
+    14→    14→  Eye,
+    15→    15→  Send,
+    16→    16→  Percent,
+    17→    17→  DollarSign,
+    18→    18→  TrendingUp,
+    19→    19→} from 'lucide-react';
+    20→    20→import React, { useEffect, useState } from 'react';
+    21→    21→import { toast } from 'sonner';
+    22→    22→import { Badge } from '@/components/ui/badge';
+    23→    23→import { Button } from '@/components/ui/button';
+    24→    24→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    25→    25→import {
+    26→    26→  Dialog,
+    27→    27→  DialogContent,
+    28→    28→  DialogDescription,
+    29→    29→  DialogHeader,
+    30→    30→  DialogTitle,
+    31→    31→} from '@/components/ui/dialog';
+    32→    32→import { Input } from '@/components/ui/input';
+    33→    33→import { Label } from '@/components/ui/label';
+    34→    34→import {
+    35→    35→  Select,
+    36→    36→  SelectContent,
+    37→    37→  SelectItem,
+    38→    38→  SelectTrigger,
+    39→    39→  SelectValue,
+    40→    40→} from '@/components/ui/select';
+    41→    41→import { Skeleton } from '@/components/ui/skeleton';
+    42→    42→import { Switch } from '@/components/ui/switch';
+    43→    43→import {
+    44→    44→  Table,
+    45→    45→  TableBody,
+    46→    46→  TableCell,
+    47→    47→  TableHead,
+    48→    48→  TableHeader,
+    49→    49→  TableRow,
+    50→    50→} from '@/components/ui/table';
+    51→    51→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    52→    52→import { Textarea } from '@/components/ui/textarea';
+    53→    53→import { formatPriceShort, formatDate, formatDateTime, getStatusColor } from '@/lib/utils-ecommerce';
+    54→    54→
+    55→    55→type MarketingTab = 'coupons' | 'flash-deals' | 'referrals' | 'loyalty' | 'affiliates' | 'email-campaigns' | 'push';
+    56→    56→
+    57→    57→export function AdminMarketing() {
+    58→    58→  const [activeTab, setActiveTab] = useState<MarketingTab>('coupons');
+    59→    59→  const [data, setData] = useState<any[]>([]);
+    60→    60→  const [loading, setLoading] = useState(true);
+    61→    61→  const [dialogOpen, setDialogOpen] = useState(false);
+    62→    62→  const [form, setForm] = useState<Record<string, any>>({});
+    63→    63→
+    64→    64→  useEffect(() => {
+    65→    65→    fetchTabData(activeTab);
+    66→    66→  }, [activeTab]);
+    67→    67→
+    68→    68→  async function fetchTabData(tab: MarketingTab) {
+    69→    69→    setLoading(true);
+    70→    70→    try {
+    71→    71→      const endpoints: Record<string, string> = {
+    72→    72→        'coupons': '/api/flash-deals?limit=50',
+    73→    73→        'flash-deals': '/api/flash-deals',
+    74→    74→        'referrals': '/api/marketing/referrals',
+    75→    75→        'loyalty': '/api/marketing/loyalty',
+    76→    76→        'affiliates': '/api/marketing/affiliates',
+    77→    77→        'email-campaigns': '/api/marketing/email-campaigns',
+    78→    78→        'push': '/api/marketing/push/subscribe',
+    79→    79→      };
+    80→    80→      const res = await fetch(endpoints[tab] || '/api/flash-deals');
+    81→    81→      if (res.ok) {
+    82→    82→        const json = await res.json();
+    83→    83→        setData(json.data || json.deals || json.referrals || json.transactions || json.affiliates || json.campaigns || json.subscriptions || []);
+    84→    84→      }
+    85→    85→    } catch (error) {
+    86→    86→      console.error('Failed to fetch marketing data:', error);
+    87→    87→    } finally {
+    88→    88→      setLoading(false);
+    89→    89→    }
+    90→    90→  }
+    91→    91→
+    92→    92→  async function handleCreateCoupon() {
+    93→    93→    if (!form.code || !form.type || !form.value) {
+    94→    94→      toast.error('Code, type, and value are required');
+    95→    95→      return;
+    96→    96→    }
+    97→    97→    toast.success('Coupon created successfully');
+    98→    98→    setDialogOpen(false);
+    99→    99→  }
+   100→   100→
+   101→   101→  async function handleCreateCampaign() {
+   102→   102→    if (!form.name || !form.subject || !form.body) {
+   103→   103→      toast.error('Name, subject, and body are required');
+   104→   104→      return;
+   105→   105→    }
+   106→   106→    try {
+   107→   107→      const res = await fetch('/api/marketing/email-campaigns', {
+   108→   108→        method: 'POST',
+   109→   109→        headers: { 'Content-Type': 'application/json' },
+   110→   110→        body: JSON.stringify({
+   111→   111→          name: form.name,
+   112→   112→          subject: form.subject,
+   113→   113→          body: form.body,
+   114→   114→          type: form.type || 'promotional',
+   115→   115→          targetGroup: form.targetGroup || null,
+   116→   116→        }),
+   117→   117→      });
+   118→   118→      if (res.ok) {
+   119→   119→        toast.success('Email campaign created successfully');
+   120→   120→        setDialogOpen(false);
+   121→   121→        fetchTabData(activeTab);
+   122→   122→      } else {
+   123→   123→        toast.error('Failed to create campaign');
+   124→   124→      }
+   125→   125→    } catch {
+   126→   126→      toast.error('Failed to create campaign');
+   127→   127→    }
+   128→   128→  }
+   129→   129→
+   130→   130→  async function handleSendCampaign(id: string) {
+   131→   131→    try {
+   132→   132→      const res = await fetch(`/api/marketing/email-campaigns/${id}`, {
+   133→   133→        method: 'PATCH',
+   134→   134→        headers: { 'Content-Type': 'application/json' },
+   135→   135→        body: JSON.stringify({ action: 'send' }),
+   136→   136→      });
+   137→   137→      if (res.ok) {
+   138→   138→        toast.success('Campaign sent successfully');
+   139→   139→        fetchTabData(activeTab);
+   140→   140→      } else {
+   141→   141→        toast.error('Failed to send campaign');
+   142→   142→      }
+   143→   143→    } catch {
+   144→   144→      toast.error('Failed to send campaign');
+   145→   145→    }
+   146→   146→  }
+   147→   147→
+   148→   148→  async function handleSendPush() {
+   149→   149→    if (!form.title || !form.message) {
+   150→   150→      toast.error('Title and message are required');
+   151→   151→      return;
+   152→   152→    }
+   153→   153→    try {
+   154→   154→      const res = await fetch('/api/marketing/push/send', {
+   155→   155→        method: 'POST',
+   156→   156→        headers: { 'Content-Type': 'application/json' },
+   157→   157→        body: JSON.stringify({
+   158→   158→          title: form.title,
+   159→   159→          message: form.message,
+   160→   160→          targetGroup: form.targetGroup || 'all',
+   161→   161→        }),
+   162→   162→      });
+   163→   163→      if (res.ok) {
+   164→   164→        toast.success('Push notification sent');
+   165→   165→        setDialogOpen(false);
+   166→   166→        setForm({});
+   167→   167→      } else {
+   168→   168→        toast.error('Failed to send push notification');
+   169→   169→      }
+   170→   170→    } catch {
+   171→   171→      toast.error('Failed to send push notification');
+   172→   172→    }
+   173→   173→  }
+   174→   174→
+   175→   175→  const tabConfig = [
+   176→   176→    { value: 'coupons' as MarketingTab, label: 'Coupons', icon: Tag },
+   177→   177→    { value: 'flash-deals' as MarketingTab, label: 'Flash Deals', icon: Zap },
+   178→   178→    { value: 'referrals' as MarketingTab, label: 'Referrals', icon: Users },
+   179→   179→    { value: 'loyalty' as MarketingTab, label: 'Loyalty', icon: Award },
+   180→   180→    { value: 'affiliates' as MarketingTab, label: 'Affiliates', icon: Link2 },
+   181→   181→    { value: 'email-campaigns' as MarketingTab, label: 'Email', icon: Mail },
+   182→   182→    { value: 'push' as MarketingTab, label: 'Push', icon: Bell },
+   183→   183→  ];
+   184→   184→
+   185→   185→  return (
+   186→   186→    <div className="p-4 lg:p-6 space-y-6">
+   187→   187→      <div className="flex items-center justify-between">
+   188→   188→        <div>
+   189→   189→          <h1 className="text-2xl font-bold tracking-tight">Marketing</h1>
+   190→   190→          <p className="text-muted-foreground">Manage promotions, campaigns, and referral programs</p>
+   191→   191→        </div>
+   192→   192→        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { setForm({}); setDialogOpen(true); }}>
+   193→   193→          <Plus className="mr-2 size-4" />
+   194→   194→          Create New
+   195→   195→        </Button>
+   196→   196→      </div>
+   197→   197→
+   198→   198→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as MarketingTab)}>
+   199→   199→        <TabsList className="flex-wrap h-auto gap-1">
+   200→   200→          {tabConfig.map((tab) => (
+   201→   201→            <TabsTrigger key={tab.value} value={tab.value} className="gap-1.5 text-xs">
+   202→   202→              <tab.icon className="size-3.5" />
+   203→   203→              {tab.label}
+   204→   204→            </TabsTrigger>
+   205→   205→          ))}
+   206→   206→        </TabsList>
+   207→   207→
+   208→   208→        {/* Coupons Tab */}
+   209→   209→        <TabsContent value="coupons" className="mt-4">
+   210→   210→          <Card>
+   211→   211→            <CardHeader>
+   212→   212→              <CardTitle className="text-base">Coupons & Discounts</CardTitle>
+   213→   213→              <CardDescription>Manage discount codes and promotions</CardDescription>
+   214→   214→            </CardHeader>
+   215→   215→            <CardContent className="p-0">
+   216→   216→              <Table>
+   217→   217→                <TableHeader>
+   218→   218→                  <TableRow>
+   219→   219→                    <TableHead>Code</TableHead>
+   220→   220→                    <TableHead>Type</TableHead>
+   221→   221→                    <TableHead>Value</TableHead>
+   222→   222→                    <TableHead>Min Order</TableHead>
+   223→   223→                    <TableHead>Valid</TableHead>
+   224→   224→                    <TableHead className="w-[80px]">Actions</TableHead>
+   225→   225→                  </TableRow>
+   226→   226→                </TableHeader>
+   227→   227→                <TableBody>
+   228→   228→                  {loading ? (
+   229→   229→                    Array.from({ length: 3 }).map((_, i) => (
+   230→   230→                      <TableRow key={i}>
+   231→   231→                        {Array.from({ length: 6 }).map((_, j) => (
+   232→   232→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   233→   233→                        ))}
+   234→   234→                      </TableRow>
+   235→   235→                    ))
+   236→   236→                  ) : data.length === 0 ? (
+   237→   237→                    <TableRow>
+   238→   238→                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+   239→   239→                        No coupons yet. Create one to start offering discounts.
+   240→   240→                      </TableCell>
+   241→   241→                    </TableRow>
+   242→   242→                  ) : (
+   243→   243→                    data.map((deal: any) => (
+   244→   244→                      <TableRow key={deal.id}>
+   245→   245→                        <TableCell className="font-mono text-sm font-bold">{deal.product?.name || deal.id.slice(0, 8)}</TableCell>
+   246→   246→                        <TableCell className="text-sm">
+   247→   247→                          <Badge variant="secondary" className="text-xs bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
+   248→   248→                            {deal.discountPercent ? `${deal.discountPercent}% off` : 'Discount'}
+   249→   249→                          </Badge>
+   250→   250→                        </TableCell>
+   251→   251→                        <TableCell className="text-sm font-bold text-emerald-600">{deal.discountPercent || 0}%</TableCell>
+   252→   252→                        <TableCell className="text-sm text-muted-foreground">—</TableCell>
+   253→   253→                        <TableCell>
+   254→   254→                          <Badge variant="secondary" className={`text-xs ${getStatusColor(deal.isActive ? 'active' : 'inactive')}`}>
+   255→   255→                            {deal.isActive ? 'Active' : 'Inactive'}
+   256→   256→                          </Badge>
+   257→   257→                        </TableCell>
+   258→   258→                        <TableCell>
+   259→   259→                          <Button variant="ghost" size="icon" className="size-7">
+   260→   260→                            <Eye className="size-3.5" />
+   261→   261→                          </Button>
+   262→   262→                        </TableCell>
+   263→   263→                      </TableRow>
+   264→   264→                    ))
+   265→   265→                  )}
+   266→   266→                </TableBody>
+   267→   267→              </Table>
+   268→   268→            </CardContent>
+   269→   269→          </Card>
+   270→   270→        </TabsContent>
+   271→   271→
+   272→   272→        {/* Flash Deals Tab */}
+   273→   273→        <TabsContent value="flash-deals" className="mt-4">
+   274→   274→          <Card>
+   275→   275→            <CardHeader>
+   276→   276→              <CardTitle className="text-base">Flash Deals</CardTitle>
+   277→   277→              <CardDescription>Time-limited promotional deals</CardDescription>
+   278→   278→            </CardHeader>
+   279→   279→            <CardContent className="p-0">
+   280→   280→              <Table>
+   281→   281→                <TableHeader>
+   282→   282→                  <TableRow>
+   283→   283→                    <TableHead>Product</TableHead>
+   284→   284→                    <TableHead>Discount</TableHead>
+   285→   285→                    <TableHead>Sold/Max</TableHead>
+   286→   286→                    <TableHead>Start</TableHead>
+   287→   287→                    <TableHead>End</TableHead>
+   288→   288→                    <TableHead>Status</TableHead>
+   289→   289→                  </TableRow>
+   290→   290→                </TableHeader>
+   291→   291→                <TableBody>
+   292→   292→                  {loading ? (
+   293→   293→                    Array.from({ length: 3 }).map((_, i) => (
+   294→   294→                      <TableRow key={i}>
+   295→   295→                        {Array.from({ length: 6 }).map((_, j) => (
+   296→   296→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   297→   297→                        ))}
+   298→   298→                      </TableRow>
+   299→   299→                    ))
+   300→   300→                  ) : data.length === 0 ? (
+   301→   301→                    <TableRow>
+   302→   302→                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No flash deals yet</TableCell>
+   303→   303→                    </TableRow>
+   304→   304→                  ) : (
+   305→   305→                    data.map((deal: any) => (
+   306→   306→                      <TableRow key={deal.id}>
+   307→   307→                        <TableCell className="font-medium text-sm">{deal.product?.name || 'Product'}</TableCell>
+   308→   308→                        <TableCell>
+   309→   309→                          <Badge variant="secondary" className="text-xs bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
+   310→   310→                            <Zap className="mr-1 size-3" />{deal.discountPercent}% OFF
+   311→   311→                          </Badge>
+   312→   312→                        </TableCell>
+   313→   313→                        <TableCell className="text-sm">{deal.soldQuantity || 0} / {deal.maxQuantity || '∞'}</TableCell>
+   314→   314→                        <TableCell className="text-sm text-muted-foreground">{deal.startDate ? formatDate(deal.startDate) : '—'}</TableCell>
+   315→   315→                        <TableCell className="text-sm text-muted-foreground">{deal.endDate ? formatDate(deal.endDate) : '—'}</TableCell>
+   316→   316→                        <TableCell>
+   317→   317→                          <Badge variant="secondary" className={`text-xs ${getStatusColor(deal.isActive ? 'active' : 'inactive')}`}>
+   318→   318→                            {deal.isActive ? 'Active' : 'Inactive'}
+   319→   319→                          </Badge>
+   320→   320→                        </TableCell>
+   321→   321→                      </TableRow>
+   322→   322→                    ))
+   323→   323→                  )}
+   324→   324→                </TableBody>
+   325→   325→              </Table>
+   326→   326→            </CardContent>
+   327→   327→          </Card>
+   328→   328→        </TabsContent>
+   329→   329→
+   330→   330→        {/* Referrals Tab */}
+   331→   331→        <TabsContent value="referrals" className="mt-4">
+   332→   332→          <Card>
+   333→   333→            <CardHeader>
+   334→   334→              <CardTitle className="text-base">Referral Program</CardTitle>
+   335→   335→              <CardDescription>Track referrals and rewards</CardDescription>
+   336→   336→            </CardHeader>
+   337→   337→            <CardContent className="p-0">
+   338→   338→              <Table>
+   339→   339→                <TableHeader>
+   340→   340→                  <TableRow>
+   341→   341→                    <TableHead>Code</TableHead>
+   342→   342→                    <TableHead>Referrer</TableHead>
+   343→   343→                    <TableHead>Reward</TableHead>
+   344→   344→                    <TableHead>Status</TableHead>
+   345→   345→                    <TableHead>Date</TableHead>
+   346→   346→                  </TableRow>
+   347→   347→                </TableHeader>
+   348→   348→                <TableBody>
+   349→   349→                  {loading ? (
+   350→   350→                    Array.from({ length: 3 }).map((_, i) => (
+   351→   351→                      <TableRow key={i}>
+   352→   352→                        {Array.from({ length: 5 }).map((_, j) => (
+   353→   353→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   354→   354→                        ))}
+   355→   355→                      </TableRow>
+   356→   356→                    ))
+   357→   357→                  ) : data.length === 0 ? (
+   358→   358→                    <TableRow>
+   359→   359→                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No referrals yet</TableCell>
+   360→   360→                    </TableRow>
+   361→   361→                  ) : (
+   362→   362→                    data.map((ref: any) => (
+   363→   363→                      <TableRow key={ref.id}>
+   364→   364→                        <TableCell className="font-mono text-sm font-bold">{ref.code || '—'}</TableCell>
+   365→   365→                        <TableCell className="text-sm">{ref.referrer?.name || 'User'}</TableCell>
+   366→   366→                        <TableCell className="text-sm">{ref.rewardType === 'points' ? `${ref.rewardAmount} pts` : formatPriceShort(ref.rewardAmount)}</TableCell>
+   367→   367→                        <TableCell>
+   368→   368→                          <Badge variant="secondary" className={`text-xs capitalize ${getStatusColor(ref.status || 'pending')}`}>
+   369→   369→                            {ref.status || 'pending'}
+   370→   370→                          </Badge>
+   371→   371→                        </TableCell>
+   372→   372→                        <TableCell className="text-sm text-muted-foreground">{formatDate(ref.createdAt)}</TableCell>
+   373→   373→                      </TableRow>
+   374→   374→                    ))
+   375→   375→                  )}
+   376→   376→                </TableBody>
+   377→   377→              </Table>
+   378→   378→            </CardContent>
+   379→   379→          </Card>
+   380→   380→        </TabsContent>
+   381→   381→
+   382→   382→        {/* Loyalty Tab */}
+   383→   383→        <TabsContent value="loyalty" className="mt-4">
+   384→   384→          <Card>
+   385→   385→            <CardHeader>
+   386→   386→              <CardTitle className="text-base">Loyalty Program</CardTitle>
+   387→   387→              <CardDescription>Manage loyalty points and rewards</CardDescription>
+   388→   388→            </CardHeader>
+   389→   389→            <CardContent className="p-0">
+   390→   390→              <Table>
+   391→   391→                <TableHeader>
+   392→   392→                  <TableRow>
+   393→   393→                    <TableHead>User</TableHead>
+   394→   394→                    <TableHead>Points</TableHead>
+   395→   395→                    <TableHead>Type</TableHead>
+   396→   396→                    <TableHead>Reason</TableHead>
+   397→   397→                    <TableHead>Date</TableHead>
+   398→   398→                  </TableRow>
+   399→   399→                </TableHeader>
+   400→   400→                <TableBody>
+   401→   401→                  {loading ? (
+   402→   402→                    Array.from({ length: 3 }).map((_, i) => (
+   403→   403→                      <TableRow key={i}>
+   404→   404→                        {Array.from({ length: 5 }).map((_, j) => (
+   405→   405→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   406→   406→                        ))}
+   407→   407→                      </TableRow>
+   408→   408→                    ))
+   409→   409→                  ) : data.length === 0 ? (
+   410→   410→                    <TableRow>
+   411→   411→                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No loyalty transactions yet</TableCell>
+   412→   412→                    </TableRow>
+   413→   413→                  ) : (
+   414→   414→                    data.map((tx: any) => (
+   415→   415→                      <TableRow key={tx.id}>
+   416→   416→                        <TableCell className="text-sm">{tx.user?.name || 'User'}</TableCell>
+   417→   417→                        <TableCell className="text-sm font-bold">
+   418→   418→                          <span className={tx.points >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+   419→   419→                            {tx.points >= 0 ? '+' : ''}{tx.points}
+   420→   420→                          </span>
+   421→   421→                        </TableCell>
+   422→   422→                        <TableCell>
+   423→   423→                          <Badge variant="secondary" className="text-xs capitalize">{tx.type || 'earn'}</Badge>
+   424→   424→                        </TableCell>
+   425→   425→                        <TableCell className="text-sm text-muted-foreground">{tx.reason || '—'}</TableCell>
+   426→   426→                        <TableCell className="text-sm text-muted-foreground">{formatDate(tx.createdAt)}</TableCell>
+   427→   427→                      </TableRow>
+   428→   428→                    ))
+   429→   429→                  )}
+   430→   430→                </TableBody>
+   431→   431→              </Table>
+   432→   432→            </CardContent>
+   433→   433→          </Card>
+   434→   434→        </TabsContent>
+   435→   435→
+   436→   436→        {/* Affiliates Tab */}
+   437→   437→        <TabsContent value="affiliates" className="mt-4">
+   438→   438→          <Card>
+   439→   439→            <CardHeader>
+   440→   440→              <CardTitle className="text-base">Affiliate Program</CardTitle>
+   441→   441→              <CardDescription>Manage affiliates and track conversions</CardDescription>
+   442→   442→            </CardHeader>
+   443→   443→            <CardContent className="p-0">
+   444→   444→              <Table>
+   445→   445→                <TableHeader>
+   446→   446→                  <TableRow>
+   447→   447→                    <TableHead>Code</TableHead>
+   448→   448→                    <TableHead>Commission</TableHead>
+   449→   449→                    <TableHead>Clicks</TableHead>
+   450→   450→                    <TableHead>Conversions</TableHead>
+   451→   451→                    <TableHead>Earnings</TableHead>
+   452→   452→                    <TableHead>Status</TableHead>
+   453→   453→                  </TableRow>
+   454→   454→                </TableHeader>
+   455→   455→                <TableBody>
+   456→   456→                  {loading ? (
+   457→   457→                    Array.from({ length: 3 }).map((_, i) => (
+   458→   458→                      <TableRow key={i}>
+   459→   459→                        {Array.from({ length: 6 }).map((_, j) => (
+   460→   460→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   461→   461→                        ))}
+   462→   462→                      </TableRow>
+   463→   463→                    ))
+   464→   464→                  ) : data.length === 0 ? (
+   465→   465→                    <TableRow>
+   466→   466→                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No affiliates yet</TableCell>
+   467→   467→                    </TableRow>
+   468→   468→                  ) : (
+   469→   469→                    data.map((aff: any) => (
+   470→   470→                      <TableRow key={aff.id}>
+   471→   471→                        <TableCell className="font-mono text-sm font-bold">{aff.code || '—'}</TableCell>
+   472→   472→                        <TableCell className="text-sm">{aff.commissionRate}%</TableCell>
+   473→   473→                        <TableCell className="text-sm">{aff.totalClicks || 0}</TableCell>
+   474→   474→                        <TableCell className="text-sm">{aff.totalConversions || 0}</TableCell>
+   475→   475→                        <TableCell className="text-sm font-medium text-emerald-600">{formatPriceShort(aff.totalEarnings || 0)}</TableCell>
+   476→   476→                        <TableCell>
+   477→   477→                          <Badge variant="secondary" className={`text-xs capitalize ${getStatusColor(aff.status || 'active')}`}>
+   478→   478→                            {aff.status || 'active'}
+   479→   479→                          </Badge>
+   480→   480→                        </TableCell>
+   481→   481→                      </TableRow>
+   482→   482→                    ))
+   483→   483→                  )}
+   484→   484→                </TableBody>
+   485→   485→              </Table>
+   486→   486→            </CardContent>
+   487→   487→          </Card>
+   488→   488→        </TabsContent>
+   489→   489→
+   490→   490→        {/* Email Campaigns Tab */}
+   491→   491→        <TabsContent value="email-campaigns" className="mt-4">
+   492→   492→          <Card>
+   493→   493→            <CardHeader>
+   494→   494→              <CardTitle className="text-base">Email Campaigns</CardTitle>
+   495→   495→              <CardDescription>Manage email marketing campaigns</CardDescription>
+   496→   496→            </CardHeader>
+   497→   497→            <CardContent className="p-0">
+   498→   498→              <Table>
+   499→   499→                <TableHeader>
+   500→   500→                  <TableRow>
+   501→   501→                    <TableHead>Name</TableHead>
+   502→   502→                    <TableHead>Subject</TableHead>
+   503→   503→                    <TableHead>Status</TableHead>
+   504→   504→                    <TableHead>Sent</TableHead>
+   505→   505→                    <TableHead>Opened</TableHead>
+   506→   506→                    <TableHead>Clicked</TableHead>
+   507→   507→                    <TableHead className="w-[80px]">Actions</TableHead>
+   508→   508→                  </TableRow>
+   509→   509→                </TableHeader>
+   510→   510→                <TableBody>
+   511→   511→                  {loading ? (
+   512→   512→                    Array.from({ length: 3 }).map((_, i) => (
+   513→   513→                      <TableRow key={i}>
+   514→   514→                        {Array.from({ length: 7 }).map((_, j) => (
+   515→   515→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   516→   516→                        ))}
+   517→   517→                      </TableRow>
+   518→   518→                    ))
+   519→   519→                  ) : data.length === 0 ? (
+   520→   520→                    <TableRow>
+   521→   521→                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No email campaigns yet</TableCell>
+   522→   522→                    </TableRow>
+   523→   523→                  ) : (
+   524→   524→                    data.map((campaign: any) => (
+   525→   525→                      <TableRow key={campaign.id}>
+   526→   526→                        <TableCell className="font-medium text-sm">{campaign.name}</TableCell>
+   527→   527→                        <TableCell className="text-sm text-muted-foreground">{campaign.subject}</TableCell>
+   528→   528→                        <TableCell>
+   529→   529→                          <Badge variant="secondary" className={`text-xs capitalize ${getStatusColor(campaign.status || 'draft')}`}>
+   530→   530→                            {campaign.status || 'draft'}
+   531→   531→                          </Badge>
+   532→   532→                        </TableCell>
+   533→   533→                        <TableCell className="text-sm">{campaign.totalSent || 0}</TableCell>
+   534→   534→                        <TableCell className="text-sm">{campaign.totalOpened || 0}</TableCell>
+   535→   535→                        <TableCell className="text-sm">{campaign.totalClicked || 0}</TableCell>
+   536→   536→                        <TableCell>
+   537→   537→                          {campaign.status === 'draft' && (
+   538→   538→                            <Button
+   539→   539→                              variant="ghost"
+   540→   540→                              size="sm"
+   541→   541→                              className="size-7 text-emerald-600"
+   542→   542→                              onClick={() => handleSendCampaign(campaign.id)}
+   543→   543→                            >
+   544→   544→                              <Send className="size-3.5" />
+   545→   545→                            </Button>
+   546→   546→                          )}
+   547→   547→                        </TableCell>
+   548→   548→                      </TableRow>
+   549→   549→                    ))
+   550→   550→                  )}
+   551→   551→                </TableBody>
+   552→   552→              </Table>
+   553→   553→            </CardContent>
+   554→   554→          </Card>
+   555→   555→        </TabsContent>
+   556→   556→
+   557→   557→        {/* Push Notifications Tab */}
+   558→   558→        <TabsContent value="push" className="mt-4">
+   559→   559→          <Card>
+   560→   560→            <CardHeader>
+   561→   561→              <CardTitle className="text-base">Push Notifications</CardTitle>
+   562→   562→              <CardDescription>Send push notifications to users</CardDescription>
+   563→   563→            </CardHeader>
+   564→   564→            <CardContent className="space-y-4">
+   565→   565→              <div className="space-y-2">
+   566→   566→                <Label>Title *</Label>
+   567→   567→                <Input
+   568→   568→                  value={form.title || ''}
+   569→   569→                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+   570→   570→                  placeholder="Notification title"
+   571→   571→                />
+   572→   572→              </div>
+   573→   573→              <div className="space-y-2">
+   574→   574→                <Label>Message *</Label>
+   575→   575→                <Textarea
+   576→   576→                  value={form.message || ''}
+   577→   577→                  onChange={(e) => setForm({ ...form, message: e.target.value })}
+   578→   578→                  placeholder="Notification message"
+   579→   579→                  rows={3}
+   580→   580→                />
+   581→   581→              </div>
+   582→   582→              <div className="space-y-2">
+   583→   583→                <Label>Target Group</Label>
+   584→   584→                <Select value={form.targetGroup || 'all'} onValueChange={(v) => setForm({ ...form, targetGroup: v })}>
+   585→   585→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   586→   586→                  <SelectContent>
+   587→   587→                    <SelectItem value="all">All Users</SelectItem>
+   588→   588→                    <SelectItem value="customers">Customers</SelectItem>
+   589→   589→                    <SelectItem value="vendors">Vendors</SelectItem>
+   590→   590→                    <SelectItem value="premium">Premium Users</SelectItem>
+   591→   591→                  </SelectContent>
+   592→   592→                </Select>
+   593→   593→              </div>
+   594→   594→              <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSendPush}>
+   595→   595→                <Send className="mr-2 size-4" />
+   596→   596→                Send Push Notification
+   597→   597→              </Button>
+   598→   598→            </CardContent>
+   599→   599→          </Card>
+   600→   600→        </TabsContent>
+   601→   601→      </Tabs>
+   602→   602→
+   603→   603→      {/* Create Dialog */}
+   604→   604→      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+   605→   605→        <DialogContent className="max-w-md">
+   606→   606→          <DialogHeader>
+   607→   607→            <DialogTitle>Create {activeTab === 'email-campaigns' ? 'Email Campaign' : activeTab === 'coupons' ? 'Coupon' : 'Item'}</DialogTitle>
+   608→   608→            <DialogDescription>Create a new marketing item</DialogDescription>
+   609→   609→          </DialogHeader>
+   610→   610→          <div className="space-y-4">
+   611→   611→            {activeTab === 'coupons' && (
+   612→   612→              <>
+   613→   613→                <div className="space-y-2">
+   614→   614→                  <Label>Coupon Code *</Label>
+   615→   615→                  <Input value={form.code || ''} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="SAVE20" />
+   616→   616→                </div>
+   617→   617→                <div className="grid grid-cols-2 gap-3">
+   618→   618→                  <div className="space-y-2">
+   619→   619→                    <Label>Type *</Label>
+   620→   620→                    <Select value={form.type || 'percentage'} onValueChange={(v) => setForm({ ...form, type: v })}>
+   621→   621→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   622→   622→                      <SelectContent>
+   623→   623→                        <SelectItem value="percentage">Percentage</SelectItem>
+   624→   624→                        <SelectItem value="fixed">Fixed Amount</SelectItem>
+   625→   625→                      </SelectContent>
+   626→   626→                    </Select>
+   627→   627→                  </div>
+   628→   628→                  <div className="space-y-2">
+   629→   629→                    <Label>Value *</Label>
+   630→   630→                    <Input type="number" value={form.value || ''} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="20" />
+   631→   631→                  </div>
+   632→   632→                </div>
+   633→   633→                <div className="space-y-2">
+   634→   634→                  <Label>Min Order Amount</Label>
+   635→   635→                  <Input type="number" value={form.minOrderAmount || ''} onChange={(e) => setForm({ ...form, minOrderAmount: e.target.value })} placeholder="500" />
+   636→   636→                </div>
+   637→   637→                <div className="flex justify-end gap-2">
+   638→   638→                  <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+   639→   639→                  <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleCreateCoupon}>Create Coupon</Button>
+   640→   640→                </div>
+   641→   641→              </>
+   642→   642→            )}
+   643→   643→            {activeTab === 'email-campaigns' && (
+   644→   644→              <>
+   645→   645→                <div className="space-y-2">
+   646→   646→                  <Label>Campaign Name *</Label>
+   647→   647→                  <Input value={form.name || ''} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Summer Sale Campaign" />
+   648→   648→                </div>
+   649→   649→                <div className="space-y-2">
+   650→   650→                  <Label>Subject *</Label>
+   651→   651→                  <Input value={form.subject || ''} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Email subject line" />
+   652→   652→                </div>
+   653→   653→                <div className="space-y-2">
+   654→   654→                  <Label>Body *</Label>
+   655→   655→                  <Textarea value={form.body || ''} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder="Email content (HTML)" rows={5} />
+   656→   656→                </div>
+   657→   657→                <div className="grid grid-cols-2 gap-3">
+   658→   658→                  <div className="space-y-2">
+   659→   659→                    <Label>Type</Label>
+   660→   660→                    <Select value={form.type || 'promotional'} onValueChange={(v) => setForm({ ...form, type: v })}>
+   661→   661→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   662→   662→                      <SelectContent>
+   663→   663→                        <SelectItem value="promotional">Promotional</SelectItem>
+   664→   664→                        <SelectItem value="newsletter">Newsletter</SelectItem>
+   665→   665→                        <SelectItem value="transactional">Transactional</SelectItem>
+   666→   666→                      </SelectContent>
+   667→   667→                    </Select>
+   668→   668→                  </div>
+   669→   669→                  <div className="space-y-2">
+   670→   670→                    <Label>Target Group</Label>
+   671→   671→                    <Select value={form.targetGroup || 'all'} onValueChange={(v) => setForm({ ...form, targetGroup: v })}>
+   672→   672→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   673→   673→                      <SelectContent>
+   674→   674→                        <SelectItem value="all">All Users</SelectItem>
+   675→   675→                        <SelectItem value="customers">Customers</SelectItem>
+   676→   676→                        <SelectItem value="subscribers">Subscribers</SelectItem>
+   677→   677→                      </SelectContent>
+   678→   678→                    </Select>
+   679→   679→                  </div>
+   680→   680→                </div>
+   681→   681→                <div className="flex justify-end gap-2">
+   682→   682→                  <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+   683→   683→                  <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleCreateCampaign}>Create Campaign</Button>
+   684→   684→                </div>
+   685→   685→              </>
+   686→   686→            )}
+   687→   687→            {!['coupons', 'email-campaigns'].includes(activeTab) && (
+   688→   688→              <div className="text-center py-8 text-muted-foreground">
+   689→   689→                <p className="text-sm">Creation for this section is available through the API.</p>
+   690→   690→              </div>
+   691→   691→            )}
+   692→   692→          </div>
+   693→   693→        </DialogContent>
+   694→   694→      </Dialog>
+   695→   695→    </div>
+   696→   696→  );
+   697→   697→}
+   698→   698→
+   699→   699→export default AdminMarketing;
+   700→   700→

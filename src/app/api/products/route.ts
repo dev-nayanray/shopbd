@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 function parseJsonField(value: string | null | undefined, fallback: any = null) {
   if (!value) return fallback;

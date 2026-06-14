@@ -1,0 +1,1276 @@
+    37→    37→  1846→model CrmContactNote {
+    38→    38→  1847→  id          String   @id @default(cuid())
+    39→    39→  1848→  contactId   String
+    40→    40→  1849→  userId      String?  // author
+    41→    41→  1850→  content     String
+    42→    42→  1851→  type        String   @default("general") // general, call, meeting, email
+    43→    43→  1852→  pinned      Boolean  @default(false)
+    44→    44→  1853→
+    45→    45→  1854→  contact     CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    46→    46→  1855→
+    47→    47→  1856→  createdAt   DateTime @default(now())
+    48→    48→  1857→  updatedAt   DateTime @updatedAt
+    49→    49→  1858→}
+    50→    50→  1859→
+    51→    51→  1860→model CrmActivity {
+    52→    52→  1861→  id          String   @id @default(cuid())
+    53→    53→  1862→  contactId   String
+    54→    54→  1863→  userId      String?
+    55→    55→  1864→  type        String   // email, call, meeting, note, deal_update, task_completed
+    56→    56→  1865→  subject     String
+    57→    57→  1866→  description String?
+    58→    58→  1867→  outcome     String?  // completed, no_answer, left_voicemail, rescheduled
+    59→    59→  1868→
+    60→    60→  1869→  contact     CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    61→    61→  1870→
+    62→    62→  1871→  createdAt   DateTime @default(now())
+    63→    63→  1872→}
+    64→    64→  1873→
+    65→    65→  1874→model CrmDeal {
+    66→    66→  1875→  id            String   @id @default(cuid())
+    67→    67→  1876→  contactId     String
+    68→    68→  1877→  tenantId      String?
+    69→    69→  1878→  title         String
+    70→    70→  1879→  value         Float    @default(0)
+    71→    71→  1880→  stage         String   @default("qualification") // qualification, needs_analysis, proposal, negotiation, closed_won, closed_lost
+    72→    72→  1881→  probability   Int      @default(20) // 0-100
+    73→    73→  1882→  expectedCloseDate DateTime?
+    74→    74→  1883→  actualCloseDate   DateTime?
+    75→    75→  1884→  lostReason    String?
+    76→    76→  1885→  ownerId       String?  // sales rep user id
+    77→    77→  1886→  products      String?  // JSON: product interests
+    78→    78→  1887→
+    79→    79→  1888→  contact       CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    80→    80→  1889→
+    81→    81→  1890→  createdAt     DateTime @default(now())
+    82→    82→  1891→  updatedAt     DateTime @updatedAt
+    83→    83→  1892→}
+    84→    84→  1893→
+    85→    85→  1894→model CrmTask {
+    86→    86→  1895→  id          String   @id @default(cuid())
+    87→    87→  1896→  contactId   String?
+    88→    88→  1897→  dealId      String?
+    89→    89→  1898→  tenantId    String?
+    90→    90→  1899→  title       String
+    91→    91→  1900→  description String?
+    92→    92→  1901→  dueDate     DateTime?
+    93→    93→  1902→  priority    String   @default("medium") // low, medium, high, urgent
+    94→    94→  1903→  status      String   @default("pending") // pending, in_progress, completed, cancelled
+    95→    95→  1904→  assigneeId  String?  // user id
+    96→    96→  1905→  type        String   @default("follow_up") // call, email, meeting, follow_up, demo, proposal
+    97→    97→  1906→
+    98→    98→  1907→  contact     CrmContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+    99→    99→  1908→
+   100→   100→  1909→  createdAt   DateTime @default(now())
+   101→   101→  1910→  updatedAt   DateTime @updatedAt
+   102→   102→  1911→}
+   103→   103→  1912→
+   104→   104→  1913→model CrmCommunication {
+   105→   105→  1914→  id          String   @id @default(cuid())
+   106→   106→  1915→  contactId   String
+   107→   107→  1916→  channel     String   // email, phone, chat, sms, social
+   108→   108→  1917→  direction   String   // inbound, outbound
+   109→   109→  1918→  subject     String?
+   110→   110→  1919→  content     String
+   111→   111→  1920→  status      String   @default("sent") // draft, sent, delivered, read, failed
+   112→   112→  1921→  userId      String?  // sender/recipient user id
+   113→   113→  1922→
+   114→   114→  1923→  contact     CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+   115→   115→  1924→
+   116→   116→  1925→  createdAt   DateTime @default(now())
+   117→   117→  1926→}
+   118→   118→  1927→
+   119→   119→  1928→model SalesTeam {
+   120→   120→  1929→  id          String   @id @default(cuid())
+   121→   121→  1930→  tenantId    String?
+   122→   122→  1931→  userId      String
+   123→   123→  1932→  role        String   @default("rep") // rep, senior_rep, team_lead, manager, director
+   124→   124→  1933→  team        String?  // team name
+   125→   125→  1934→  quota       Float    @default(0) // monthly quota
+   126→   126→  1935→  commissionRate Float @default(0) // percentage
+   127→   127→  1936→  region      String?
+   128→   128→  1937→
+   129→   129→  1938→  createdAt   DateTime @default(now())
+   130→   130→  1939→  updatedAt   DateTime @updatedAt
+   131→   131→  1940→}
+   132→   132→  1941→
+   133→   133→  1942→// ──── 2. ERP / ACCOUNTING ────
+   134→   134→  1943→
+   135→   135→  1944→model ChartOfAccount {
+   136→   136→  1945→  id          String   @id @default(cuid())
+   137→   137→  1946→  tenantId    String?
+   138→   138→  1947→  code        String   // e.g., 1000, 2000, 3000
+   139→   139→  1948→  name        String
+   140→   140→  1949→  type        String   // asset, liability, equity, revenue, expense
+   141→   141→  1950→  subType     String?  // current_asset, fixed_asset, current_liability, etc.
+   142→   142→  1951→  parentId    String?
+   143→   143→  1952→  isSystem    Boolean  @default(false)
+   144→   144→  1953→  isActive    Boolean  @default(true)
+   145→   145→  1954→  balance     Float    @default(0)
+   146→   146→  1955→
+   147→   147→  1956→  journalLines JournalLine[]
+   148→   148→  1957→
+   149→   149→  1958→  createdAt   DateTime @default(now())
+   150→   150→  1959→  updatedAt   DateTime @updatedAt
+   151→   151→  1960→}
+   152→   152→  1961→
+   153→   153→  1962→model JournalEntry {
+   154→   154→  1963→  id            String   @id @default(cuid())
+   155→   155→  1964→  tenantId      String?
+   156→   156→  1965→  entryNumber   String   @unique
+   157→   157→  1966→  date          DateTime
+   158→   158→  1967→  description   String
+   159→   159→  1968→  reference     String?  // PO number, invoice number, etc.
+   160→   160→  1969→  status        String   @default("draft") // draft, posted, reversed
+   161→   161→  1970→  totalDebit    Float    @default(0)
+   162→   162→  1971→  totalCredit   Float    @default(0)
+   163→   163→  1972→  createdBy     String?  // user id
+   164→   164→  1973→  postedAt      DateTime?
+   165→   165→  1974→  reversedAt    DateTime?
+   166→   166→  1975→
+   167→   167→  1976→  lines         JournalLine[]
+   168→   168→  1977→
+   169→   169→  1978→  createdAt     DateTime @default(now())
+   170→   170→  1979→  updatedAt     DateTime @updatedAt
+   171→   171→  1980→}
+   172→   172→  1981→
+   173→   173→  1982→model JournalLine {
+   174→   174→  1983→  id              String   @id @default(cuid())
+   175→   175→  1984→  journalEntryId  String
+   176→   176→  1985→  accountId       String
+   177→   177→  1986→  debit           Float    @default(0)
+   178→   178→  1987→  credit          Float    @default(0)
+   179→   179→  1988→  description     String?
+   180→   180→  1989→  costCenter      String?  // department or cost center code
+   181→   181→  1990→
+   182→   182→  1991→  journalEntry    JournalEntry  @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+   183→   183→  1992→  account         ChartOfAccount @relation(fields: [accountId], references: [id])
+   184→   184→  1993→
+   185→   185→  1994→  createdAt       DateTime @default(now())
+   186→   186→  1995→}
+   187→   187→  1996→
+   188→   188→  1997→model VendorBill {
+   189→   189→  1998→  id              String   @id @default(cuid())
+   190→   190→  1999→  tenantId        String?
+   191→   191→  2000→  billNumber      String
+   192→   192→  2001→  vendorId        String?
+   193→   193→  2002→  purchaseOrderId String?
+   194→   194→  2003→  billDate        DateTime
+   195→   195→  2004→  dueDate         DateTime
+   196→   196→  2005→  subtotal        Float    @default(0)
+   197→   197→  2006→  taxAmount       Float    @default(0)
+   198→   198→  2007→  totalAmount     Float    @default(0)
+   199→   199→  2008→  status          String   @default("pending") // pending, approved, paid, overdue, cancelled
+   200→   200→  2009→  paidAmount      Float    @default(0)
+   201→   201→  2010→  paidAt          DateTime?
+   202→   202→  2011→
+   203→   203→  2012→  createdAt       DateTime @default(now())
+   204→   204→  2013→  updatedAt       DateTime @updatedAt
+   205→   205→  2014→}
+   206→   206→  2015→
+   207→   207→  2016→model CostCenter {
+   208→   208→  2017→  id          String   @id @default(cuid())
+   209→   209→  2018→  tenantId    String?
+   210→   210→  2019→  code        String
+   211→   211→  2020→  name        String
+   212→   212→  2021→  type        String   // department, project, location
+   213→   213→  2022→  parentId    String?
+   214→   214→  2023→  budget      Float    @default(0)
+   215→   215→  2024→  isActive    Boolean  @default(true)
+   216→   216→  2025→
+   217→   217→  2026→  createdAt   DateTime @default(now())
+   218→   218→  2027→  updatedAt   DateTime @updatedAt
+   219→   219→  2028→}
+   220→   220→  2029→
+   221→   221→  2030→model FinancialStatement {
+   222→   222→  2031→  id          String   @id @default(cuid())
+   223→   223→  2032→  tenantId    String?
+   224→   224→  2033→  type        String   // balance_sheet, income_statement, cash_flow
+   225→   225→  2034→  periodStart DateTime
+   226→   226→  2035→  periodEnd   DateTime
+   227→   227→  2036→  data        String   // JSON: full statement data
+   228→   228→  2037→  generatedAt DateTime @default(now())
+   229→   229→  2038→
+   230→   230→  2039→  createdAt   DateTime @default(now())
+   231→   231→  2040→}
+   232→   232→  2041→
+   233→   233→  2042→model Asset {
+   234→   234→  2043→  id              String   @id @default(cuid())
+   235→   235→  2044→  tenantId        String?
+   236→   236→  2045→  name            String
+   237→   237→  2046→  category        String   // it_equipment, furniture, vehicle, machinery
+   238→   238→  2047→  purchaseDate    DateTime
+   239→   239→  2048→  purchaseCost    Float
+   240→   240→  2049→  currentValue    Float
+   241→   241→  2050→  depreciationRate Float   @default(0) // annual percentage
+   242→   242→  2051→  usefulLifeYears Int
+   243→   243→  2052→  location        String?
+   244→   244→  2053→  custodianId     String?  // user id
+   245→   245→  2054→  status          String   @default("active") // active, disposed, under_maintenance
+   246→   246→  2055→
+   247→   247→  2056→  createdAt       DateTime @default(now())
+   248→   248→  2057→  updatedAt       DateTime @updatedAt
+   249→   249→  2058→}
+   250→   250→  2059→
+   251→   251→  2060→// ──── 3. POS SYSTEM ────
+   252→   252→  2061→
+   253→   253→  2062→model PosTerminal {
+   254→   254→  2063→  id          String   @id @default(cuid())
+   255→   255→  2064→  tenantId    String?
+   256→   256→  2065→  name        String
+   257→   257→  2066→  location    String?
+   258→   258→  2067→  deviceType  String   @default("web") // web, tablet, mobile
+   259→   259→  2068→  status      String   @default("active") // active, inactive, offline
+   260→   260→  2069→  storeId     String?  // reference to warehouse/store
+   261→   261→  2070→  lastSyncAt  DateTime?
+   262→   262→  2071→
+   263→   263→  2072→  sessions    PosSession[]
+   264→   264→  2073→
+   265→   265→  2074→  createdAt   DateTime @default(now())
+   266→   266→  2075→  updatedAt   DateTime @updatedAt
+   267→   267→  2076→}
+   268→   268→  2077→
+   269→   269→  2078→model PosSession {
+   270→   270→  2079→  id          String   @id @default(cuid())
+   271→   271→  2080→  terminalId  String
+   272→   272→  2081→  userId      String   // cashier
+   273→   273→  2082→  openedAt    DateTime @default(now())
+   274→   274→  2083→  closedAt    DateTime?
+   275→   275→  2084→  openingCash Float    @default(0)
+   276→   276→  2085→  closingCash Float?
+   277→   277→  2086→  totalSales  Float    @default(0)
+   278→   278→  2087→  totalRefunds Float   @default(0)
+   279→   279→  2088→  status      String   @default("open") // open, closed, suspended
+   280→   280→  2089→
+   281→   281→  2090→  terminal    PosTerminal @relation(fields: [terminalId], references: [id])
+   282→   282→  2091→  transactions PosTransaction[]
+   283→   283→  2092→
+   284→   284→  2093→  createdAt   DateTime @default(now())
+   285→   285→  2094→  updatedAt   DateTime @updatedAt
+   286→   286→  2095→}
+   287→   287→  2096→
+   288→   288→  2097→model PosTransaction {
+   289→   289→  2098→  id              String   @id @default(cuid())
+   290→   290→  2099→  sessionId       String
+   291→   291→  2100→  type            String   @default("sale") // sale, refund, void
+   292→   292→  2101→  subtotal        Float    @default(0)
+   293→   293→  2102→  taxAmount       Float    @default(0)
+   294→   294→  2103→  discountAmount  Float    @default(0)
+   295→   295→  2104→  totalAmount     Float    @default(0)
+   296→   296→  2105→  paymentMethod   String   // cash, card, mobile_wallet
+   297→   297→  2106→  paymentRef      String?
+   298→   298→  2107→  customerId      String?
+   299→   299→  2108→  receiptNumber   String?
+   300→   300→  2109→  items           String   // JSON: line items
+   301→   301→  2110→  isOffline       Boolean  @default(false)
+   302→   302→  2111→  syncedAt        DateTime?
+   303→   303→  2112→
+   304→   304→  2113→  session         PosSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+   305→   305→  2114→
+   306→   306→  2115→  createdAt       DateTime @default(now())
+   307→   307→  2116→}
+   308→   308→  2117→
+   309→   309→  2118→// ──── 4. OMNICHANNEL COMMERCE ────
+   310→   310→  2119→
+   311→   311→  2120→model ChannelIntegration {
+   312→   312→  2121→  id          String   @id @default(cuid())
+   313→   313→  2122→  tenantId    String?
+   314→   314→  2123→  platform    String   // facebook, instagram, tiktok, whatsapp, google_shopping, amazon, ebay
+   315→   315→  2124→  name        String
+   316→   316→  2125→  status      String   @default("disconnected") // connected, disconnected, error
+   317→   317→  2126→  credentials String?  // JSON: encrypted API keys/tokens
+   318→   318→  2127→  settings    String?  // JSON: platform-specific settings
+   319→   319→  2128→  lastSyncAt  DateTime?
+   320→   320→  2129→  syncErrors  Int      @default(0)
+   321→   321→  2130→
+   322→   322→  2131→  syncLogs    ChannelSyncLog[]
+   323→   323→  2132→
+   324→   324→  2133→  createdAt   DateTime @default(now())
+   325→   325→  2134→  updatedAt   DateTime @updatedAt
+   326→   326→  2135→}
+   327→   327→  2136→
+   328→   328→  2137→model ChannelSyncLog {
+   329→   329→  2138→  id            String   @id @default(cuid())
+   330→   330→  2139→  integrationId String
+   331→   331→  2140→  syncType      String   // product, inventory, order, pricing
+   332→   332→  2141→  status        String   // success, partial, failed
+   333→   333→  2142→  recordsTotal  Int      @default(0)
+   334→   334→  2143→  recordsSynced Int      @default(0)
+   335→   335→  2144→  errors        String?  // JSON: error details
+   336→   336→  2145→  startedAt     DateTime @default(now())
+   337→   337→  2146→  completedAt   DateTime?
+   338→   338→  2147→
+   339→   339→  2148→  integration   ChannelIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+   340→   340→  2149→
+   341→   341→  2150→  createdAt     DateTime @default(now())
+   342→   342→  2151→}
+   343→   343→  2152→
+   344→   344→  2153→model ChannelProduct {
+   345→   345→  2154→  id              String   @id @default(cuid())
+   346→   346→  2155→  integrationId   String
+   347→   347→  2156→  productId       String
+   348→   348→  2157→  channelId       String  // platform-specific product ID
+   349→   349→  2158→  channelData     String? // JSON: platform-specific product data
+   350→   350→  2159→  syncStatus      String  @default("pending") // synced, pending, error
+   351→   351→  2160→  lastSyncedAt    DateTime?
+   352→   352→  2161→
+   353→   353→  2162→  createdAt       DateTime @default(now())
+   354→   354→  2163→  updatedAt       DateTime @updatedAt
+   355→   355→  2164→}
+   356→   356→  2165→
+   357→   357→  2166→// ──── 5. WAREHOUSE MANAGEMENT ────
+   358→   358→  2167→
+   359→   359→  2168→model BinLocation {
+   360→   360→  2169→  id          String   @id @default(cuid())
+   361→   361→  2170→  warehouseId String
+   362→   362→  2171→  code        String   // e.g., A-01-01
+   363→   363→  2172→  zone        String?  // receiving, storage, packing, shipping
+   364→   364→  2173→  aisle       String?
+   365→   365→  2174→  rack        String?
+   366→   366→  2175→  shelf       String?
+   367→   367→  2176→  capacity    Int      @default(0)
+   368→   368→  2177→  currentQty  Int      @default(0)
+   369→   369→  2178→  isActive    Boolean  @default(true)
+   370→   370→  2179→
+   371→   371→  2180→  createdAt   DateTime @default(now())
+   372→   372→  2181→  updatedAt   DateTime @updatedAt
+   373→   373→  2182→}
+   374→   374→  2183→
+   375→   375→  2184→model StockTransfer {
+   376→   376→  2185→  id              String   @id @default(cuid())
+   377→   377→  2186→  tenantId        String?
+   378→   378→  2187→  transferNumber  String   @unique
+   379→   379→  2188→  fromWarehouseId String
+   380→   380→  2189→  toWarehouseId   String
+   381→   381→  2190→  status          String   @default("pending") // pending, in_transit, received, cancelled
+   382→   382→  2191→  requestedBy     String?  // user id
+   383→   383→  2192→  approvedBy      String?  // user id
+   384→   384→  2193→  shippedAt       DateTime?
+   385→   385→  2194→  receivedAt      DateTime?
+   386→   386→  2195→  notes           String?
+   387→   387→  2196→
+   388→   388→  2197→  items           StockTransferItem[]
+   389→   389→  2198→
+   390→   390→  2199→  createdAt       DateTime @default(now())
+   391→   391→  2200→  updatedAt       DateTime @updatedAt
+   392→   392→  2201→}
+   393→   393→  2202→
+   394→   394→  2203→model StockTransferItem {
+   395→   395→  2204→  id              String   @id @default(cuid())
+   396→   396→  2205→  transferId      String
+   397→   397→  2206→  productId       String
+   398→   398→  2207→  quantity        Int
+   399→   399→  2208→  receivedQty     Int      @default(0)
+   400→   400→  2209→
+   401→   401→  2210→  transfer        StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+   402→   402→  2211→
+   403→   403→  2212→  createdAt       DateTime @default(now())
+   404→   404→  2213→}
+   405→   405→  2214→
+   406→   406→  2215→model PickList {
+   407→   407→  2216→  id          String   @id @default(cuid())
+   408→   408→  2217→  tenantId    String?
+   409→   409→  2218→  orderId     String?
+   410→   410→  2219→  warehouseId String
+   411→   411→  2220→  status      String   @default("pending") // pending, in_progress, completed, cancelled
+   412→   412→  2221→  assignedTo  String?  // user id
+   413→   413→  2222→  priority    String   @default("normal") // low, normal, high, urgent
+   414→   414→  2223→
+   415→   415→  2224→  items       PickListItem[]
+   416→   416→  2225→
+   417→   417→  2226→  createdAt   DateTime @default(now())
+   418→   418→  2227→  updatedAt   DateTime @updatedAt
+   419→   419→  2228→}
+   420→   420→  2229→
+   421→   421→  2230→model PickListItem {
+   422→   422→  2231→  id          String   @id @default(cuid())
+   423→   423→  2232→  pickListId  String
+   424→   424→  2233→  productId   String
+   425→   425→  2234→  binLocationId String?
+   426→   426→  2235→  quantity    Int
+   427→   427→  2236→  pickedQty   Int      @default(0)
+   428→   428→  2237→  status      String   @default("pending") // pending, picked, skipped
+   429→   429→  2238→
+   430→   430→  2239→  pickList    PickList @relation(fields: [pickListId], references: [id], onDelete: Cascade)
+   431→   431→  2240→
+   432→   432→  2241→  createdAt   DateTime @default(now())
+   433→   433→  2242→}
+   434→   434→  2243→
+   435→   435→  2244→model PackOrder {
+   436→   436→  2245→  id          String   @id @default(cuid())
+   437→   437→  2246→  tenantId    String?
+   438→   438→  2247→  orderId     String?
+   439→   439→  2248→  warehouseId String
+   440→   440→  2249→  status      String   @default("pending") // pending, packing, packed, shipped
+   441→   441→  2250→  packedBy    String?  // user id
+   442→   442→  2251→  weight      Float?
+   443→   443→  2252→  dimensions  String?  // JSON
+   444→   444→  2253→  trackingNumber String?
+   445→   445→  2254→
+   446→   446→  2255→  createdAt   DateTime @default(now())
+   447→   447→  2256→  updatedAt   DateTime @updatedAt
+   448→   448→  2257→}
+   449→   449→  2258→
+   450→   450→  2259→// ──── 6. SUPPLY CHAIN MANAGEMENT ────
+   451→   451→  2260→
+   452→   452→  2261→model Supplier {
+   453→   453→  2262→  id          String   @id @default(cuid())
+   454→   454→  2263→  tenantId    String?
+   455→   455→  2264→  name        String
+   456→   456→  2265→  code        String?  @unique
+   457→   457→  2266→  contactName String?
+   458→   458→  2267→  email       String?
+   459→   459→  2268→  phone       String?
+   460→   460→  2269→  address     String?  // JSON
+   461→   461→  2270→  leadTimeDays Int     @default(7)
+   462→   462→  2271→  minimumOrder Float   @default(0)
+   463→   463→  2272→  paymentTerms String?
+   464→   464→  2273→  rating      Float    @default(0)
+   465→   465→  2274→  status      String   @default("active") // active, inactive, blacklisted
+   466→   466→  2275→  performance String?  // JSON: delivery rate, quality rate, etc.
+   467→   467→  2276→
+   468→   468→  2277→  createdAt   DateTime @default(now())
+   469→   469→  2278→  updatedAt   DateTime @updatedAt
+   470→   470→  2279→}
+   471→   471→  2280→
+   472→   472→  2281→model SupplierProduct {
+   473→   473→  2282→  id          String   @id @default(cuid())
+   474→   474→  2283→  supplierId  String
+   475→   475→  2284→  productId   String
+   476→   476→  2285→  supplierSku String?
+   477→   477→  2286→  costPrice   Float
+   478→   478→  2287→  minOrderQty Int      @default(1)
+   479→   479→  2288→  leadTimeDays Int?
+   480→   480→  2289→  isPreferred Boolean  @default(false)
+   481→   481→  2290→
+   482→   482→  2291→  createdAt   DateTime @default(now())
+   483→   483→  2292→  updatedAt   DateTime @updatedAt
+   484→   484→  2293→}
+   485→   485→  2294→
+   486→   486→  2295→model DemandForecast {
+   487→   487→  2296→  id          String   @id @default(cuid())
+   488→   488→  2297→  tenantId    String?
+   489→   489→  2298→  productId   String?
+   490→   490→  2299→  periodStart DateTime
+   491→   491→  2300→  periodEnd   DateTime
+   492→   492→  2301→  predictedDemand Int
+   493→   493→  2302→  confidence  Float    @default(0)
+   494→   494→  2303→  actualDemand Int?
+   495→   495→  2304→  method      String   @default("ai") // moving_average, exponential_smoothing, ai
+   496→   496→  2305→
+   497→   497→  2306→  createdAt   DateTime @default(now())
+   498→   498→  2307→}
+   499→   499→  2308→
+   500→   500→  2309→model ProcurementRequest {
+   501→   501→  2310→  id          String   @id @default(cuid())
+   502→   502→  2311→  tenantId    String?
+   503→   503→  2312→  type        String   @default("reorder") // reorder, new_product, emergency
+   504→   504→  2313→  status      String   @default("draft") // draft, submitted, approved, ordered, cancelled
+   505→   505→  2314→  priority    String   @default("normal") // low, normal, high, critical
+   506→   506→  2315→  requestedBy String?  // user id
+   507→   507→  2316→  approvedBy  String?  // user id
+   508→   508→  2317→  notes       String?
+   509→   509→  2318→  totalAmount Float    @default(0)
+   510→   510→  2319→
+   511→   511→  2320→  items       ProcurementRequestItem[]
+   512→   512→  2321→
+   513→   513→  2322→  createdAt   DateTime @default(now())
+   514→   514→  2323→  updatedAt   DateTime @updatedAt
+   515→   515→  2324→}
+   516→   516→  2325→
+   517→   517→  2326→model ProcurementRequestItem {
+   518→   518→  2327→  id              String   @id @default(cuid())
+   519→   519→  2328→  procurementId   String
+   520→   520→  2329→  productId       String?
+   521→   521→  2330→  supplierId      String?
+   522→   522→  2331→  quantity        Int
+   523→   523→  2332→  unitPrice       Float    @default(0)
+   524→   524→  2333→  totalPrice      Float    @default(0)
+   525→   525→  2334→  notes           String?
+   526→   526→  2335→
+   527→   527→  2336→  procurement     ProcurementRequest @relation(fields: [procurementId], references: [id], onDelete: Cascade)
+   528→   528→  2337→
+   529→   529→  2338→  createdAt       DateTime @default(now())
+   530→   530→  2339→}
+   531→   531→  2340→
+   532→   532→  2341→// ──── 7. BUSINESS INTELLIGENCE ────
+   533→   533→  2342→
+   534→   534→  2343→model BiDashboard {
+   535→   535→  2344→  id          String   @id @default(cuid())
+   536→   536→  2345→  tenantId    String?
+   537→   537→  2346→  name        String
+   538→   538→  2347→  description String?
+   539→   539→  2348→  type        String   @default("custom") // executive, sales, marketing, inventory, financial, custom
+   540→   540→  2349→  layout      String   // JSON: widget layout config
+   541→   541→  2350→  isDefault   Boolean  @default(false)
+   542→   542→  2351→  ownerId     String?  // user id
+   543→   543→  2352→  visibility  String   @default("private") // private, team, public
+   544→   544→  2353→
+   545→   545→  2354→  createdAt   DateTime @default(now())
+   546→   546→  2355→  updatedAt   DateTime @updatedAt
+   547→   547→  2356→}
+   548→   548→  2357→
+   549→   549→  2358→model BiWidget {
+   550→   550→  2359→  id          String   @id @default(cuid())
+   551→   551→  2360→  dashboardId String
+   552→   552→  2361→  type        String   // kpi, chart, table, metric, funnel
+   553→   553→  2362→  title       String
+   554→   554→  2363→  config      String   // JSON: data source, filters, visualization
+   555→   555→  2364→  position    String   // JSON: x, y, w, h
+   556→   556→  2365→  refreshInterval Int  @default(300) // seconds
+   557→   557→  2366→
+   558→   558→  2367→  createdAt   DateTime @default(now())
+   559→   559→  2368→  updatedAt   DateTime @updatedAt
+   560→   560→  2369→}
+   561→   561→  2370→
+   562→   562→  2371→model KpiDefinition {
+   563→   563→  2372→  id          String   @id @default(cuid())
+   564→   564→  2373→  tenantId    String?
+   565→   565→  2374→  name        String
+   566→   566→  2375→  category    String   // sales, marketing, finance, operations, customer
+   567→   567→  2376→  formula     String   // SQL-like or expression
+   568→   568→  2377→  target      Float?
+   569→   569→  2378→  unit        String?  // currency, percent, count
+   570→   570→  2379→  frequency   String   @default("daily") // hourly, daily, weekly, monthly
+   571→   571→  2380→
+   572→   572→  2381→  createdAt   DateTime @default(now())
+   573→   573→  2382→  updatedAt   DateTime @updatedAt
+   574→   574→  2383→}
+   575→   575→  2384→
+   576→   576→  2385→model KpiSnapshot {
+   577→   577→  2386→  id          String   @id @default(cuid())
+   578→   578→  2387→  kpiId       String
+   579→   579→  2388→  period      DateTime
+   580→   580→  2389→  value       Float
+   581→   581→  2390→  target      Float?
+   582→   582→  2391→  previousValue Float?
+   583→   583→  2392→
+   584→   584→  2393→  createdAt   DateTime @default(now())
+   585→   585→  2394→}
+   586→   586→  2395→
+   587→   587→  2396→model EtlPipeline {
+   588→   588→  2397→  id          String   @id @default(cuid())
+   589→   589→  2398→  tenantId    String?
+   590→   590→  2399→  name        String
+   591→   591→  2400→  source      String   // JSON: source config
+   592→   592→  2401→  transform   String   // JSON: transform steps
+   593→   593→  2402→  destination String   // JSON: destination config
+   594→   594→  2403→  schedule    String?  // cron expression
+   595→   595→  2404→  status      String   @default("active") // active, paused, error
+   596→   596→  2405→  lastRunAt   DateTime?
+   597→   597→  2406→  lastRunStatus String? // success, failed
+   598→   598→  2407→
+   599→   599→  2408→  createdAt   DateTime @default(now())
+   600→   600→  2409→  updatedAt   DateTime @updatedAt
+   601→   601→  2410→}
+   602→   602→  2411→
+   603→   603→  2412→// ──── 8. AI BUSINESS COPILOT ────
+   604→   604→  2413→
+   605→   605→  2414→model AiCopilotConversation {
+   606→   606→  2415→  id          String   @id @default(cuid())
+   607→   607→  2416→  tenantId    String?
+   608→   608→  2417→  userId      String
+   609→   609→  2418→  title       String?
+   610→   610→  2419→  context     String?  // JSON: current page, filters, etc.
+   611→   611→  2420→
+   612→   612→  2421→  messages    AiCopilotMessage[]
+   613→   613→  2422→
+   614→   614→  2423→  createdAt   DateTime @default(now())
+   615→   615→  2424→  updatedAt   DateTime @updatedAt
+   616→   616→  2425→}
+   617→   617→  2426→
+   618→   618→  2427→model AiCopilotMessage {
+   619→   619→  2428→  id              String   @id @default(cuid())
+   620→   620→  2429→  conversationId  String
+   621→   621→  2430→  role            String   // user, assistant
+   622→   622→  2431→  content         String
+   623→   623→  2432→  insights        String?  // JSON: structured insights
+   624→   624→  2433→  chartData       String?  // JSON: chart visualization data
+   625→   625→  2434→  actions         String?  // JSON: suggested actions
+   626→   626→  2435→
+   627→   627→  2436→  conversation    AiCopilotConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+   628→   628→  2437→
+   629→   629→  2438→  createdAt       DateTime @default(now())
+   630→   630→  2439→}
+   631→   631→  2440→
+   632→   632→  2441→model AiInsight {
+   633→   633→  2442→  id          String   @id @default(cuid())
+   634→   634→  2443→  tenantId    String?
+   635→   635→  2444→  category    String   // sales, customer, inventory, marketing, financial
+   636→   636→  2445→  type        String   // trend, anomaly, opportunity, risk, recommendation
+   637→   637→  2446→  title       String
+   638→   638→  2447→  description String
+   639→   639→  2448→  impact      String   @default("medium") // low, medium, high, critical
+   640→   640→  2449→  confidence  Float    @default(0.5)
+   641→   641→  2450→  data        String?  // JSON: supporting data
+   642→   642→  2451→  actionItems String?  // JSON: suggested actions
+   643→   643→  2452→  isRead      Boolean  @default(false)
+   644→   644→  2453→  isDismissed Boolean  @default(false)
+   645→   645→  2454→
+   646→   646→  2455→  createdAt   DateTime @default(now())
+   647→   647→  2456→}
+   648→   648→  2457→
+   649→   649→  2458→// ──── 9. WORKFLOW AUTOMATION ────
+   650→   650→  2459→
+   651→   651→  2460→model Workflow {
+   652→   652→  2461→  id          String   @id @default(cuid())
+   653→   653→  2462→  tenantId    String?
+   654→   654→  2463→  name        String
+   655→   655→  2464→  description String?
+   656→   656→  2465→  trigger     String   // JSON: trigger config (event, schedule, condition)
+   657→   657→  2466→  isActive    Boolean  @default(true)
+   658→   658→  2467→  executionCount Int   @default(0)
+   659→   659→  2468→  lastExecutedAt DateTime?
+   660→   660→  2469→  createdBy   String?  // user id
+   661→   661→  2470→
+   662→   662→  2471→  steps       WorkflowStep[]
+   663→   663→  2472→  executions  WorkflowExecution[]
+   664→   664→  2473→
+   665→   665→  2474→  createdAt   DateTime @default(now())
+   666→   666→  2475→  updatedAt   DateTime @updatedAt
+   667→   667→  2476→}
+   668→   668→  2477→
+   669→   669→  2478→model WorkflowStep {
+   670→   670→  2479→  id          String   @id @default(cuid())
+   671→   671→  2480→  workflowId  String
+   672→   672→  2481→  type        String   // condition, action, delay, loop, parallel
+   673→   673→  2482→  name        String
+   674→   674→  2483→  config      String   // JSON: step configuration
+   675→   675→  2484→  order       Int
+   676→   676→  2485→  nextStepId  String?  // for branching
+   677→   677→  2486→
+   678→   678→  2487→  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+   679→   679→  2488→
+   680→   680→  2489→  createdAt   DateTime @default(now())
+   681→   681→  2490→  updatedAt   DateTime @updatedAt
+   682→   682→  2491→}
+   683→   683→  2492→
+   684→   684→  2493→model WorkflowExecution {
+   685→   685→  2494→  id          String   @id @default(cuid())
+   686→   686→  2495→  workflowId  String
+   687→   687→  2496→  status      String   @default("running") // running, completed, failed, cancelled
+   688→   688→  2497→  triggerData String?  // JSON: data that triggered the workflow
+   689→   689→  2498→  currentStep Int      @default(0)
+   690→   690→  2499→  result      String?  // JSON: execution result
+   691→   691→  2500→  error       String?
+   692→   692→  2501→  startedAt   DateTime @default(now())
+   693→   693→  2502→  completedAt DateTime?
+   694→   694→  2503→
+   695→   695→  2504→  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+   696→   696→  2505→
+   697→   697→  2506→  createdAt   DateTime @default(now())
+   698→   698→  2507→}
+   699→   699→  2508→
+   700→   700→  2509→// ──── 10. ENTERPRISE COMMUNICATION ────
+   701→   701→  2510→
+   702→   702→  2511→model MessageChannel {
+   703→   703→  2512→  id          String   @id @default(cuid())
+   704→   704→  2513→  tenantId    String?
+   705→   705→  2514→  name        String
+   706→   706→  2515→  type        String   @default("team") // team, department, project, announcement, direct
+   707→   707→  2516→  description String?
+   708→   708→  2517→  isPrivate   Boolean  @default(false)
+   709→   709→  2518→  createdBy   String?  // user id
+   710→   710→  2519→
+   711→   711→  2520→  members     ChannelMember[]
+   712→   712→  2521→  messages    ChannelMessage[]
+   713→   713→  2522→
+   714→   714→  2523→  createdAt   DateTime @default(now())
+   715→   715→  2524→  updatedAt   DateTime @updatedAt
+   716→   716→  2525→}
+   717→   717→  2526→
+   718→   718→  2527→model ChannelMember {
+   719→   719→  2528→  id          String   @id @default(cuid())
+   720→   720→  2529→  channelId   String
+   721→   721→  2530→  userId      String
+   722→   722→  2531→  role        String   @default("member") // admin, moderator, member
+   723→   723→  2532→
+   724→   724→  2533→  channel     MessageChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+   725→   725→  2534→
+   726→   726→  2535→  joinedAt    DateTime @default(now())
+   727→   727→  2536→}
+   728→   728→  2537→
+   729→   729→  2538→model ChannelMessage {
+   730→   730→  2539→  id          String   @id @default(cuid())
+   731→   731→  2540→  channelId   String
+   732→   732→  2541→  userId      String
+   733→   733→  2542→  content     String
+   734→   734→  2543→  type        String   @default("text") // text, image, file, system
+   735→   735→  2544→  metadata    String?  // JSON: attachments, reactions, etc.
+   736→   736→  2545→  isPinned    Boolean  @default(false)
+   737→   737→  2546→  replyToId   String?
+   738→   738→  2547→
+   739→   739→  2548→  channel     MessageChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+   740→   740→  2549→
+   741→   741→  2550→  createdAt   DateTime @default(now())
+   742→   742→  2551→  updatedAt   DateTime @updatedAt
+   743→   743→  2552→}
+   744→   744→  2553→
+   745→   745→  2554→model VideoMeeting {
+   746→   746→  2555→  id          String   @id @default(cuid())
+   747→   747→  2556→  tenantId    String?
+   748→   748→  2557→  title       String
+   749→   749→  2558→  description String?
+   750→   750→  2559→  hostId      String   // user id
+   751→   751→  2560→  meetingUrl  String?
+   752→   752→  2561→  status      String   @default("scheduled") // scheduled, live, ended
+   753→   753→  2562→  startedAt   DateTime?
+   754→   754→  2563→  endedAt     DateTime?
+   755→   755→  2564→  recordingUrl String?
+   756→   756→  2565→  participants String? // JSON: participant list
+   757→   757→  2566→
+   758→   758→  2567→  createdAt   DateTime @default(now())
+   759→   759→  2568→  updatedAt   DateTime @updatedAt
+   760→   760→  2569→}
+   761→   761→  2570→
+   762→   762→  2571→model Announcement {
+   763→   763→  2572→  id          String   @id @default(cuid())
+   764→   764→  2573→  tenantId    String?
+   765→   765→  2574→  title       String
+   766→   766→  2575→  content     String
+   767→   767→  2576→  priority    String   @default("normal") // low, normal, high, urgent
+   768→   768→  2577→  targetAudience String? // JSON: departments, teams, users
+   769→   769→  2578→  authorId    String?  // user id
+   770→   770→  2579→  isPinned    Boolean  @default(false)
+   771→   771→  2580→  expiresAt   DateTime?
+   772→   772→  2581→
+   773→   773→  2582→  createdAt   DateTime @default(now())
+   774→   774→  2583→  updatedAt   DateTime @updatedAt
+   775→   775→  2584→}
+   776→   776→  2585→
+   777→   777→  2586→// ──── 11. HRM MODULE ────
+   778→   778→  2587→
+   779→   779→  2588→model Employee {
+   780→   780→  2589→  id              String   @id @default(cuid())
+   781→   781→  2590→  tenantId        String?
+   782→   782→  2591→  userId          String?  @unique
+   783→   783→  2592→  employeeId      String   @unique
+   784→   784→  2593→  firstName       String
+   785→   785→  2594→  lastName        String
+   786→   786→  2595→  email           String
+   787→   787→  2596→  phone           String?
+   788→   788→  2597→  department      String?
+   789→   789→  2598→  position        String?
+   790→   790→  2599→  reportingTo     String?  // employee id
+   791→   791→  2600→  hireDate        DateTime
+   792→   792→  2601→  terminationDate DateTime?
+   793→   793→  2602→  status          String   @default("active") // active, on_leave, terminated
+   794→   794→  2603→  salary          Float    @default(0)
+   795→   795→  2604→  bankAccount     String?  // JSON: encrypted
+   796→   796→  2605→  taxId           String?
+   797→   797→  2606→  emergencyContact String? // JSON
+   798→   798→  2607→
+   799→   799→  2608→  attendance      Attendance[]
+   800→   800→  2609→  leaveRequests   LeaveRequest[]
+   801→   801→  2610→  performanceReviews PerformanceReview[]
+   802→   802→  2611→
+   803→   803→  2612→  createdAt       DateTime @default(now())
+   804→   804→  2613→  updatedAt       DateTime @updatedAt
+   805→   805→  2614→}
+   806→   806→  2615→
+   807→   807→  2616→model Attendance {
+   808→   808→  2617→  id          String   @id @default(cuid())
+   809→   809→  2618→  employeeId  String
+   810→   810→  2619→  date        DateTime
+   811→   811→  2620→  checkIn     DateTime?
+   812→   812→  2621→  checkOut    DateTime?
+   813→   813→  2622→  breakMinutes Int     @default(0)
+   814→   814→  2623→  workHours   Float    @default(0)
+   815→   815→  2624→  status      String   @default("present") // present, absent, late, half_day, holiday
+   816→   816→  2625→  notes       String?
+   817→   817→  2626→
+   818→   818→  2627→  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+   819→   819→  2628→
+   820→   820→  2629→  createdAt   DateTime @default(now())
+   821→   821→  2630→  updatedAt   DateTime @updatedAt
+   822→   822→  2631→}
+   823→   823→  2632→
+   824→   824→  2633→model LeaveRequest {
+   825→   825→  2634→  id          String   @id @default(cuid())
+   826→   826→  2635→  employeeId  String
+   827→   827→  2636→  type        String   // annual, sick, maternity, paternity, unpaid, custom
+   828→   828→  2637→  startDate   DateTime
+   829→   829→  2638→  endDate     DateTime
+   830→   830→  2639→  totalDays   Float
+   831→   831→  2640→  reason      String?
+   832→   832→  2641→  status      String   @default("pending") // pending, approved, rejected, cancelled
+   833→   833→  2642→  approvedBy  String?  // employee id
+   834→   834→  2643→  approvedAt  DateTime?
+   835→   835→  2644→
+   836→   836→  2645→  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+   837→   837→  2646→
+   838→   838→  2647→  createdAt   DateTime @default(now())
+   839→   839→  2648→  updatedAt   DateTime @updatedAt
+   840→   840→  2649→}
+   841→   841→  2650→
+   842→   842→  2651→model PayrollRun {
+   843→   843→  2652→  id          String   @id @default(cuid())
+   844→   844→  2653→  tenantId    String?
+   845→   845→  2654→  period      String   // e.g., "2024-01"
+   846→   846→  2655→  status      String   @default("draft") // draft, approved, paid
+   847→   847→  2656→  totalGross  Float    @default(0)
+   848→   848→  2657→  totalDeductions Float @default(0)
+   849→   849→  2658→  totalNet    Float    @default(0)
+   850→   850→  2659→  processedAt DateTime?
+   851→   851→  2660→
+   852→   852→  2661→  items       PayrollItem[]
+   853→   853→  2662→
+   854→   854→  2663→  createdAt   DateTime @default(now())
+   855→   855→  2664→  updatedAt   DateTime @updatedAt
+   856→   856→  2665→}
+   857→   857→  2666→
+   858→   858→  2667→model PayrollItem {
+   859→   859→  2668→  id              String   @id @default(cuid())
+   860→   860→  2669→  payrollRunId    String
+   861→   861→  2670→  employeeId      String
+   862→   862→  2671→  basicSalary     Float
+   863→   863→  2672→  overtime        Float    @default(0)
+   864→   864→  2673→  bonus           Float    @default(0)
+   865→   865→  2674→  deductions      Float    @default(0)
+   866→   866→  2675→  tax             Float    @default(0)
+   867→   867→  2676→  netPay          Float
+   868→   868→  2677→  details         String?  // JSON: breakdown
+   869→   869→  2678→
+   870→   870→  2679→  payrollRun      PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+   871→   871→  2680→
+   872→   872→  2681→  createdAt       DateTime @default(now())
+   873→   873→  2682→}
+   874→   874→  2683→
+   875→   875→  2684→model PerformanceReview {
+   876→   876→  2685→  id          String   @id @default(cuid())
+   877→   877→  2686→  employeeId  String
+   878→   878→  2687→  reviewerId  String?  // employee id
+   879→   879→  2688→  period      String   // e.g., "Q1-2024"
+   880→   880→  2689→  rating      Float    @default(0)
+   881→   881→  2690→  goals       String?  // JSON
+   882→   882→  2691→  feedback    String?
+   883→   883→  2692→  status      String   @default("draft") // draft, submitted, acknowledged
+   884→   884→  2693→
+   885→   885→  2694→  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+   886→   886→  2695→
+   887→   887→  2696→  createdAt   DateTime @default(now())
+   888→   888→  2697→  updatedAt   DateTime @updatedAt
+   889→   889→  2698→}
+   890→   890→  2699→
+   891→   891→  2700→model Department {
+   892→   892→  2701→  id          String   @id @default(cuid())
+   893→   893→  2702→  tenantId    String?
+   894→   894→  2703→  name        String
+   895→   895→  2704→  code        String?
+   896→   896→  2705→  headId      String?  // employee id
+   897→   897→  2706→  parentId    String?
+   898→   898→  2707→  budget      Float    @default(0)
+   899→   899→  2708→
+   900→   900→  2709→  createdAt   DateTime @default(now())
+   901→   901→  2710→  updatedAt   DateTime @updatedAt
+   902→   902→  2711→}
+   903→   903→  2712→
+   904→   904→  2713→// ──── 12. DOCUMENT MANAGEMENT ────
+   905→   905→  2714→
+   906→   906→  2715→model DmsFolder {
+   907→   907→  2716→  id          String   @id @default(cuid())
+   908→   908→  2717→  tenantId    String?
+   909→   909→  2718→  name        String
+   910→   910→  2719→  parentId    String?
+   911→   911→  2720→  path        String   // e.g., /Finance/Invoices/2024
+   912→   912→  2721→  createdBy   String?  // user id
+   913→   913→  2722→
+   914→   914→  2723→  files       DmsFile[]
+   915→   915→  2724→
+   916→   916→  2725→  createdAt   DateTime @default(now())
+   917→   917→  2726→  updatedAt   DateTime @updatedAt
+   918→   918→  2727→}
+   919→   919→  2728→
+   920→   920→  2729→model DmsFile {
+   921→   921→  2730→  id              String   @id @default(cuid())
+   922→   922→  2731→  folderId        String?
+   923→   923→  2732→  tenantId        String?
+   924→   924→  2733→  name            String
+   925→   925→  2734→  originalName    String
+   926→   926→  2735→  mimeType        String
+   927→   927→  2736→  size            Int      // bytes
+   928→   928→  2737→  path            String   // storage path
+   929→   929→  2738→  version         Int      @default(1)
+   930→   930→  2739→  checksum        String?
+   931→   931→  2740→  isLocked        Boolean  @default(false)
+   932→   932→  2741→  lockedBy        String?  // user id
+   933→   933→  2742→  tags            String?  // JSON array
+   934→   934→  2743→  metadata        String?  // JSON: custom metadata
+   935→   935→  2744→
+   936→   936→  2745→  folder          DmsFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+   937→   937→  2746→  versions        DmsFileVersion[]
+   938→   938→  2747→  approvals       DmsApproval[]
+   939→   939→  2748→
+   940→   940→  2749→  createdAt       DateTime @default(now())
+   941→   941→  2750→  updatedAt       DateTime @updatedAt
+   942→   942→  2751→}
+   943→   943→  2752→
+   944→   944→  2753→model DmsFileVersion {
+   945→   945→  2754→  id          String   @id @default(cuid())
+   946→   946→  2755→  fileId      String
+   947→   947→  2756→  version     Int
+   948→   948→  2757→  path        String   // storage path for this version
+   949→   949→  2758→  size        Int
+   950→   950→  2759→  checksum    String?
+   951→   951→  2760→  uploadedBy  String?  // user id
+   952→   952→  2761→  changeNote  String?
+   953→   953→  2762→
+   954→   954→  2763→  file        DmsFile  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+   955→   955→  2764→
+   956→   956→  2765→  createdAt   DateTime @default(now())
+   957→   957→  2766→}
+   958→   958→  2767→
+   959→   959→  2768→model DmsApproval {
+   960→   960→  2769→  id          String   @id @default(cuid())
+   961→   961→  2770→  fileId      String
+   962→   962→  2771→  requestedBy String?  // user id
+   963→   963→  2772→  approvedBy  String?  // user id
+   964→   964→  2773→  status      String   @default("pending") // pending, approved, rejected
+   965→   965→  2774→  comment     String?
+   966→   966→  2775→
+   967→   967→  2776→  file        DmsFile  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+   968→   968→  2777→
+   969→   969→  2778→  createdAt   DateTime @default(now())
+   970→   970→  2779→  updatedAt   DateTime @updatedAt
+   971→   971→  2780→}
+   972→   972→  2781→
+   973→   973→  2782→// ──── 13. ADVANCED SECURITY CENTER ────
+   974→   974→  2783→
+   975→   975→  2784→model SecurityDashboard {
+   976→   976→  2785→  id              String   @id @default(cuid())
+   977→   977→  2786→  tenantId        String?
+   978→   978→  2787→  threatLevel     String   @default("low") // low, medium, high, critical
+   979→   979→  2788→  activeThreats   Int      @default(0)
+   980→   980→  2789→  blockedAttacks  Int      @default(0)
+   981→   981→  2790→  vulnerableEndpoints Int  @default(0)
+   982→   982→  2791→  complianceScore Float    @default(100)
+   983→   983→  2792→  lastScanAt      DateTime?
+   984→   984→  2793→  scanResults     String?  // JSON
+   985→   985→  2794→
+   986→   986→  2795→  createdAt       DateTime @default(now())
+   987→   987→  2796→  updatedAt       DateTime @updatedAt
+   988→   988→  2797→}
+   989→   989→  2798→
+   990→   990→  2799→model UserRiskScore {
+   991→   991→  2800→  id          String   @id @default(cuid())
+   992→   992→  2801→  userId      String
+   993→   993→  2802→  score       Int      @default(0) // 0-100
+   994→   994→  2803→  factors     String?  // JSON: risk factors
+   995→   995→  2804→  lastEvaluated DateTime @default(now())
+   996→   996→  2805→
+   997→   997→  2806→  createdAt   DateTime @default(now())
+   998→   998→  2807→  updatedAt   DateTime @updatedAt
+   999→   999→  2808→}
+  1000→  1000→  2809→
+  1001→  1001→  2810→model DeviceTrust {
+  1002→  1002→  2811→  id          String   @id @default(cuid())
+  1003→  1003→  2812→  userId      String
+  1004→  1004→  2813→  deviceId    String
+  1005→  1005→  2814→  deviceName  String?
+  1006→  1006→  2815→  deviceType  String?  // desktop, mobile, tablet
+  1007→  1007→  2816→  os          String?
+  1008→  1008→  2817→  browser     String?
+  1009→  1009→  2818→  ip          String?
+  1010→  1010→  2819→  isTrusted   Boolean  @default(false)
+  1011→  1011→  2820→  lastSeenAt  DateTime?
+  1012→  1012→  2821→  location    String?  // JSON: geo data
+  1013→  1013→  2822→
+  1014→  1014→  2823→  createdAt   DateTime @default(now())
+  1015→  1015→  2824→  updatedAt   DateTime @updatedAt
+  1016→  1016→  2825→}
+  1017→  1017→  2826→
+  1018→  1018→  2827→model SessionMonitor {
+  1019→  1019→  2828→  id          String   @id @default(cuid())
+  1020→  1020→  2829→  userId      String
+  1021→  1021→  2830→  sessionId   String
+  1022→  1022→  2831→  ip          String?
+  1023→  1023→  2832→  userAgent   String?
+  1024→  1024→  2833→  location    String?  // JSON
+  1025→  1025→  2834→  startedAt   DateTime @default(now())
+  1026→  1026→  2835→  lastActivity DateTime @default(now())
+  1027→  1027→  2836→  isActive    Boolean  @default(true)
+  1028→  1028→  2837→
+  1029→  1029→  2838→  createdAt   DateTime @default(now())
+  1030→  1030→  2839→}
+  1031→  1031→  2840→
+  1032→  1032→  2841→// ──── 14. DATA LAKE & ANALYTICS ────
+  1033→  1033→  2842→
+  1034→  1034→  2843→model EventStream {
+  1035→  1035→  2844→  id          String   @id @default(cuid())
+  1036→  1036→  2845→  tenantId    String?
+  1037→  1037→  2846→  eventType   String   // page_view, add_to_cart, purchase, etc.
+  1038→  1038→  2847→  entityId    String?  // product id, order id, etc.
+  1039→  1039→  2848→  userId      String?
+  1040→  1040→  2849→  sessionId   String?
+  1041→  1041→  2850→  payload     String   // JSON: event data
+  1042→  1042→  2851→  source      String?  // web, mobile, pos, api
+  1043→  1043→  2852→  timestamp   DateTime @default(now())
+  1044→  1044→  2853→
+  1045→  1045→  2854→  createdAt   DateTime @default(now())
+  1046→  1046→  2855→}
+  1047→  1047→  2856→
+  1048→  1048→  2857→model DataWarehouseQuery {
+  1049→  1049→  2858→  id          String   @id @default(cuid())
+  1050→  1050→  2859→  tenantId    String?
+  1051→  1051→  2860→  name        String
+  1052→  1052→  2861→  description String?
+  1053→  1053→  2862→  sql         String
+  1054→  1054→  2863→  schedule    String?  // cron
+  1055→  1055→  2864→  lastRunAt   DateTime?
+  1056→  1056→  2865→  status      String   @default("active") // active, paused, error
+  1057→  1057→  2866→
+  1058→  1058→  2867→  createdAt   DateTime @default(now())
+  1059→  1059→  2868→  updatedAt   DateTime @updatedAt
+  1060→  1060→  2869→}
+  1061→  1061→  2870→
+  1062→  1062→  2871→model CustomerDataPlatform {
+  1063→  1063→  2872→  id          String   @id @default(cuid())
+  1064→  1064→  2873→  tenantId    String?
+  1065→  1065→  2874→  userId      String?
+  1066→  1066→  2875→  anonymousId String?
+  1067→  1067→  2876→  traits      String   // JSON: demographic, behavioral traits
+  1068→  1068→  2877→  events      String   // JSON: recent event summary
+  1069→  1069→  2878→  segments    String   // JSON: segment memberships
+  1070→  1070→  2879→  lastActive  DateTime?
+  1071→  1071→  2880→  totalEvents Int      @default(0)
+  1072→  1072→  2881→  ltv         Float    @default(0)
+  1073→  1073→  2882→
+  1074→  1074→  2883→  createdAt   DateTime @default(now())
+  1075→  1075→  2884→  updatedAt   DateTime @updatedAt
+  1076→  1076→  2885→}
+  1077→  1077→  2886→
+  1078→  1078→  2887→// ──── 15. AI AGENT MARKETPLACE ────
+  1079→  1079→  2888→
+  1080→  1080→  2889→model AiAgent {
+  1081→  1081→  2890→  id          String   @id @default(cuid())
+  1082→  1082→  2891→  tenantId    String?
+  1083→  1083→  2892→  name        String
+  1084→  1084→  2893→  description String
+  1085→  1085→  2894→  category    String   // inventory, marketing, pricing, seo, support, sales, analytics
+  1086→  1086→  2895→  version     String   @default("1.0.0")
+  1087→  1087→  2896→  config      String   // JSON: agent configuration
+  1088→  1088→  2897→  skills      String?  // JSON: agent capabilities
+  1089→  1089→  2898→  isPublic    Boolean  @default(false)
+  1090→  1090→  2899→  publisherId String?  // user id
+  1091→  1091→  2900→  rating      Float    @default(0)
+  1092→  1092→  2901→  installCount Int     @default(0)
+  1093→  1093→  2902→  price       Float    @default(0)
+  1094→  1094→  2903→  status      String   @default("active") // active, deprecated, under_review
+  1095→  1095→  2904→
+  1096→  1096→  2905→  createdAt   DateTime @default(now())
+  1097→  1097→  2906→  updatedAt   DateTime @updatedAt
+  1098→  1098→  2907→}
+  1099→  1099→  2908→
+  1100→  1100→  2909→model AiAgentInstallation {
+  1101→  1101→  2910→  id          String   @id @default(cuid())
+  1102→  1102→  2911→  agentId     String
+  1103→  1103→  2912→  tenantId    String?
+  1104→  1104→  2913→  config      String?  // JSON: tenant-specific config
+  1105→  1105→  2914→  isActive    Boolean  @default(true)
+  1106→  1106→  2915→  lastRunAt   DateTime?
+  1107→  1107→  2916→
+  1108→  1108→  2917→  createdAt   DateTime @default(now())
+  1109→  1109→  2918→  updatedAt   DateTime @updatedAt
+  1110→  1110→  2919→}
+  1111→  1111→  2920→
+  1112→  1112→  2921→// ──── 16. BLOCKCHAIN READINESS ────
+  1113→  1113→  2922→
+  1114→  1114→  2923→model DigitalCertificate {
+  1115→  1115→  2924→  id          String   @id @default(cuid())
+  1116→  1116→  2925→  tenantId    String?
+  1117→  1117→  2926→  productId   String?
+  1118→  1118→  2927→  certificateHash String @unique
+  1119→  1119→  2928→  certificateData String // JSON: certificate details
+  1120→  1120→  2929→  blockchainRef String?  // transaction hash on chain
+  1121→  1121→  2930→  issuer      String
+  1122→  1122→  2931→  issuedAt    DateTime @default(now())
+  1123→  1123→  2932→  expiresAt   DateTime?
+  1124→  1124→  2933→  status      String   @default("active") // active, revoked, expired
+  1125→  1125→  2934→  verificationUrl String?
+  1126→  1126→  2935→
+  1127→  1127→  2936→  createdAt   DateTime @default(now())
+  1128→  1128→  2937→  updatedAt   DateTime @updatedAt
+  1129→  1129→  2938→}
+  1130→  1130→  2939→
+  1131→  1131→  2940→model SupplyChainVerification {
+  1132→  1132→  2941→  id          String   @id @default(cuid())
+  1133→  1133→  2942→  tenantId    String?
+  1134→  1134→  2943→  productId   String
+  1135→  1135→  2944→  step        String   // raw_material, manufacturing, quality_check, shipping, delivery
+  1136→  1136→  2945→  location    String?
+  1137→  1137→  2946→  timestamp   DateTime @default(now())
+  1138→  1138→  2947→  verifiedBy  String?  // entity or user
+  1139→  1139→  2948→  data        String?  // JSON: verification data
+  1140→  1140→  2949→  hash        String?  // content hash for integrity
+  1141→  1141→  2950→  prevHash    String?  // chain link
+  1142→  1142→  2951→
+  1143→  1143→  2952→  createdAt   DateTime @default(now())
+  1144→  1144→  2953→}
+  1145→  1145→  2954→
+  1146→  1146→  2955→// ──── 17. GLOBAL ENTERPRISE ────
+  1147→  1147→  2956→
+  1148→  1148→  2957→model RegionalCompliance {
+  1149→  1149→  2958→  id          String   @id @default(cuid())
+  1150→  1150→  2959→  tenantId    String?
+  1151→  1151→  2960→  region      String   // EU, US, UK, BD, etc.
+  1152→  1152→  2961→  regulation  String   // GDPR, CCPA, PDPB, etc.
+  1153→  1153→  2962→  status      String   @default("compliant") // compliant, partially_compliant, non_compliant, unknown
+  1154→  1154→  2963→  requirements String  // JSON: compliance checklist
+  1155→  1155→  2964→  data        String?  // JSON: compliance evidence
+  1156→  1156→  2965→  lastAuditAt DateTime?
+  1157→  1157→  2966→  nextAuditAt DateTime?
+  1158→  1158→  2967→
+  1159→  1159→  2968→  createdAt   DateTime @default(now())
+  1160→  1160→  2969→  updatedAt   DateTime @updatedAt
+  1161→  1161→  2970→}
+  1162→  1162→  2971→
+  1163→  1163→  2972→model DataProcessingRecord {
+  1164→  1164→  2973→  id              String   @id @default(cuid())
+  1165→  1165→  2974→  tenantId        String?
+  1166→  1166→  2975→  purpose         String
+  1167→  1167→  2976→  dataCategories  String   // JSON: categories of personal data
+  1168→  1168→  2977→  legalBasis      String   // consent, contract, legitimate_interest, legal_obligation
+  1169→  1169→  2978→  dataSubjects    String   // JSON: who the data is about
+  1170→  1170→  2979→  retentionPeriod Int      // days
+  1171→  1171→  2980→  isAutomated     Boolean  @default(false)
+  1172→  1172→  2981→  dpiaRequired    Boolean  @default(false)
+  1173→  1173→  2982→
+  1174→  1174→  2983→  createdAt       DateTime @default(now())
+  1175→  1175→  2984→  updatedAt       DateTime @updatedAt
+  1176→  1176→  2985→}
+  1177→  1177→  2986→
+  1178→  1178→  2987→// ──── 18. ENTERPRISE DEVOPS ────
+  1179→  1179→  2988→
+  1180→  1180→  2989→model DeploymentRecord {
+  1181→  1181→  2990→  id          String   @id @default(cuid())
+  1182→  1182→  2991→  tenantId    String?
+  1183→  1183→  2992→  environment String   // development, staging, production
+  1184→  1184→  2993→  version     String
+  1185→  1185→  2994→  strategy    String   @default("rolling") // rolling, blue_green, canary
+  1186→  1186→  2995→  status      String   @default("pending") // pending, deploying, deployed, failed, rolled_back
+  1187→  1187→  2996→  deployedBy  String?  // user id
+  1188→  1188→  2997→  deployedAt  DateTime?
+  1189→  1189→  2998→  config      String?  // JSON: deployment configuration
+  1190→  1190→  2999→  rollbackVersion String?
+  1191→  1191→  3000→
+  1192→  1192→  3001→  createdAt   DateTime @default(now())
+  1193→  1193→  3002→  updatedAt   DateTime @updatedAt
+  1194→  1194→  3003→}
+  1195→  1195→  3004→
+  1196→  1196→  3005→model InfrastructureConfig {
+  1197→  1197→  3006→  id          String   @id @default(cuid())
+  1198→  1198→  3007→  tenantId    String?
+  1199→  1199→  3008→  type        String   // kubernetes, terraform, helm, docker
+  1200→  1200→  3009→  name        String
+  1201→  1201→  3010→  config      String   // JSON/YAML configuration
+  1202→  1202→  3011→  environment String?
+  1203→  1203→  3012→  version     String?
+  1204→  1204→  3013→  lastApplied DateTime?
+  1205→  1205→  3014→
+  1206→  1206→  3015→  createdAt   DateTime @default(now())
+  1207→  1207→  3016→  updatedAt   DateTime @updatedAt
+  1208→  1208→  3017→}
+  1209→  1209→  3018→
+  1210→  1210→  3019→model ScalingPolicy {
+  1211→  1211→  3020→  id              String   @id @default(cuid())
+  1212→  1212→  3021→  tenantId        String?
+  1213→  1213→  3022→  name            String
+  1214→  1214→  3023→  metric          String   // cpu, memory, requests, custom
+  1215→  1215→  3024→  targetValue     Float
+  1216→  1216→  3025→  minReplicas     Int      @default(1)
+  1217→  1217→  3026→  maxReplicas     Int      @default(10)
+  1218→  1218→  3027→  cooldownSeconds Int      @default(300)
+  1219→  1219→  3028→  isActive        Boolean  @default(true)
+  1220→  1220→  3029→
+  1221→  1221→  3030→  createdAt       DateTime @default(now())
+  1222→  1222→  3031→  updatedAt       DateTime @updatedAt
+  1223→  1223→  3032→}
+  1224→  1224→  3033→
+  1225→  1225→  3034→model DisasterRecoveryPlan {
+  1226→  1226→  3035→  id          String   @id @default(cuid())
+  1227→  1227→  3036→  tenantId    String?
+  1228→  1228→  3037→  name        String
+  1229→  1229→  3038→  rpo         Int      // recovery point objective in minutes
+  1230→  1230→  3039→  rto         Int      // recovery time objective in minutes
+  1231→  1231→  3040→  strategy    String   // backup, replication, multi_region
+  1232→  1232→  3041→  config      String   // JSON: DR configuration
+  1233→  1233→  3042→  lastTestedAt DateTime?
+  1234→  1234→  3043→  status      String   @default("active") // active, testing, failed
+  1235→  1235→  3044→
+  1236→  1236→  3045→  createdAt   DateTime @default(now())
+  1237→  1237→  3046→  updatedAt   DateTime @updatedAt
+  1238→  1238→  3047→}
+  1239→  1239→  3048→
+  1240→  1240→  3049→// ──── 19. PLATFORM MARKETPLACE ────
+  1241→  1241→  3050→
+  1242→  1242→  3051→model MarketplaceExtension {
+  1243→  1243→  3052→  id              String   @id @default(cuid())
+  1244→  1244→  3053→  name            String
+  1245→  1245→  3054→  slug            String   @unique
+  1246→  1246→  3055→  description     String
+  1247→  1247→  3056→  shortDescription String?
+  1248→  1248→  3057→  category        String   // payment, shipping, marketing, analytics, integration, theme
+  1249→  1249→  3058→  publisherId     String?  // user id
+  1250→  1250→  3059→  version         String   @default("1.0.0")
+  1251→  1251→  3060→  price           Float    @default(0) // 0 = free
+  1252→  1252→  3061→  pricingModel    String   @default("free") // free, one_time, subscription
+  1253→  1253→  3062→  icon            String?
+  1254→  1254→  3063→  screenshots     String?  // JSON array
+  1255→  1255→  3064→  documentation   String?
+  1256→  1256→  3065→  config          String?  // JSON: extension configuration schema
+  1257→  1257→  3066→  permissions     String?  // JSON: required permissions
+  1258→  1258→  3067→  rating          Float    @default(0)
+  1259→  1259→  3068→  reviewCount     Int      @default(0)
+  1260→  1260→  3069→  installCount    Int      @default(0)
+  1261→  1261→  3070→  featured        Boolean  @default(false)
+  1262→  1262→  3071→  status          String   @default("active") // active, pending, deprecated, rejected
+  1263→  1263→  3072→
+  1264→  1264→  3073→  reviews         MarketplaceReview[]
+  1265→  1265→  3074→
+  1266→  1266→  3075→  createdAt       DateTime @default(now())
+  1267→  1267→  3076→  updatedAt       DateTime @updatedAt
+  1268→  1268→  3077→}
+  1269→  1269→  3078→
+  1270→  1270→  3079→model MarketplaceReview {
+  1271→  1271→  3080→  id          String   @id @default(cuid())
+  1272→  1272→  3081→  extensionId String
+  1273→  1273→  3082→  userId      String
+  1274→  1274→  3083→  rating      Int      // 1-5
+  1275→  1275→  3084→  title       String?
+  1276→  1276→  3085→  content     String?
+  1277→  1277→  3086→  isVerified  Boolean  @default(false)
+  1278→  1278→  3087→
+  1279→  1279→  3088→  extension   MarketplaceExtension @relation(fields: [extensionId], references: [id], onDelete: Cascade)
+  1280→  1280→  3089→
+  1281→  1281→  3090→  createdAt   DateTime @default(now())
+  1282→  1282→  3091→  updatedAt   DateTime @updatedAt
+  1283→  1283→  3092→}
+  1284→  1284→  3093→
+  1285→  1285→  3094→model MarketplaceInstallation {
+  1286→  1286→  3095→  id          String   @id @default(cuid())
+  1287→  1287→  3096→  extensionId String
+  1288→  1288→  3097→  tenantId    String?
+  1289→  1289→  3098→  config      String?  // JSON: installed config
+  1290→  1290→  3099→  isActive    Boolean  @default(true)
+  1291→  1291→  3100→  installedBy String?  // user id
+  1292→  1292→  3101→
+  1293→  1293→  3102→  createdAt   DateTime @default(now())
+  1294→  1294→  3103→  updatedAt   DateTime @updatedAt
+  1295→  1295→  3104→}
+  1296→  1296→  3105→
+  1297→  1297→  3106→model Partner {
+  1298→  1298→  3107→  id          String   @id @default(cuid())
+  1299→  1299→  3108→  tenantId    String?
+  1300→  1300→  3109→  name        String
+  1301→  1301→  3110→  type        String   // technology, integration, consulting, reseller
+  1302→  1302→  3111→  tier        String   @default("standard") // standard, silver, gold, platinum
+  1303→  1303→  3112→  contactEmail String
+  1304→  1304→  3113→  contactPhone String?
+  1305→  1305→  3114→  commissionRate Float @default(0)
+  1306→  1306→  3115→  status      String   @default("active") // active, suspended, terminated
+  1307→  1307→  3116→  metadata    String?  // JSON
+  1308→  1308→  3117→
+  1309→  1309→  3118→  createdAt   DateTime @default(now())
+  1310→  1310→  3119→  updatedAt   DateTime @updatedAt
+  1311→  1311→  3120→}
+  1312→  1312→  3121→

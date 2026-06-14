@@ -1,6 +1,5 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
 import {
   Store,
   Globe,
@@ -14,22 +13,23 @@ import {
   ExternalLink,
   Loader2,
 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import React, { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Textarea } from '@/components/ui/textarea';
 import { formatPriceShort } from '@/lib/utils-ecommerce';
 import { useAuthStore } from '@/stores/auth-store';
-import { toast } from 'sonner';
 import type { VendorProfile } from '@/types';
 
-interface VendorSettings {
+interface VendorSettingsForm {
   storeName: string;
   description: string;
   logo: string | null;
@@ -45,14 +45,14 @@ interface VendorSettings {
   routingNumber: string;
 }
 
-export function VendorSettings() {
+export default function VendorSettings() {
   const [vendor, setVendor] = useState<VendorProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { user } = useAuthStore();
   const vendorId = user?.vendorProfile?.id;
 
-  const [form, setForm] = useState<VendorSettings>({
+  const [form, setForm] = useState<VendorSettingsForm>({
     storeName: '',
     description: '',
     logo: null,

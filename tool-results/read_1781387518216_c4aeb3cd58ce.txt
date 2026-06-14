@@ -1,0 +1,1305 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  AlertCircle,
+     5→  Bot,
+     6→  BookOpen,
+     7→  CheckCircle,
+     8→  Clock,
+     9→  Filter,
+    10→  Headphones,
+    11→  MessageSquare,
+    12→  Plus,
+    13→  Search,
+    14→  Settings,
+    15→  ThumbsDown,
+    16→  ThumbsUp,
+    17→  Users,
+    18→  Zap,
+    19→} from 'lucide-react';
+    20→import React, { useState } from 'react';
+    21→import { Badge } from '@/components/ui/badge';
+    22→import { Button } from '@/components/ui/button';
+    23→import {
+    24→  Card,
+    25→  CardContent,
+    26→  CardHeader,
+    27→  CardTitle,
+    28→} from '@/components/ui/card';
+    29→import {
+    30→  Dialog,
+    31→  DialogContent,
+    32→  DialogHeader,
+    33→  DialogTitle,
+    34→  DialogTrigger,
+    35→} from '@/components/ui/dialog';
+    36→import { Input } from '@/components/ui/input';
+    37→import { Label } from '@/components/ui/label';
+    38→import { Progress } from '@/components/ui/progress';
+    39→import {
+    40→  Select,
+    41→  SelectContent,
+    42→  SelectItem,
+    43→  SelectTrigger,
+    44→  SelectValue,
+    45→} from '@/components/ui/select';
+    46→import { Separator } from '@/components/ui/separator';
+    47→import { Slider } from '@/components/ui/slider';
+    48→import { Switch } from '@/components/ui/switch';
+    49→import {
+    50→  Table,
+    51→  TableBody,
+    52→  TableCell,
+    53→  TableHead,
+    54→  TableHeader,
+    55→  TableRow,
+    56→} from '@/components/ui/table';
+    57→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    58→import { Textarea } from '@/components/ui/textarea';
+    59→
+    60→// ─── Types ───────────────────────────────────────────────────────────────────
+    61→
+    62→interface SupportTicket {
+    63→  id: string;
+    64→  subject: string;
+    65→  category: string;
+    66→  priority: 'critical' | 'high' | 'medium' | 'low';
+    67→  status: 'open' | 'in_progress' | 'sla_at_risk' | 'resolved' | 'closed';
+    68→  slaDeadline: string;
+    69→  assignedTo: string;
+    70→  satisfaction: number | null;
+    71→  created: string;
+    72→  customer: string;
+    73→  description: string;
+    74→  replies: { author: string; message: string; time: string }[];
+    75→}
+    76→
+    77→interface SlaConfig {
+    78→  id: string;
+    79→  planName: string;
+    80→  responseTime: number;
+    81→  resolutionTime: number;
+    82→  priority: string;
+    83→  channels: string[];
+    84→  active: boolean;
+    85→}
+    86→
+    87→interface KbCategory {
+    88→  id: string;
+    89→  name: string;
+    90→  articleCount: number;
+    91→  icon: React.ReactNode;
+    92→  color: string;
+    93→  articles: KbArticle[];
+    94→}
+    95→
+    96→interface KbArticle {
+    97→  id: string;
+    98→  title: string;
+    99→  views: number;
+   100→  helpfulPercent: number;
+   101→  status: 'published' | 'draft';
+   102→}
+   103→
+   104→interface AiResponse {
+   105→  id: string;
+   106→  question: string;
+   107→  answer: string;
+   108→  confidence: number;
+   109→  action: 'auto_replied' | 'escalated';
+   110→  timestamp: string;
+   111→}
+   112→
+   113→// ─── Demo Data ───────────────────────────────────────────────────────────────
+   114→
+   115→const demoTickets: SupportTicket[] = [
+   116→  {
+   117→    id: 'TKT-1042',
+   118→    subject: 'Payment gateway returning 502 errors on checkout',
+   119→    category: 'Technical',
+   120→    priority: 'critical',
+   121→    status: 'sla_at_risk',
+   122→    slaDeadline: '2026-03-04T10:30:00Z',
+   123→    assignedTo: 'Sarah Chen',
+   124→    satisfaction: null,
+   125→    created: '2026-03-03T14:20:00Z',
+   126→    customer: 'TechVibe Stores',
+   127→    description: 'Our checkout page is intermittently returning 502 errors when customers try to complete purchases. This started around 2 PM today and is affecting all payment methods. We estimate ~$12K in lost revenue per hour.',
+   128→    replies: [
+   129→      { author: 'Sarah Chen', message: 'Investigating the payment gateway logs. Seeing elevated error rates from the Stripe endpoint. Escalating to infrastructure team.', time: '2026-03-03T14:45:00Z' },
+   130→      { author: 'Mike Torres', message: 'Identified a DNS resolution issue on our payment relay servers. Rolling out a fix now.', time: '2026-03-03T15:10:00Z' },
+   131→    ],
+   132→  },
+   133→  {
+   134→    id: 'TKT-1041',
+   135→    subject: 'Unable to import product CSV — timeout after 500 rows',
+   136→    category: 'Technical',
+   137→    priority: 'high',
+   138→    status: 'in_progress',
+   139→    slaDeadline: '2026-03-05T08:00:00Z',
+   140→    assignedTo: 'James Park',
+   141→    satisfaction: null,
+   142→    created: '2026-03-03T11:05:00Z',
+   143→    customer: 'Global Goods Co.',
+   144→    description: 'When trying to import a CSV with 5,000 products, the import times out after processing ~500 rows. The file is 12MB and follows the template format exactly.',
+   145→    replies: [
+   146→      { author: 'James Park', message: 'Looking into the import service timeout settings. Can you share the CSV file so I can reproduce the issue?', time: '2026-03-03T11:30:00Z' },
+   147→    ],
+   148→  },
+   149→  {
+   150→    id: 'TKT-1040',
+   151→    subject: 'Invoice tax calculation wrong for EU customers',
+   152→    category: 'Billing & Payments',
+   153→    priority: 'high',
+   154→    status: 'open',
+   155→    slaDeadline: '2026-03-05T12:00:00Z',
+   156→    assignedTo: 'Unassigned',
+   157→    satisfaction: null,
+   158→    created: '2026-03-03T09:15:00Z',
+   159→    customer: 'EuroFashion Ltd',
+   160→    description: 'Reverse charge VAT is not being applied correctly for B2B EU customers with valid VAT IDs. The invoices show full VAT instead of 0% with reverse charge notation.',
+   161→    replies: [],
+   162→  },
+   163→  {
+   164→    id: 'TKT-1039',
+   165→    subject: 'How to set up multi-currency pricing?',
+   166→    category: 'Getting Started',
+   167→    priority: 'medium',
+   168→    status: 'in_progress',
+   169→    slaDeadline: '2026-03-06T09:00:00Z',
+   170→    assignedTo: 'Emily Davis',
+   171→    satisfaction: null,
+   172→    created: '2026-03-02T16:40:00Z',
+   173→    customer: 'WorldMart Inc.',
+   174→    description: 'We want to display prices in EUR, GBP, and JPY alongside USD. Can you guide us through setting up multi-currency pricing with automatic conversion?',
+   175→    replies: [
+   176→      { author: 'Emily Davis', message: 'Hi! You can enable multi-currency under Settings > Payments > Currencies. I\'ll send you a step-by-step guide.', time: '2026-03-02T17:00:00Z' },
+   177→    ],
+   178→  },
+   179→  {
+   180→    id: 'TKT-1038',
+   181→    subject: 'Webhook deliveries failing silently',
+   182→    category: 'API & Integration',
+   183→    priority: 'high',
+   184→    status: 'sla_at_risk',
+   185→    slaDeadline: '2026-03-04T16:00:00Z',
+   186→    assignedTo: 'Sarah Chen',
+   187→    satisfaction: null,
+   188→    created: '2026-03-02T14:30:00Z',
+   189→    customer: 'SyncHub Platform',
+   190→    description: 'Our webhook endpoint is not receiving any deliveries for order.created events since March 1st. The webhook log shows "delivered" but our server never receives them.',
+   191→    replies: [
+   192→      { author: 'Sarah Chen', message: 'Checking the webhook dispatch logs. There appears to be a routing issue after the latest deployment. Working on a fix.', time: '2026-03-02T15:00:00Z' },
+   193→    ],
+   194→  },
+   195→  {
+   196→    id: 'TKT-1037',
+   197→    subject: 'Storefront theme not loading custom fonts',
+   198→    category: 'Troubleshooting',
+   199→    priority: 'medium',
+   200→    status: 'in_progress',
+   201→    slaDeadline: '2026-03-07T10:00:00Z',
+   202→    assignedTo: 'James Park',
+   203→    satisfaction: null,
+   204→    created: '2026-03-02T10:20:00Z',
+   205→    customer: 'ArtisanBrew Co.',
+   206→    description: 'After updating to the latest theme version, our custom Google Fonts are not loading. The storefront falls back to the system font stack.',
+   207→    replies: [
+   208→      { author: 'James Park', message: 'This is a known issue with theme v3.2.1. Try clearing your CDN cache and re-saving the font settings. A patch is coming in v3.2.2.', time: '2026-03-02T11:00:00Z' },
+   209→    ],
+   210→  },
+   211→  {
+   212→    id: 'TKT-1036',
+   213→    subject: 'Need help configuring shipping zones for APAC',
+   214→    category: 'Getting Started',
+   215→    priority: 'low',
+   216→    status: 'open',
+   217→    slaDeadline: '2026-03-08T09:00:00Z',
+   218→    assignedTo: 'Unassigned',
+   219→    satisfaction: null,
+   220→    created: '2026-03-01T15:00:00Z',
+   221→    customer: 'AsiaTrade Corp.',
+   222→    description: 'We\'re expanding to APAC and need to set up shipping zones for Singapore, Australia, and Japan. Can you help us understand the zone configuration?',
+   223→    replies: [],
+   224→  },
+   225→  {
+   226→    id: 'TKT-1035',
+   227→    subject: 'Subscription renewal charged twice',
+   228→    category: 'Billing & Payments',
+   229→    priority: 'critical',
+   230→    status: 'in_progress',
+   231→    slaDeadline: '2026-03-04T08:00:00Z',
+   232→    assignedTo: 'Emily Davis',
+   233→    satisfaction: null,
+   234→    created: '2026-03-01T09:45:00Z',
+   235→    customer: 'GreenLeaf Organics',
+   236→    description: 'Our monthly subscription was charged twice on March 1st. The invoice shows two separate charges of $79 each. We need a refund for the duplicate charge.',
+   237→    replies: [
+   238→      { author: 'Emily Davis', message: 'I can see the duplicate charge. Initiating a refund for the second transaction. It should appear in 3-5 business days.', time: '2026-03-01T10:15:00Z' },
+   239→      { author: 'Emily Davis', message: 'Refund of $79.00 has been processed. Transaction ID: REF-98231. I\'ve also added a credit note to your account.', time: '2026-03-01T10:45:00Z' },
+   240→    ],
+   241→  },
+   242→  {
+   243→    id: 'TKT-1034',
+   244→    subject: 'Product variant images not syncing to marketplace',
+   245→    category: 'API & Integration',
+   246→    priority: 'medium',
+   247→    status: 'resolved',
+   248→    slaDeadline: '2026-03-05T14:00:00Z',
+   249→    assignedTo: 'Mike Torres',
+   250→    satisfaction: 5,
+   251→    created: '2026-02-28T13:20:00Z',
+   252→    customer: 'MultiChannel Pros',
+   253→    description: 'When we update product variant images, the changes don\'t propagate to connected marketplaces (Amazon, eBay). The base product images sync fine.',
+   254→    replies: [
+   255→      { author: 'Mike Torres', message: 'Found the bug — variant image URLs weren\'t being included in the marketplace sync payload. Fix deployed in v2.4.7.', time: '2026-02-28T16:00:00Z' },
+   256→    ],
+   257→  },
+   258→  {
+   259→    id: 'TKT-1033',
+   260→    subject: 'Dashboard analytics showing wrong date range',
+   261→    category: 'Troubleshooting',
+   262→    priority: 'low',
+   263→    status: 'resolved',
+   264→    slaDeadline: '2026-03-06T10:00:00Z',
+   265→    assignedTo: 'Emily Davis',
+   266→    satisfaction: 4,
+   267→    created: '2026-02-27T08:30:00Z',
+   268→    customer: 'DataDriven Retail',
+   269→    description: 'The analytics dashboard shows data from the previous day when "Today" is selected. The timezone is set correctly to EST.',
+   270→    replies: [
+   271→      { author: 'Emily Davis', message: 'This was a timezone offset bug in the date picker. Fixed in the latest release. Please clear your browser cache and reload.', time: '2026-02-27T10:00:00Z' },
+   272→    ],
+   273→  },
+   274→];
+   275→
+   276→const demoSlaConfigs: SlaConfig[] = [
+   277→  { id: 'sla-1', planName: 'Free', responseTime: 48, resolutionTime: 72, priority: 'Standard', channels: ['Email'], active: true },
+   278→  { id: 'sla-2', planName: 'Starter', responseTime: 24, resolutionTime: 48, priority: 'Standard', channels: ['Email', 'Chat'], active: true },
+   279→  { id: 'sla-3', planName: 'Growth', responseTime: 12, resolutionTime: 24, priority: 'High', channels: ['Email', 'Chat', 'Phone'], active: true },
+   280→  { id: 'sla-4', planName: 'Pro', responseTime: 6, resolutionTime: 12, priority: 'Critical', channels: ['Email', 'Chat', 'Phone', 'Slack'], active: true },
+   281→  { id: 'sla-5', planName: 'Enterprise', responseTime: 1, resolutionTime: 4, priority: 'Critical', channels: ['Email', 'Chat', 'Phone', 'Slack', 'Dedicated CSM'], active: true },
+   282→];
+   283→
+   284→const demoKbCategories: KbCategory[] = [
+   285→  {
+   286→    id: 'kb-1', name: 'Getting Started', articleCount: 12, icon: <Zap className="h-5 w-5" />, color: 'bg-emerald-100 text-emerald-700',
+   287→    articles: [
+   288→      { id: 'a1', title: 'Setting up your first store', views: 3420, helpfulPercent: 94, status: 'published' },
+   289→      { id: 'a2', title: 'Configuring payment methods', views: 2810, helpfulPercent: 89, status: 'published' },
+   290→      { id: 'a3', title: 'Adding your first product', views: 2560, helpfulPercent: 92, status: 'published' },
+   291→      { id: 'a4', title: 'Understanding the dashboard', views: 1890, helpfulPercent: 87, status: 'published' },
+   292→      { id: 'a5', title: 'Quick start checklist (draft)', views: 340, helpfulPercent: 78, status: 'draft' },
+   293→    ],
+   294→  },
+   295→  {
+   296→    id: 'kb-2', name: 'Billing & Payments', articleCount: 8, icon: <CheckCircle className="h-5 w-5" />, color: 'bg-amber-100 text-amber-700',
+   297→    articles: [
+   298→      { id: 'b1', title: 'Subscription billing cycle explained', views: 1980, helpfulPercent: 91, status: 'published' },
+   299→      { id: 'b2', title: 'How to update your billing information', views: 1540, helpfulPercent: 88, status: 'published' },
+   300→      { id: 'b3', title: 'Tax calculation for EU customers', views: 1320, helpfulPercent: 85, status: 'published' },
+   301→      { id: 'b4', title: 'Refund policy and processing', views: 1100, helpfulPercent: 82, status: 'published' },
+   302→    ],
+   303→  },
+   304→  {
+   305→    id: 'kb-3', name: 'Technical', articleCount: 15, icon: <Settings className="h-5 w-5" />, color: 'bg-rose-100 text-rose-700',
+   306→    articles: [
+   307→      { id: 'c1', title: 'Troubleshooting 502 gateway errors', views: 4200, helpfulPercent: 96, status: 'published' },
+   308→      { id: 'c2', title: 'CDN cache invalidation guide', views: 3100, helpfulPercent: 90, status: 'published' },
+   309→      { id: 'c3', title: 'Database connection pool tuning', views: 2400, helpfulPercent: 88, status: 'published' },
+   310→      { id: 'c4', title: 'Webhook debugging techniques', views: 2100, helpfulPercent: 92, status: 'published' },
+   311→      { id: 'c5', title: 'Performance optimization tips', views: 1900, helpfulPercent: 86, status: 'published' },
+   312→      { id: 'c6', title: 'SSR hydration mismatch fixes (draft)', views: 120, helpfulPercent: 0, status: 'draft' },
+   313→    ],
+   314→  },
+   315→  {
+   316→    id: 'kb-4', name: 'API & Integration', articleCount: 10, icon: <Zap className="h-5 w-5" />, color: 'bg-violet-100 text-violet-700',
+   317→    articles: [
+   318→      { id: 'd1', title: 'REST API authentication guide', views: 5600, helpfulPercent: 95, status: 'published' },
+   319→      { id: 'd2', title: 'Webhook event types reference', views: 3800, helpfulPercent: 93, status: 'published' },
+   320→      { id: 'd3', title: 'Rate limiting and quotas', views: 2900, helpfulPercent: 90, status: 'published' },
+   321→      { id: 'd4', title: 'GraphQL schema documentation', views: 2200, helpfulPercent: 87, status: 'published' },
+   322→      { id: 'd5', title: 'Third-party marketplace integration', views: 1800, helpfulPercent: 84, status: 'published' },
+   323→    ],
+   324→  },
+   325→  {
+   326→    id: 'kb-5', name: 'Troubleshooting', articleCount: 9, icon: <AlertCircle className="h-5 w-5" />, color: 'bg-orange-100 text-orange-700',
+   327→    articles: [
+   328→      { id: 'e1', title: 'Why is my store loading slowly?', views: 6100, helpfulPercent: 93, status: 'published' },
+   329→      { id: 'e2', title: 'Fixing broken product images', views: 4500, helpfulPercent: 91, status: 'published' },
+   330→      { id: 'e3', title: 'Email notifications not sending', views: 3200, helpfulPercent: 88, status: 'published' },
+   331→      { id: 'e4', title: 'SSL certificate renewal issues', views: 2700, helpfulPercent: 85, status: 'published' },
+   332→    ],
+   333→  },
+   334→];
+   335→
+   336→const demoAiResponses: AiResponse[] = [
+   337→  { id: 'ai-1', question: 'How do I reset my password?', answer: 'You can reset your password by going to Settings > Security > Change Password, or use the "Forgot Password" link on the login page. A reset email will be sent to your registered address.', confidence: 0.96, action: 'auto_replied', timestamp: '2026-03-04T08:12:00Z' },
+   338→  { id: 'ai-2', question: 'My checkout page is showing an error code E-5021', answer: 'Error E-5021 indicates a payment processor communication failure. Please verify your payment gateway credentials in Settings > Payments, and ensure your API keys are current.', confidence: 0.88, action: 'auto_replied', timestamp: '2026-03-04T08:05:00Z' },
+   339→  { id: 'ai-3', question: 'Can you help me migrate 50,000 products from Magento?', answer: 'This is a complex migration that requires custom mapping and validation. I\'m escalating this to our migration specialists who can provide a tailored migration plan.', confidence: 0.62, action: 'escalated', timestamp: '2026-03-04T07:58:00Z' },
+   340→  { id: 'ai-4', question: 'How do I set up a discount code for 20% off?', answer: 'Navigate to Marketing > Promotions > Create Coupon. Set the discount type to "Percentage" and enter 20. You can configure usage limits, date ranges, and product restrictions on the same page.', confidence: 0.94, action: 'auto_replied', timestamp: '2026-03-04T07:45:00Z' },
+   341→  { id: 'ai-5', question: 'The tax calculation is wrong for my Canadian store', answer: 'Canadian tax requires configuring provincial tax rates. Go to Settings > Tax > Regions and enable Canada with the appropriate province rates. For HST provinces, use the combined rate.', confidence: 0.73, action: 'escalated', timestamp: '2026-03-04T07:32:00Z' },
+   342→  { id: 'ai-6', question: 'How to connect my Shopify store?', answer: 'Go to Settings > Integrations > Shopify and click "Connect". Enter your Shopify store URL and authorize the connection. Your products and orders will sync automatically within 15 minutes.', confidence: 0.91, action: 'auto_replied', timestamp: '2026-03-04T07:20:00Z' },
+   343→  { id: 'ai-7', question: 'What are the API rate limits for the Pro plan?', answer: 'The Pro plan includes 10,000 API calls per hour with burst capacity up to 500 requests per minute. You can monitor usage in your API dashboard under Developer Settings.', confidence: 0.97, action: 'auto_replied', timestamp: '2026-03-04T07:10:00Z' },
+   344→  { id: 'ai-8', question: 'I need a custom report that combines sales and inventory data', answer: 'Custom cross-domain reports require our analytics team\'s assistance. I\'m escalating this request with details about your requirements so they can build the report template for you.', confidence: 0.55, action: 'escalated', timestamp: '2026-03-04T06:55:00Z' },
+   345→];
+   346→
+   347→// ─── Helpers ─────────────────────────────────────────────────────────────────
+   348→
+   349→function priorityBadge(priority: string) {
+   350→  const map: Record<string, { label: string; className: string }> = {
+   351→    critical: { label: 'Critical', className: 'bg-red-100 text-red-800 border-red-200' },
+   352→    high: { label: 'High', className: 'bg-orange-100 text-orange-800 border-orange-200' },
+   353→    medium: { label: 'Medium', className: 'bg-amber-100 text-amber-800 border-amber-200' },
+   354→    low: { label: 'Low', className: 'bg-slate-100 text-slate-700 border-slate-200' },
+   355→  };
+   356→  const p = map[priority] ?? map.low;
+   357→  return <Badge variant="outline" className={p.className}>{p.label}</Badge>;
+   358→}
+   359→
+   360→function statusBadge(status: string) {
+   361→  const map: Record<string, { label: string; className: string }> = {
+   362→    open: { label: 'Open', className: 'bg-blue-100 text-blue-800 border-blue-200' },
+   363→    in_progress: { label: 'In Progress', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+   364→    sla_at_risk: { label: 'SLA At Risk', className: 'bg-red-100 text-red-800 border-red-200' },
+   365→    resolved: { label: 'Resolved', className: 'bg-green-100 text-green-800 border-green-200' },
+   366→    closed: { label: 'Closed', className: 'bg-slate-100 text-slate-600 border-slate-200' },
+   367→  };
+   368→  const s = map[status] ?? map.open;
+   369→  return <Badge variant="outline" className={s.className}>{s.label}</Badge>;
+   370→}
+   371→
+   372→function satisfactionStars(rating: number | null) {
+   373→  if (rating === null) return <span className="text-muted-foreground text-xs">—</span>;
+   374→  return (
+   375→    <div className="flex items-center gap-1">
+   376→      {Array.from({ length: 5 }, (_, i) => (
+   377→        <span key={i} className={i < rating ? 'text-amber-400' : 'text-slate-200'}>★</span>
+   378→      ))}
+   379→    </div>
+   380→  );
+   381→}
+   382→
+   383→function formatSlaCountdown(deadline: string): string {
+   384→  const now = new Date('2026-03-04T09:00:00Z');
+   385→  const end = new Date(deadline);
+   386→  const diff = end.getTime() - now.getTime();
+   387→  if (diff <= 0) return 'Overdue';
+   388→  const hours = Math.floor(diff / (1000 * 60 * 60));
+   389→  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+   390→  if (hours < 4) return `${hours}h ${mins}m`;
+   391→  return `${hours}h`;
+   392→}
+   393→
+   394→function slaCountdownColor(deadline: string, status: string): string {
+   395→  if (status === 'resolved' || status === 'closed') return 'text-slate-400';
+   396→  const now = new Date('2026-03-04T09:00:00Z');
+   397→  const end = new Date(deadline);
+   398→  const diff = end.getTime() - now.getTime();
+   399→  if (diff <= 0) return 'text-red-600 font-semibold';
+   400→  if (diff < 4 * 60 * 60 * 1000) return 'text-red-500 font-semibold';
+   401→  if (diff < 12 * 60 * 60 * 1000) return 'text-amber-600';
+   402→  return 'text-emerald-600';
+   403→}
+   404→
+   405→// ─── Component ───────────────────────────────────────────────────────────────
+   406→
+   407→export function AdminSupportOps() {
+   408→  // Tickets state
+   409→  const [expandedTicket, setExpandedTicket] = useState<string | null>(null);
+   410→  const [ticketFilterStatus, setTicketFilterStatus] = useState('all');
+   411→  const [ticketFilterPriority, setTicketFilterPriority] = useState('all');
+   412→  const [ticketFilterCategory, setTicketFilterCategory] = useState('all');
+   413→
+   414→  // SLA Config state
+   415→  const [slaConfigs, setSlaConfigs] = useState<SlaConfig[]>(demoSlaConfigs);
+   416→  const [editingSla, setEditingSla] = useState<SlaConfig | null>(null);
+   417→  const [newSlaOpen, setNewSlaOpen] = useState(false);
+   418→  const [newSla, setNewSla] = useState<Partial<SlaConfig>>({ planName: '', responseTime: 24, resolutionTime: 48, priority: 'Standard', channels: ['Email'], active: true });
+   419→
+   420→  // Knowledge Base state
+   421→  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+   422→  const [kbSearch, setKbSearch] = useState('');
+   423→  const [addArticleOpen, setAddArticleOpen] = useState(false);
+   424→  const [newArticle, setNewArticle] = useState({ title: '', category: 'Getting Started' });
+   425→
+   426→  // AI Agent state
+   427→  const [aiActive, setAiActive] = useState(true);
+   428→  const [confidenceThreshold, setConfidenceThreshold] = useState(80);
+   429→  const [autoReplyCategories, setAutoReplyCategories] = useState({
+   430→    'Getting Started': true,
+   431→    'Billing & Payments': true,
+   432→    'Technical': false,
+   433→    'API & Integration': false,
+   434→    'Troubleshooting': true,
+   435→  });
+   436→
+   437→  // Filtered tickets
+   438→  const filteredTickets = demoTickets.filter((t) => {
+   439→    if (ticketFilterStatus !== 'all' && t.status !== ticketFilterStatus) return false;
+   440→    if (ticketFilterPriority !== 'all' && t.priority !== ticketFilterPriority) return false;
+   441→    if (ticketFilterCategory !== 'all' && t.category !== ticketFilterCategory) return false;
+   442→    return true;
+   443→  });
+   444→
+   445→  // Filtered KB articles
+   446→  const filteredKbCategories = selectedCategory
+   447→    ? demoKbCategories.filter((c) => c.id === selectedCategory)
+   448→    : demoKbCategories;
+   449→
+   450→  const searchFilteredCategories = kbSearch
+   451→    ? filteredKbCategories.map((c) => ({
+   452→        ...c,
+   453→        articles: c.articles.filter((a) => a.title.toLowerCase().includes(kbSearch.toLowerCase())),
+   454→      })).filter((c) => c.articles.length > 0)
+   455→    : filteredKbCategories;
+   456→
+   457→  // Stats
+   458→  const openCount = demoTickets.filter((t) => t.status === 'open').length;
+   459→  const inProgressCount = demoTickets.filter((t) => t.status === 'in_progress').length;
+   460→  const slaAtRiskCount = demoTickets.filter((t) => t.status === 'sla_at_risk').length;
+   461→  const resolvedToday = 31;
+   462→
+   463→  return (
+   464→    <div className="space-y-6">
+   465→      {/* Header */}
+   466→      <div className="flex items-center gap-3">
+   467→        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100">
+   468→          <Headphones className="h-5 w-5 text-emerald-700" />
+   469→        </div>
+   470→        <div>
+   471→          <h2 className="text-xl font-bold tracking-tight">Customer Support Operations</h2>
+   472→          <p className="text-sm text-muted-foreground">SLA management, knowledge base, and AI-powered support</p>
+   473→        </div>
+   474→      </div>
+   475→
+   476→      <Tabs defaultValue="tickets" className="space-y-4">
+   477→        <TabsList className="bg-slate-100 p-1">
+   478→          <TabsTrigger value="tickets" className="gap-1.5 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+   479→            <MessageSquare className="h-3.5 w-3.5" /> Tickets
+   480→          </TabsTrigger>
+   481→          <TabsTrigger value="sla" className="gap-1.5 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+   482→            <Clock className="h-3.5 w-3.5" /> SLA Config
+   483→          </TabsTrigger>
+   484→          <TabsTrigger value="kb" className="gap-1.5 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+   485→            <BookOpen className="h-3.5 w-3.5" /> Knowledge Base
+   486→          </TabsTrigger>
+   487→          <TabsTrigger value="ai" className="gap-1.5 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+   488→            <Bot className="h-3.5 w-3.5" /> AI Agent
+   489→          </TabsTrigger>
+   490→        </TabsList>
+   491→
+   492→        {/* ─── TICKETS TAB ───────────────────────────────────────────────── */}
+   493→        <TabsContent value="tickets" className="space-y-4">
+   494→          {/* Stats Row */}
+   495→          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+   496→            <Card className="border-0 shadow-sm">
+   497→              <CardContent className="p-4">
+   498→                <div className="flex items-center gap-2">
+   499→                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-100">
+   500→                    <MessageSquare className="h-4 w-4 text-blue-600" />
+   501→                  </div>
+   502→                  <div>
+   503→                    <p className="text-2xl font-bold">{openCount}</p>
+   504→                    <p className="text-xs text-muted-foreground">Open</p>
+   505→                  </div>
+   506→                </div>
+   507→              </CardContent>
+   508→            </Card>
+   509→            <Card className="border-0 shadow-sm">
+   510→              <CardContent className="p-4">
+   511→                <div className="flex items-center gap-2">
+   512→                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-100">
+   513→                    <Users className="h-4 w-4 text-emerald-600" />
+   514→                  </div>
+   515→                  <div>
+   516→                    <p className="text-2xl font-bold">{inProgressCount}</p>
+   517→                    <p className="text-xs text-muted-foreground">In Progress</p>
+   518→                  </div>
+   519→                </div>
+   520→              </CardContent>
+   521→            </Card>
+   522→            <Card className="border-0 shadow-sm">
+   523→              <CardContent className="p-4">
+   524→                <div className="flex items-center gap-2">
+   525→                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-red-100">
+   526→                    <AlertCircle className="h-4 w-4 text-red-600" />
+   527→                  </div>
+   528→                  <div>
+   529→                    <p className="text-2xl font-bold">{slaAtRiskCount}</p>
+   530→                    <p className="text-xs text-muted-foreground">SLA At Risk</p>
+   531→                  </div>
+   532→                </div>
+   533→              </CardContent>
+   534→            </Card>
+   535→            <Card className="border-0 shadow-sm">
+   536→              <CardContent className="p-4">
+   537→                <div className="flex items-center gap-2">
+   538→                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-green-100">
+   539→                    <CheckCircle className="h-4 w-4 text-green-600" />
+   540→                  </div>
+   541→                  <div>
+   542→                    <p className="text-2xl font-bold">{resolvedToday}</p>
+   543→                    <p className="text-xs text-muted-foreground">Resolved Today</p>
+   544→                  </div>
+   545→                </div>
+   546→              </CardContent>
+   547→            </Card>
+   548→            <Card className="border-0 shadow-sm col-span-2 sm:col-span-1">
+   549→              <CardContent className="p-4">
+   550→                <div className="flex items-center gap-2">
+   551→                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-amber-100">
+   552→                    <Clock className="h-4 w-4 text-amber-600" />
+   553→                  </div>
+   554→                  <div>
+   555→                    <p className="text-2xl font-bold">2.4h</p>
+   556→                    <p className="text-xs text-muted-foreground">Avg Response</p>
+   557→                  </div>
+   558→                </div>
+   559→              </CardContent>
+   560→            </Card>
+   561→          </div>
+   562→
+   563→          {/* Filter Bar */}
+   564→          <Card className="border-0 shadow-sm">
+   565→            <CardContent className="p-4">
+   566→              <div className="flex flex-wrap items-center gap-3">
+   567→                <Filter className="h-4 w-4 text-muted-foreground" />
+   568→                <Select value={ticketFilterStatus} onValueChange={setTicketFilterStatus}>
+   569→                  <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
+   570→                  <SelectContent>
+   571→                    <SelectItem value="all">All Statuses</SelectItem>
+   572→                    <SelectItem value="open">Open</SelectItem>
+   573→                    <SelectItem value="in_progress">In Progress</SelectItem>
+   574→                    <SelectItem value="sla_at_risk">SLA At Risk</SelectItem>
+   575→                    <SelectItem value="resolved">Resolved</SelectItem>
+   576→                  </SelectContent>
+   577→                </Select>
+   578→                <Select value={ticketFilterPriority} onValueChange={setTicketFilterPriority}>
+   579→                  <SelectTrigger className="w-[150px]"><SelectValue placeholder="Priority" /></SelectTrigger>
+   580→                  <SelectContent>
+   581→                    <SelectItem value="all">All Priorities</SelectItem>
+   582→                    <SelectItem value="critical">Critical</SelectItem>
+   583→                    <SelectItem value="high">High</SelectItem>
+   584→                    <SelectItem value="medium">Medium</SelectItem>
+   585→                    <SelectItem value="low">Low</SelectItem>
+   586→                  </SelectContent>
+   587→                </Select>
+   588→                <Select value={ticketFilterCategory} onValueChange={setTicketFilterCategory}>
+   589→                  <SelectTrigger className="w-[170px]"><SelectValue placeholder="Category" /></SelectTrigger>
+   590→                  <SelectContent>
+   591→                    <SelectItem value="all">All Categories</SelectItem>
+   592→                    <SelectItem value="Technical">Technical</SelectItem>
+   593→                    <SelectItem value="Billing & Payments">Billing & Payments</SelectItem>
+   594→                    <SelectItem value="Getting Started">Getting Started</SelectItem>
+   595→                    <SelectItem value="API & Integration">API & Integration</SelectItem>
+   596→                    <SelectItem value="Troubleshooting">Troubleshooting</SelectItem>
+   597→                  </SelectContent>
+   598→                </Select>
+   599→                <Badge variant="secondary" className="ml-auto">{filteredTickets.length} tickets</Badge>
+   600→              </div>
+   601→            </CardContent>
+   602→          </Card>
+   603→
+   604→          {/* Tickets Table */}
+   605→          <Card className="border-0 shadow-sm">
+   606→            <CardContent className="p-0">
+   607→              <Table>
+   608→                <TableHeader>
+   609→                  <TableRow className="bg-slate-50/80">
+   610→                    <TableHead className="w-[90px]">Ticket #</TableHead>
+   611→                    <TableHead>Subject</TableHead>
+   612→                    <TableHead className="hidden md:table-cell">Category</TableHead>
+   613→                    <TableHead className="w-[90px]">Priority</TableHead>
+   614→                    <TableHead className="w-[110px]">Status</TableHead>
+   615→                    <TableHead className="w-[100px]">SLA</TableHead>
+   616→                    <TableHead className="hidden lg:table-cell w-[120px]">Assigned</TableHead>
+   617→                    <TableHead className="hidden xl:table-cell w-[80px]">Rating</TableHead>
+   618→                    <TableHead className="hidden sm:table-cell w-[100px]">Created</TableHead>
+   619→                  </TableRow>
+   620→                </TableHeader>
+   621→                <TableBody>
+   622→                  {filteredTickets.map((ticket) => (
+   623→                    <React.Fragment key={ticket.id}>
+   624→                      <TableRow
+   625→                        className="cursor-pointer hover:bg-emerald-50/50 transition-colors"
+   626→                        onClick={() => setExpandedTicket(expandedTicket === ticket.id ? null : ticket.id)}
+   627→                      >
+   628→                        <TableCell className="font-mono text-xs text-emerald-700 font-medium">{ticket.id}</TableCell>
+   629→                        <TableCell className="font-medium max-w-[250px] truncate">{ticket.subject}</TableCell>
+   630→                        <TableCell className="hidden md:table-cell text-muted-foreground text-sm">{ticket.category}</TableCell>
+   631→                        <TableCell>{priorityBadge(ticket.priority)}</TableCell>
+   632→                        <TableCell>{statusBadge(ticket.status)}</TableCell>
+   633→                        <TableCell>
+   634→                          <span className={`text-sm font-medium ${slaCountdownColor(ticket.slaDeadline, ticket.status)}`}>
+   635→                            {ticket.status === 'resolved' || ticket.status === 'closed' ? 'Met' : formatSlaCountdown(ticket.slaDeadline)}
+   636→                          </span>
+   637→                        </TableCell>
+   638→                        <TableCell className="hidden lg:table-cell text-sm">{ticket.assignedTo}</TableCell>
+   639→                        <TableCell className="hidden xl:table-cell">{satisfactionStars(ticket.satisfaction)}</TableCell>
+   640→                        <TableCell className="hidden sm:table-cell text-xs text-muted-foreground">
+   641→                          {new Date(ticket.created).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+   642→                        </TableCell>
+   643→                      </TableRow>
+   644→                      {/* Expanded Ticket Detail */}
+   645→                      {expandedTicket === ticket.id && (
+   646→                        <TableRow>
+   647→                          <TableCell colSpan={9} className="bg-slate-50/50 p-0">
+   648→                            <div className="p-5 space-y-4">
+   649→                              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+   650→                                <div className="space-y-1">
+   651→                                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Customer</p>
+   652→                                  <p className="text-sm font-medium">{ticket.customer}</p>
+   653→                                </div>
+   654→                                <div className="space-y-1">
+   655→                                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">SLA Deadline</p>
+   656→                                  <p className="text-sm">{new Date(ticket.slaDeadline).toLocaleString()}</p>
+   657→                                </div>
+   658→                                <div className="space-y-1">
+   659→                                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Assigned To</p>
+   660→                                  <p className="text-sm font-medium">{ticket.assignedTo}</p>
+   661→                                </div>
+   662→                              </div>
+   663→                              <Separator />
+   664→                              <div className="space-y-2">
+   665→                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Description</p>
+   666→                                <p className="text-sm leading-relaxed">{ticket.description}</p>
+   667→                              </div>
+   668→                              {ticket.replies.length > 0 && (
+   669→                                <>
+   670→                                  <Separator />
+   671→                                  <div className="space-y-3">
+   672→                                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+   673→                                      Replies ({ticket.replies.length})
+   674→                                    </p>
+   675→                                    {ticket.replies.map((reply, idx) => (
+   676→                                      <div key={idx} className="flex gap-3">
+   677→                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+   678→                                          <Users className="h-3.5 w-3.5" />
+   679→                                        </div>
+   680→                                        <div className="flex-1 space-y-1">
+   681→                                          <div className="flex items-center gap-2">
+   682→                                            <p className="text-sm font-medium">{reply.author}</p>
+   683→                                            <p className="text-xs text-muted-foreground">
+   684→                                              {new Date(reply.time).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+   685→                                            </p>
+   686→                                          </div>
+   687→                                          <p className="text-sm text-muted-foreground">{reply.message}</p>
+   688→                                        </div>
+   689→                                      </div>
+   690→                                    ))}
+   691→                                  </div>
+   692→                                </>
+   693→                              )}
+   694→                              <div className="flex gap-2 pt-2">
+   695→                                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+   696→                                  <MessageSquare className="h-3.5 w-3.5 mr-1" /> Reply
+   697→                                </Button>
+   698→                                <Button size="sm" variant="outline">Escalate</Button>
+   699→                                <Button size="sm" variant="outline">Resolve</Button>
+   700→                              </div>
+   701→                            </div>
+   702→                          </TableCell>
+   703→                        </TableRow>
+   704→                      )}
+   705→                    </React.Fragment>
+   706→                  ))}
+   707→                </TableBody>
+   708→              </Table>
+   709→            </CardContent>
+   710→          </Card>
+   711→        </TabsContent>
+   712→
+   713→        {/* ─── SLA CONFIG TAB ────────────────────────────────────────────── */}
+   714→        <TabsContent value="sla" className="space-y-4">
+   715→          <div className="flex items-center justify-between">
+   716→            <div>
+   717→              <h3 className="text-lg font-semibold">SLA Configuration</h3>
+   718→              <p className="text-sm text-muted-foreground">Define response and resolution times by subscription plan</p>
+   719→            </div>
+   720→            <Dialog open={newSlaOpen} onOpenChange={setNewSlaOpen}>
+   721→              <DialogTrigger asChild>
+   722→                <Button className="bg-emerald-600 hover:bg-emerald-700">
+   723→                  <Plus className="h-4 w-4 mr-1" /> Add SLA Config
+   724→                </Button>
+   725→              </DialogTrigger>
+   726→              <DialogContent>
+   727→                <DialogHeader>
+   728→                  <DialogTitle>Add New SLA Configuration</DialogTitle>
+   729→                </DialogHeader>
+   730→                <div className="space-y-4 pt-2">
+   731→                  <div className="space-y-2">
+   732→                    <Label>Plan Name</Label>
+   733→                    <Input value={newSla.planName} onChange={(e) => setNewSla({ ...newSla, planName: e.target.value })} placeholder="e.g. Premium" />
+   734→                  </div>
+   735→                  <div className="grid grid-cols-2 gap-4">
+   736→                    <div className="space-y-2">
+   737→                      <Label>Response Time (hrs)</Label>
+   738→                      <Input type="number" value={newSla.responseTime ?? 24} onChange={(e) => setNewSla({ ...newSla, responseTime: Number(e.target.value) })} />
+   739→                    </div>
+   740→                    <div className="space-y-2">
+   741→                      <Label>Resolution Time (hrs)</Label>
+   742→                      <Input type="number" value={newSla.resolutionTime ?? 48} onChange={(e) => setNewSla({ ...newSla, resolutionTime: Number(e.target.value) })} />
+   743→                    </div>
+   744→                  </div>
+   745→                  <div className="space-y-2">
+   746→                    <Label>Priority Level</Label>
+   747→                    <Select value={newSla.priority ?? 'Standard'} onValueChange={(v) => setNewSla({ ...newSla, priority: v })}>
+   748→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   749→                      <SelectContent>
+   750→                        <SelectItem value="Standard">Standard</SelectItem>
+   751→                        <SelectItem value="High">High</SelectItem>
+   752→                        <SelectItem value="Critical">Critical</SelectItem>
+   753→                      </SelectContent>
+   754→                    </Select>
+   755→                  </div>
+   756→                  <Button
+   757→                    className="w-full bg-emerald-600 hover:bg-emerald-700"
+   758→                    onClick={() => {
+   759→                      if (newSla.planName) {
+   760→                        setSlaConfigs([...slaConfigs, {
+   761→                          id: `sla-${slaConfigs.length + 1}`,
+   762→                          planName: newSla.planName,
+   763→                          responseTime: newSla.responseTime ?? 24,
+   764→                          resolutionTime: newSla.resolutionTime ?? 48,
+   765→                          priority: newSla.priority ?? 'Standard',
+   766→                          channels: newSla.channels ?? ['Email'],
+   767→                          active: true,
+   768→                        }]);
+   769→                        setNewSla({ planName: '', responseTime: 24, resolutionTime: 48, priority: 'Standard', channels: ['Email'], active: true });
+   770→                        setNewSlaOpen(false);
+   771→                      }
+   772→                    }}
+   773→                  >
+   774→                    Create Configuration
+   775→                  </Button>
+   776→                </div>
+   777→              </DialogContent>
+   778→            </Dialog>
+   779→          </div>
+   780→
+   781→          <Card className="border-0 shadow-sm">
+   782→            <CardContent className="p-0">
+   783→              <Table>
+   784→                <TableHeader>
+   785→                  <TableRow className="bg-slate-50/80">
+   786→                    <TableHead>Plan Name</TableHead>
+   787→                    <TableHead>Response Time</TableHead>
+   788→                    <TableHead>Resolution Time</TableHead>
+   789→                    <TableHead>Priority</TableHead>
+   790→                    <TableHead>Channels</TableHead>
+   791→                    <TableHead className="w-[80px]">Active</TableHead>
+   792→                    <TableHead className="w-[80px]">Actions</TableHead>
+   793→                  </TableRow>
+   794→                </TableHeader>
+   795→                <TableBody>
+   796→                  {slaConfigs.map((sla) => (
+   797→                    <TableRow key={sla.id}>
+   798→                      <TableCell>
+   799→                        <div className="flex items-center gap-2">
+   800→                          <div className={`flex h-7 w-7 items-center justify-center rounded-md ${
+   801→                            sla.planName === 'Enterprise' ? 'bg-amber-100' :
+   802→                            sla.planName === 'Pro' ? 'bg-emerald-100' :
+   803→                            sla.planName === 'Growth' ? 'bg-teal-100' :
+   804→                            sla.planName === 'Starter' ? 'bg-sky-100' :
+   805→                            'bg-slate-100'
+   806→                          }`}>
+   807→                            <Zap className={`h-3.5 w-3.5 ${
+   808→                              sla.planName === 'Enterprise' ? 'text-amber-600' :
+   809→                              sla.planName === 'Pro' ? 'text-emerald-600' :
+   810→                              sla.planName === 'Growth' ? 'text-teal-600' :
+   811→                              sla.planName === 'Starter' ? 'text-sky-600' :
+   812→                              'text-slate-500'
+   813→                            }`} />
+   814→                          </div>
+   815→                          <span className="font-medium">{sla.planName}</span>
+   816→                        </div>
+   817→                      </TableCell>
+   818→                      <TableCell>
+   819→                        <div className="flex items-center gap-1.5">
+   820→                          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+   821→                          <span className="font-medium">{sla.responseTime}h</span>
+   822→                        </div>
+   823→                      </TableCell>
+   824→                      <TableCell>
+   825→                        <div className="flex items-center gap-1.5">
+   826→                          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+   827→                          <span className="font-medium">{sla.resolutionTime}h</span>
+   828→                        </div>
+   829→                      </TableCell>
+   830→                      <TableCell>{priorityBadge(sla.priority.toLowerCase())}</TableCell>
+   831→                      <TableCell>
+   832→                        <div className="flex flex-wrap gap-1">
+   833→                          {sla.channels.map((ch) => (
+   834→                            <Badge key={ch} variant="secondary" className="text-xs">{ch}</Badge>
+   835→                          ))}
+   836→                        </div>
+   837→                      </TableCell>
+   838→                      <TableCell>
+   839→                        <Switch
+   840→                          checked={sla.active}
+   841→                          onCheckedChange={(checked) => {
+   842→                            setSlaConfigs(slaConfigs.map((s) => s.id === sla.id ? { ...s, active: checked } : s));
+   843→                          }}
+   844→                        />
+   845→                      </TableCell>
+   846→                      <TableCell>
+   847→                        <Button
+   848→                          size="sm"
+   849→                          variant="ghost"
+   850→                          className="h-7 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+   851→                          onClick={() => setEditingSla(sla)}
+   852→                        >
+   853→                          Edit
+   854→                        </Button>
+   855→                      </TableCell>
+   856→                    </TableRow>
+   857→                  ))}
+   858→                </TableBody>
+   859→              </Table>
+   860→            </CardContent>
+   861→          </Card>
+   862→
+   863→          {/* Edit SLA Dialog */}
+   864→          <Dialog open={!!editingSla} onOpenChange={(open) => { if (!open) setEditingSla(null); }}>
+   865→            <DialogContent>
+   866→              <DialogHeader>
+   867→                <DialogTitle>Edit SLA — {editingSla?.planName}</DialogTitle>
+   868→              </DialogHeader>
+   869→              {editingSla && (
+   870→                <div className="space-y-4 pt-2">
+   871→                  <div className="grid grid-cols-2 gap-4">
+   872→                    <div className="space-y-2">
+   873→                      <Label>Response Time (hrs)</Label>
+   874→                      <Input
+   875→                        type="number"
+   876→                        value={editingSla.responseTime}
+   877→                        onChange={(e) => setEditingSla({ ...editingSla, responseTime: Number(e.target.value) })}
+   878→                      />
+   879→                    </div>
+   880→                    <div className="space-y-2">
+   881→                      <Label>Resolution Time (hrs)</Label>
+   882→                      <Input
+   883→                        type="number"
+   884→                        value={editingSla.resolutionTime}
+   885→                        onChange={(e) => setEditingSla({ ...editingSla, resolutionTime: Number(e.target.value) })}
+   886→                      />
+   887→                    </div>
+   888→                  </div>
+   889→                  <div className="space-y-2">
+   890→                    <Label>Priority Level</Label>
+   891→                    <Select value={editingSla.priority} onValueChange={(v) => setEditingSla({ ...editingSla, priority: v })}>
+   892→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   893→                      <SelectContent>
+   894→                        <SelectItem value="Standard">Standard</SelectItem>
+   895→                        <SelectItem value="High">High</SelectItem>
+   896→                        <SelectItem value="Critical">Critical</SelectItem>
+   897→                      </SelectContent>
+   898→                    </Select>
+   899→                  </div>
+   900→                  <Button
+   901→                    className="w-full bg-emerald-600 hover:bg-emerald-700"
+   902→                    onClick={() => {
+   903→                      setSlaConfigs(slaConfigs.map((s) => s.id === editingSla.id ? editingSla : s));
+   904→                      setEditingSla(null);
+   905→                    }}
+   906→                  >
+   907→                    Save Changes
+   908→                  </Button>
+   909→                </div>
+   910→              )}
+   911→            </DialogContent>
+   912→          </Dialog>
+   913→        </TabsContent>
+   914→
+   915→        {/* ─── KNOWLEDGE BASE TAB ────────────────────────────────────────── */}
+   916→        <TabsContent value="kb" className="space-y-4">
+   917→          {/* Search & Actions */}
+   918→          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+   919→            <div className="relative flex-1 max-w-md">
+   920→              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+   921→              <Input
+   922→                placeholder="Search articles..."
+   923→                value={kbSearch}
+   924→                onChange={(e) => setKbSearch(e.target.value)}
+   925→                className="pl-9"
+   926→              />
+   927→            </div>
+   928→            <div className="flex gap-2">
+   929→              <Select value={selectedCategory ?? 'all'} onValueChange={(v) => setSelectedCategory(v === 'all' ? null : v)}>
+   930→                <SelectTrigger className="w-[180px]">
+   931→                  <SelectValue placeholder="All Categories" />
+   932→                </SelectTrigger>
+   933→                <SelectContent>
+   934→                  <SelectItem value="all">All Categories</SelectItem>
+   935→                  {demoKbCategories.map((c) => (
+   936→                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+   937→                  ))}
+   938→                </SelectContent>
+   939→              </Select>
+   940→              <Dialog open={addArticleOpen} onOpenChange={setAddArticleOpen}>
+   941→                <DialogTrigger asChild>
+   942→                  <Button className="bg-emerald-600 hover:bg-emerald-700">
+   943→                    <Plus className="h-4 w-4 mr-1" /> Add Article
+   944→                  </Button>
+   945→                </DialogTrigger>
+   946→                <DialogContent>
+   947→                  <DialogHeader>
+   948→                    <DialogTitle>Add New Article</DialogTitle>
+   949→                  </DialogHeader>
+   950→                  <div className="space-y-4 pt-2">
+   951→                    <div className="space-y-2">
+   952→                      <Label>Article Title</Label>
+   953→                      <Input
+   954→                        value={newArticle.title}
+   955→                        onChange={(e) => setNewArticle({ ...newArticle, title: e.target.value })}
+   956→                        placeholder="Enter article title"
+   957→                      />
+   958→                    </div>
+   959→                    <div className="space-y-2">
+   960→                      <Label>Category</Label>
+   961→                      <Select value={newArticle.category} onValueChange={(v) => setNewArticle({ ...newArticle, category: v })}>
+   962→                        <SelectTrigger><SelectValue /></SelectTrigger>
+   963→                        <SelectContent>
+   964→                          {demoKbCategories.map((c) => (
+   965→                            <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
+   966→                          ))}
+   967→                        </SelectContent>
+   968→                      </Select>
+   969→                    </div>
+   970→                    <div className="space-y-2">
+   971→                      <Label>Content</Label>
+   972→                      <Textarea placeholder="Write article content..." rows={5} />
+   973→                    </div>
+   974→                    <Button
+   975→                      className="w-full bg-emerald-600 hover:bg-emerald-700"
+   976→                      onClick={() => { setAddArticleOpen(false); setNewArticle({ title: '', category: 'Getting Started' }); }}
+   977→                    >
+   978→                      Publish Article
+   979→                    </Button>
+   980→                  </div>
+   981→                </DialogContent>
+   982→              </Dialog>
+   983→            </div>
+   984→          </div>
+   985→
+   986→          {/* Category Cards */}
+   987→          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+   988→            {demoKbCategories.map((cat) => (
+   989→              <Card
+   990→                key={cat.id}
+   991→                className={`border-0 shadow-sm cursor-pointer transition-all hover:shadow-md ${
+   992→                  selectedCategory === cat.id ? 'ring-2 ring-emerald-500' : ''
+   993→                }`}
+   994→                onClick={() => setSelectedCategory(selectedCategory === cat.id ? null : cat.id)}
+   995→              >
+   996→                <CardContent className="p-4 text-center space-y-2">
+   997→                  <div className={`mx-auto flex h-10 w-10 items-center justify-center rounded-lg ${cat.color}`}>
+   998→                    {cat.icon}
+   999→                  </div>
+  1000→                  <p className="font-medium text-sm">{cat.name}</p>
+  1001→                  <p className="text-xs text-muted-foreground">{cat.articleCount} articles</p>
+  1002→                </CardContent>
+  1003→              </Card>
+  1004→            ))}
+  1005→          </div>
+  1006→
+  1007→          {/* Article Lists */}
+  1008→          {searchFilteredCategories.map((cat) => (
+  1009→            <Card key={cat.id} className="border-0 shadow-sm">
+  1010→              <CardHeader className="pb-3">
+  1011→                <div className="flex items-center gap-2">
+  1012→                  <div className={`flex h-7 w-7 items-center justify-center rounded-md ${cat.color}`}>
+  1013→                    {cat.icon}
+  1014→                  </div>
+  1015→                  <CardTitle className="text-base">{cat.name}</CardTitle>
+  1016→                  <Badge variant="secondary" className="ml-auto">{cat.articles.length} articles</Badge>
+  1017→                </div>
+  1018→              </CardHeader>
+  1019→              <CardContent className="p-0">
+  1020→                <Table>
+  1021→                  <TableHeader>
+  1022→                    <TableRow className="bg-slate-50/50">
+  1023→                      <TableHead>Title</TableHead>
+  1024→                      <TableHead className="w-[80px] text-right">Views</TableHead>
+  1025→                      <TableHead className="w-[100px] text-center">Helpful</TableHead>
+  1026→                      <TableHead className="w-[100px] text-center">Status</TableHead>
+  1027→                    </TableRow>
+  1028→                  </TableHeader>
+  1029→                  <TableBody>
+  1030→                    {cat.articles.map((article) => (
+  1031→                      <TableRow key={article.id} className="hover:bg-emerald-50/50 cursor-pointer">
+  1032→                        <TableCell className="font-medium text-sm">{article.title}</TableCell>
+  1033→                        <TableCell className="text-right text-sm text-muted-foreground">{article.views.toLocaleString()}</TableCell>
+  1034→                        <TableCell className="text-center">
+  1035→                          {article.status === 'draft' ? (
+  1036→                            <span className="text-xs text-muted-foreground">—</span>
+  1037→                          ) : (
+  1038→                            <div className="flex items-center justify-center gap-1">
+  1039→                              <Progress value={article.helpfulPercent} className="h-1.5 w-12" />
+  1040→                              <span className="text-xs text-muted-foreground">{article.helpfulPercent}%</span>
+  1041→                            </div>
+  1042→                          )}
+  1043→                        </TableCell>
+  1044→                        <TableCell className="text-center">
+  1045→                          {article.status === 'published' ? (
+  1046→                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-xs">Published</Badge>
+  1047→                          ) : (
+  1048→                            <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200 text-xs">Draft</Badge>
+  1049→                          )}
+  1050→                        </TableCell>
+  1051→                      </TableRow>
+  1052→                    ))}
+  1053→                  </TableBody>
+  1054→                </Table>
+  1055→              </CardContent>
+  1056→            </Card>
+  1057→          ))}
+  1058→        </TabsContent>
+  1059→
+  1060→        {/* ─── AI AGENT TAB ──────────────────────────────────────────────── */}
+  1061→        <TabsContent value="ai" className="space-y-4">
+  1062→          {/* AI Agent Status */}
+  1063→          <Card className="border-0 shadow-sm">
+  1064→            <CardContent className="p-6">
+  1065→              <div className="flex items-center justify-between">
+  1066→                <div className="flex items-center gap-4">
+  1067→                  <div className={`flex h-14 w-14 items-center justify-center rounded-xl ${aiActive ? 'bg-emerald-100' : 'bg-slate-100'}`}>
+  1068→                    <Bot className={`h-7 w-7 ${aiActive ? 'text-emerald-600' : 'text-slate-400'}`} />
+  1069→                  </div>
+  1070→                  <div>
+  1071→                    <h3 className="text-lg font-semibold">AI Support Agent</h3>
+  1072→                    <p className="text-sm text-muted-foreground">
+  1073→                      {aiActive ? 'Actively handling customer inquiries' : 'Currently inactive — manual support only'}
+  1074→                    </p>
+  1075→                  </div>
+  1076→                </div>
+  1077→                <div className="flex items-center gap-3">
+  1078→                  <Badge className={aiActive ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'} variant="outline">
+  1079→                    {aiActive ? 'Active' : 'Inactive'}
+  1080→                  </Badge>
+  1081→                  <Switch checked={aiActive} onCheckedChange={setAiActive} />
+  1082→                </div>
+  1083→              </div>
+  1084→            </CardContent>
+  1085→          </Card>
+  1086→
+  1087→          {/* Auto-Reply Configuration */}
+  1088→          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  1089→            <Card className="border-0 shadow-sm">
+  1090→              <CardHeader className="pb-3">
+  1091→                <CardTitle className="text-base flex items-center gap-2">
+  1092→                  <Settings className="h-4 w-4 text-emerald-600" />
+  1093→                  Auto-Reply Configuration
+  1094→                </CardTitle>
+  1095→              </CardHeader>
+  1096→              <CardContent className="space-y-4">
+  1097→                <div className="space-y-3">
+  1098→                  <p className="text-sm font-medium">Enabled Categories</p>
+  1099→                  {Object.entries(autoReplyCategories).map(([category, enabled]) => (
+  1100→                    <div key={category} className="flex items-center justify-between">
+  1101→                      <span className="text-sm">{category}</span>
+  1102→                      <Switch
+  1103→                        checked={enabled}
+  1104→                        onCheckedChange={(checked) => setAutoReplyCategories({ ...autoReplyCategories, [category]: checked })}
+  1105→                      />
+  1106→                    </div>
+  1107→                  ))}
+  1108→                </div>
+  1109→                <Separator />
+  1110→                <div className="space-y-3">
+  1111→                  <div className="flex items-center justify-between">
+  1112→                    <p className="text-sm font-medium">Confidence Threshold</p>
+  1113→                    <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">{confidenceThreshold}%</Badge>
+  1114→                  </div>
+  1115→                  <Slider
+  1116→                    value={[confidenceThreshold]}
+  1117→                    onValueChange={(v) => setConfidenceThreshold(v[0])}
+  1118→                    min={50}
+  1119→                    max={99}
+  1120→                    step={1}
+  1121→                  />
+  1122→                  <div className="flex justify-between text-xs text-muted-foreground">
+  1123→                    <span>50% (More auto-replies)</span>
+  1124→                    <span>99% (Fewer auto-replies)</span>
+  1125→                  </div>
+  1126→                  <p className="text-xs text-muted-foreground">
+  1127→                    AI responses below this confidence level will be escalated to human agents.
+  1128→                  </p>
+  1129→                </div>
+  1130→              </CardContent>
+  1131→            </Card>
+  1132→
+  1133→            {/* AI Quality Metrics */}
+  1134→            <Card className="border-0 shadow-sm">
+  1135→              <CardHeader className="pb-3">
+  1136→                <CardTitle className="text-base flex items-center gap-2">
+  1137→                  <Zap className="h-4 w-4 text-emerald-600" />
+  1138→                  Response Quality Metrics
+  1139→                </CardTitle>
+  1140→              </CardHeader>
+  1141→              <CardContent className="space-y-4">
+  1142→                <div className="grid grid-cols-2 gap-4">
+  1143→                  <div className="rounded-lg bg-emerald-50 p-4 text-center">
+  1144→                    <p className="text-3xl font-bold text-emerald-700">47</p>
+  1145→                    <p className="text-xs text-emerald-600 mt-1">Auto-replies Today</p>
+  1146→                  </div>
+  1147→                  <div className="rounded-lg bg-amber-50 p-4 text-center">
+  1148→                    <div className="flex items-center justify-center gap-1">
+  1149→                      <p className="text-3xl font-bold text-amber-700">4.2</p>
+  1150→                      <span className="text-sm text-amber-500">/5</span>
+  1151→                    </div>
+  1152→                    <p className="text-xs text-amber-600 mt-1">Customer Satisfaction</p>
+  1153→                  </div>
+  1154→                  <div className="rounded-lg bg-rose-50 p-4 text-center">
+  1155→                    <p className="text-3xl font-bold text-rose-700">12%</p>
+  1156→                    <p className="text-xs text-rose-600 mt-1">Escalation Rate</p>
+  1157→                  </div>
+  1158→                  <div className="rounded-lg bg-teal-50 p-4 text-center">
+  1159→                    <p className="text-3xl font-bold text-teal-700">8s</p>
+  1160→                    <p className="text-xs text-teal-600 mt-1">Avg Response Time</p>
+  1161→                  </div>
+  1162→                </div>
+  1163→                <Separator />
+  1164→                <div className="space-y-2">
+  1165→                  <div className="flex items-center justify-between text-sm">
+  1166→                    <span>Auto-reply accuracy</span>
+  1167→                    <span className="font-medium text-emerald-700">88%</span>
+  1168→                  </div>
+  1169→                  <Progress value={88} className="h-2" />
+  1170→                </div>
+  1171→                <div className="space-y-2">
+  1172→                  <div className="flex items-center justify-between text-sm">
+  1173→                    <span>Customer satisfaction vs human agents</span>
+  1174→                    <span className="font-medium text-amber-600">92%</span>
+  1175→                  </div>
+  1176→                  <Progress value={92} className="h-2" />
+  1177→                </div>
+  1178→                <div className="space-y-2">
+  1179→                  <div className="flex items-center justify-between text-sm">
+  1180→                    <span>First-contact resolution rate</span>
+  1181→                    <span className="font-medium text-emerald-700">76%</span>
+  1182→                  </div>
+  1183→                  <Progress value={76} className="h-2" />
+  1184→                </div>
+  1185→              </CardContent>
+  1186→            </Card>
+  1187→          </div>
+  1188→
+  1189→          {/* Recent AI Responses */}
+  1190→          <Card className="border-0 shadow-sm">
+  1191→            <CardHeader className="pb-3">
+  1192→              <CardTitle className="text-base flex items-center gap-2">
+  1193→                <MessageSquare className="h-4 w-4 text-emerald-600" />
+  1194→                Recent AI Responses
+  1195→              </CardTitle>
+  1196→            </CardHeader>
+  1197→            <CardContent className="p-0">
+  1198→              <div className="max-h-96 overflow-y-auto">
+  1199→                <Table>
+  1200→                  <TableHeader>
+  1201→                    <TableRow className="bg-slate-50/80">
+  1202→                      <TableHead className="w-[60px]">Time</TableHead>
+  1203→                      <TableHead>Question</TableHead>
+  1204→                      <TableHead className="hidden md:table-cell">AI Answer</TableHead>
+  1205→                      <TableHead className="w-[90px] text-center">Confidence</TableHead>
+  1206→                      <TableHead className="w-[110px]">Action</TableHead>
+  1207→                    </TableRow>
+  1208→                  </TableHeader>
+  1209→                  <TableBody>
+  1210→                    {demoAiResponses.map((resp) => (
+  1211→                      <TableRow key={resp.id} className="hover:bg-emerald-50/50">
+  1212→                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+  1213→                          {new Date(resp.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+  1214→                        </TableCell>
+  1215→                        <TableCell className="font-medium text-sm max-w-[200px] truncate">{resp.question}</TableCell>
+  1216→                        <TableCell className="hidden md:table-cell text-sm text-muted-foreground max-w-[280px] truncate">
+  1217→                          {resp.answer}
+  1218→                        </TableCell>
+  1219→                        <TableCell className="text-center">
+  1220→                          <Badge
+  1221→                            variant="outline"
+  1222→                            className={`text-xs ${
+  1223→                              resp.confidence >= 0.9
+  1224→                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+  1225→                                : resp.confidence >= 0.75
+  1226→                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+  1227→                                : 'bg-red-50 text-red-700 border-red-200'
+  1228→                            }`}
+  1229→                          >
+  1230→                            {Math.round(resp.confidence * 100)}%
+  1231→                          </Badge>
+  1232→                        </TableCell>
+  1233→                        <TableCell>
+  1234→                          {resp.action === 'auto_replied' ? (
+  1235→                            <div className="flex items-center gap-1.5">
+  1236→                              <ThumbsUp className="h-3.5 w-3.5 text-emerald-500" />
+  1237→                              <span className="text-xs font-medium text-emerald-700">Auto-replied</span>
+  1238→                            </div>
+  1239→                          ) : (
+  1240→                            <div className="flex items-center gap-1.5">
+  1241→                              <ThumbsDown className="h-3.5 w-3.5 text-amber-500" />
+  1242→                              <span className="text-xs font-medium text-amber-700">Escalated</span>
+  1243→                            </div>
+  1244→                          )}
+  1245→                        </TableCell>
+  1246→                      </TableRow>
+  1247→                    ))}
+  1248→                  </TableBody>
+  1249→                </Table>
+  1250→              </div>
+  1251→            </CardContent>
+  1252→          </Card>
+  1253→
+  1254→          {/* Training Data Management */}
+  1255→          <Card className="border-0 shadow-sm">
+  1256→            <CardHeader className="pb-3">
+  1257→              <CardTitle className="text-base flex items-center gap-2">
+  1258→                <BookOpen className="h-4 w-4 text-emerald-600" />
+  1259→                Training Data Management
+  1260→              </CardTitle>
+  1261→            </CardHeader>
+  1262→            <CardContent className="space-y-4">
+  1263→              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  1264→                <div className="rounded-lg border p-4 space-y-1">
+  1265→                  <p className="text-sm text-muted-foreground">Total Training Pairs</p>
+  1266→                  <p className="text-2xl font-bold">12,847</p>
+  1267→                </div>
+  1268→                <div className="rounded-lg border p-4 space-y-1">
+  1269→                  <p className="text-sm text-muted-foreground">Last Trained</p>
+  1270→                  <p className="text-2xl font-bold">2d ago</p>
+  1271→                </div>
+  1272→                <div className="rounded-lg border p-4 space-y-1">
+  1273→                  <p className="text-sm text-muted-foreground">Model Version</p>
+  1274→                  <p className="text-2xl font-bold">v3.4.1</p>
+  1275→                </div>
+  1276→                <div className="rounded-lg border p-4 space-y-1">
+  1277→                  <p className="text-sm text-muted-foreground">Avg. Accuracy</p>
+  1278→                  <p className="text-2xl font-bold text-emerald-600">94.2%</p>
+  1279→                </div>
+  1280→              </div>
+  1281→              <Separator />
+  1282→              <div className="flex flex-wrap gap-3">
+  1283→                <Button className="bg-emerald-600 hover:bg-emerald-700">
+  1284→                  <Zap className="h-4 w-4 mr-1" /> Retrain Model
+  1285→                </Button>
+  1286→                <Button variant="outline">
+  1287→                  <Plus className="h-4 w-4 mr-1" /> Add Training Data
+  1288→                </Button>
+  1289→                <Button variant="outline">
+  1290→                  <Search className="h-4 w-4 mr-1" /> Review Low Confidence
+  1291→                </Button>
+  1292→                <Button variant="outline">
+  1293→                  <BookOpen className="h-4 w-4 mr-1" /> Export Dataset
+  1294→                </Button>
+  1295→              </div>
+  1296→            </CardContent>
+  1297→          </Card>
+  1298→        </TabsContent>
+  1299→      </Tabs>
+  1300→    </div>
+  1301→  );
+  1302→}
+  1303→
+  1304→export default AdminSupportOps;
+  1305→

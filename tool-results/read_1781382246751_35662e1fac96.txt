@@ -1,0 +1,536 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Shield,
+     5→  Key,
+     6→  AlertTriangle,
+     7→  Bot,
+     8→  Plus,
+     9→  Trash2,
+    10→  Save,
+    11→  RefreshCw,
+    12→  MoreHorizontal,
+    13→  Eye,
+    14→  CheckCircle2,
+    15→  XCircle,
+    16→  AlertOctagon,
+    17→  Clock,
+    18→  Fingerprint,
+    19→  Globe,
+    20→  Link2,
+    21→  ChevronLeft,
+    22→  ChevronRight,
+    23→} from 'lucide-react';
+    24→import React, { useEffect, useState } from 'react';
+    25→import { toast } from 'sonner';
+    26→import { Badge } from '@/components/ui/badge';
+    27→import { Button } from '@/components/ui/button';
+    28→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    29→import {
+    30→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    31→} from '@/components/ui/dialog';
+    32→import {
+    33→  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+    34→} from '@/components/ui/dropdown-menu';
+    35→import { Input } from '@/components/ui/input';
+    36→import { Label } from '@/components/ui/label';
+    37→import { ScrollArea } from '@/components/ui/scroll-area';
+    38→import {
+    39→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    40→} from '@/components/ui/select';
+    41→import { Separator } from '@/components/ui/separator';
+    42→import { Skeleton } from '@/components/ui/skeleton';
+    43→import { Switch } from '@/components/ui/switch';
+    44→import {
+    45→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    46→} from '@/components/ui/table';
+    47→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    48→import { Textarea } from '@/components/ui/textarea';
+    49→import { formatDateTime, timeAgo } from '@/lib/utils-ecommerce';
+    50→
+    51→type SecurityTab = 'sso' | 'fraud-rules' | 'fraud-events' | 'bot-protection';
+    52→
+    53→export function AdminSecurityPro() {
+    54→  const [activeTab, setActiveTab] = useState<SecurityTab>('sso');
+    55→
+    56→  return (
+    57→    <div className="p-4 lg:p-6 space-y-6">
+    58→      <div>
+    59→        <h1 className="text-2xl font-bold tracking-tight">Enterprise Security</h1>
+    60→        <p className="text-muted-foreground">SSO, fraud protection, bot defense and security monitoring</p>
+    61→      </div>
+    62→
+    63→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as SecurityTab)}>
+    64→        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+    65→          <TabsTrigger value="sso">SSO</TabsTrigger>
+    66→          <TabsTrigger value="fraud-rules">Fraud Rules</TabsTrigger>
+    67→          <TabsTrigger value="fraud-events">Fraud Events</TabsTrigger>
+    68→          <TabsTrigger value="bot-protection">Bot Protection</TabsTrigger>
+    69→        </TabsList>
+    70→
+    71→        <TabsContent value="sso" className="mt-4"><SsoTab /></TabsContent>
+    72→        <TabsContent value="fraud-rules" className="mt-4"><FraudRulesTab /></TabsContent>
+    73→        <TabsContent value="fraud-events" className="mt-4"><FraudEventsTab /></TabsContent>
+    74→        <TabsContent value="bot-protection" className="mt-4"><BotProtectionTab /></TabsContent>
+    75→      </Tabs>
+    76→    </div>
+    77→  );
+    78→}
+    79→
+    80→// ==================== SSO TAB ====================
+    81→interface SsoConnection { id: string; name: string; type: string; domain: string; isActive: boolean; lastUsed: string | null; createdAt: string; }
+    82→
+    83→function SsoTab() {
+    84→  const [connections, setConnections] = useState<SsoConnection[]>([]);
+    85→  const [loading, setLoading] = useState(true);
+    86→  const [createOpen, setCreateOpen] = useState(false);
+    87→  const [form, setForm] = useState({ name: '', type: 'oidc', domain: '', clientId: '', clientSecret: '', metadataUrl: '' });
+    88→
+    89→  useEffect(() => { fetchConnections(); }, []);
+    90→
+    91→  async function fetchConnections() {
+    92→    setLoading(true);
+    93→    try {
+    94→      const res = await fetch('/api/saas/sso');
+    95→      if (res.ok) { const json = await res.json(); setConnections(json.data || []); }
+    96→    } catch { console.error('Failed to fetch SSO'); }
+    97→    finally { setLoading(false); }
+    98→  }
+    99→
+   100→  async function handleCreate() {
+   101→    if (!form.name || !form.type) { toast.error('Name and type required'); return; }
+   102→    try {
+   103→      const res = await fetch('/api/saas/sso', {
+   104→        method: 'POST',
+   105→        headers: { 'Content-Type': 'application/json' },
+   106→        body: JSON.stringify(form),
+   107→      });
+   108→      if (res.ok) { toast.success('SSO connection created'); setCreateOpen(false); fetchConnections(); setForm({ name: '', type: 'oidc', domain: '', clientId: '', clientSecret: '', metadataUrl: '' }); }
+   109→      else { const j = await res.json(); toast.error(j.error || 'Failed'); }
+   110→    } catch { toast.error('Failed to create SSO'); }
+   111→  }
+   112→
+   113→  async function handleDelete(id: string) {
+   114→    try {
+   115→      const res = await fetch(`/api/saas/sso`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+   116→      if (res.ok) { toast.success('SSO connection removed'); fetchConnections(); }
+   117→    } catch { toast.error('Failed to remove'); }
+   118→  }
+   119→
+   120→  const typeIcons: Record<string, React.ElementType> = { saml: Key, oidc: Link2, oauth2: Globe };
+   121→  const typeColor: Record<string, string> = { saml: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300', oidc: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300', oauth2: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' };
+   122→
+   123→  return (
+   124→    <div className="space-y-4">
+   125→      <div className="flex justify-end">
+   126→        <Button onClick={() => setCreateOpen(true)} className="bg-emerald-600 hover:bg-emerald-700"><Plus className="size-4 mr-1" /> Add Connection</Button>
+   127→      </div>
+   128→
+   129→      {loading ? (
+   130→        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40" />)}</div>
+   131→      ) : connections.length === 0 ? (
+   132→        <Card><CardContent className="p-12 text-center text-muted-foreground">No SSO connections configured</CardContent></Card>
+   133→      ) : (
+   134→        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   135→          {connections.map((conn) => {
+   136→            const Icon = typeIcons[conn.type] || Key;
+   137→            return (
+   138→              <Card key={conn.id}>
+   139→                <CardHeader className="pb-3">
+   140→                  <div className="flex items-center justify-between">
+   141→                    <div className="flex items-center gap-2">
+   142→                      <div className="size-8 rounded bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center"><Icon className="size-4 text-emerald-600" /></div>
+   143→                      <CardTitle className="text-base">{conn.name}</CardTitle>
+   144→                    </div>
+   145→                    <Badge className={typeColor[conn.type] || ''}>{conn.type.toUpperCase()}</Badge>
+   146→                  </div>
+   147→                </CardHeader>
+   148→                <CardContent className="space-y-2">
+   149→                  <div className="text-sm text-muted-foreground">Domain: {conn.domain || '-'}</div>
+   150→                  <div className="flex items-center justify-between">
+   151→                    <Badge className={conn.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-gray-100 text-gray-700'}>{conn.isActive ? 'Active' : 'Inactive'}</Badge>
+   152→                    <Button variant="ghost" size="icon" className="size-8 text-red-500" onClick={() => handleDelete(conn.id)}><Trash2 className="size-4" /></Button>
+   153→                  </div>
+   154→                  <div className="text-xs text-muted-foreground">Last used: {conn.lastUsed ? timeAgo(conn.lastUsed) : 'Never'}</div>
+   155→                </CardContent>
+   156→              </Card>
+   157→            );
+   158→          })}
+   159→        </div>
+   160→      )}
+   161→
+   162→      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+   163→        <DialogContent className="sm:max-w-[500px]">
+   164→          <DialogHeader><DialogTitle>Add SSO Connection</DialogTitle><DialogDescription>Configure SAML, OIDC, or OAuth2 authentication</DialogDescription></DialogHeader>
+   165→          <div className="space-y-4 py-4">
+   166→            <div className="grid grid-cols-2 gap-4">
+   167→              <div className="space-y-2"><Label>Connection Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Corporate SSO" /></div>
+   168→              <div className="space-y-2">
+   169→                <Label>Type</Label>
+   170→                <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
+   171→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   172→                  <SelectContent>
+   173→                    <SelectItem value="saml">SAML</SelectItem>
+   174→                    <SelectItem value="oidc">OIDC</SelectItem>
+   175→                    <SelectItem value="oauth2">OAuth 2.0</SelectItem>
+   176→                  </SelectContent>
+   177→                </Select>
+   178→              </div>
+   179→            </div>
+   180→            <div className="space-y-2"><Label>Domain</Label><Input value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })} placeholder="company.com" /></div>
+   181→            <div className="space-y-2"><Label>Client ID</Label><Input value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })} placeholder="Client identifier" /></div>
+   182→            <div className="space-y-2"><Label>Client Secret</Label><Input type="password" value={form.clientSecret} onChange={(e) => setForm({ ...form, clientSecret: e.target.value })} placeholder="Secret key" /></div>
+   183→            {form.type === 'saml' && (
+   184→              <div className="space-y-2"><Label>Metadata URL</Label><Input value={form.metadataUrl} onChange={(e) => setForm({ ...form, metadataUrl: e.target.value })} placeholder="https://idp.example.com/metadata" /></div>
+   185→            )}
+   186→          </div>
+   187→          <div className="flex justify-end gap-2">
+   188→            <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+   189→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleCreate}>Create Connection</Button>
+   190→          </div>
+   191→        </DialogContent>
+   192→      </Dialog>
+   193→    </div>
+   194→  );
+   195→}
+   196→
+   197→// ==================== FRAUD RULES TAB ====================
+   198→interface FraudRule { id: string; name: string; conditions: Record<string, unknown>; action: string; isActive: boolean; triggers: number; lastTriggered: string | null; }
+   199→
+   200→function FraudRulesTab() {
+   201→  const [rules, setRules] = useState<FraudRule[]>([]);
+   202→  const [loading, setLoading] = useState(true);
+   203→  const [createOpen, setCreateOpen] = useState(false);
+   204→  const [form, setForm] = useState({ name: '', conditionType: 'order_amount', conditionValue: '50000', action: 'review', isActive: true });
+   205→
+   206→  useEffect(() => { fetchRules(); }, []);
+   207→
+   208→  async function fetchRules() {
+   209→    setLoading(true);
+   210→    try {
+   211→      const res = await fetch('/api/saas/fraud-rules');
+   212→      if (res.ok) { const json = await res.json(); setRules(json.data || []); }
+   213→    } catch { console.error('Failed to fetch fraud rules'); }
+   214→    finally { setLoading(false); }
+   215→  }
+   216→
+   217→  async function handleCreate() {
+   218→    if (!form.name) { toast.error('Rule name required'); return; }
+   219→    try {
+   220→      const res = await fetch('/api/saas/fraud-rules', {
+   221→        method: 'POST',
+   222→        headers: { 'Content-Type': 'application/json' },
+   223→        body: JSON.stringify({ name: form.name, conditions: { type: form.conditionType, value: parseFloat(form.conditionValue) || 0 }, action: form.action, isActive: form.isActive }),
+   224→      });
+   225→      if (res.ok) { toast.success('Fraud rule created'); setCreateOpen(false); fetchRules(); setForm({ name: '', conditionType: 'order_amount', conditionValue: '50000', action: 'review', isActive: true }); }
+   226→      else { const j = await res.json(); toast.error(j.error || 'Failed'); }
+   227→    } catch { toast.error('Failed to create rule'); }
+   228→  }
+   229→
+   230→  async function handleToggle(id: string, isActive: boolean) {
+   231→    try {
+   232→      const res = await fetch(`/api/saas/fraud-rules`, {
+   233→        method: 'PATCH',
+   234→        headers: { 'Content-Type': 'application/json' },
+   235→        body: JSON.stringify({ id, isActive: !isActive }),
+   236→      });
+   237→      if (res.ok) { toast.success(isActive ? 'Rule disabled' : 'Rule enabled'); fetchRules(); }
+   238→    } catch { toast.error('Failed to update'); }
+   239→  }
+   240→
+   241→  async function handleDelete(id: string) {
+   242→    try {
+   243→      const res = await fetch(`/api/saas/fraud-rules`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+   244→      if (res.ok) { toast.success('Rule deleted'); fetchRules(); }
+   245→    } catch { toast.error('Failed to delete'); }
+   246→  }
+   247→
+   248→  const actionColor: Record<string, string> = { review: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300', block: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300', flag: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' };
+   249→
+   250→  return (
+   251→    <div className="space-y-4">
+   252→      <div className="flex justify-end">
+   253→        <Button onClick={() => setCreateOpen(true)} className="bg-emerald-600 hover:bg-emerald-700"><Plus className="size-4 mr-1" /> Add Rule</Button>
+   254→      </div>
+   255→
+   256→      <Card>
+   257→        <CardContent className="p-0">
+   258→          {loading ? (
+   259→            <div className="p-6 space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   260→          ) : rules.length === 0 ? (
+   261→            <div className="p-12 text-center text-muted-foreground">No fraud rules configured</div>
+   262→          ) : (
+   263→            <div className="overflow-x-auto">
+   264→              <Table>
+   265→                <TableHeader>
+   266→                  <TableRow><TableHead>Rule Name</TableHead><TableHead>Condition</TableHead><TableHead>Action</TableHead><TableHead>Status</TableHead><TableHead>Triggers</TableHead><TableHead>Last Triggered</TableHead><TableHead className="w-[80px]" /></TableRow>
+   267→                </TableHeader>
+   268→                <TableBody>
+   269→                  {rules.map((r) => (
+   270→                    <TableRow key={r.id}>
+   271→                      <TableCell className="font-medium">{r.name}</TableCell>
+   272→                      <TableCell className="text-sm text-muted-foreground">{JSON.stringify(r.conditions).slice(0, 50)}</TableCell>
+   273→                      <TableCell><Badge className={actionColor[r.action] || ''}>{r.action}</Badge></TableCell>
+   274→                      <TableCell><Badge className={r.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-gray-100 text-gray-700'}>{r.isActive ? 'Active' : 'Inactive'}</Badge></TableCell>
+   275→                      <TableCell>{r.triggers}</TableCell>
+   276→                      <TableCell className="text-sm text-muted-foreground">{r.lastTriggered ? timeAgo(r.lastTriggered) : 'Never'}</TableCell>
+   277→                      <TableCell>
+   278→                        <div className="flex gap-1">
+   279→                          <Button variant="ghost" size="icon" className="size-7" onClick={() => handleToggle(r.id, r.isActive)}>{r.isActive ? <XCircle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}</Button>
+   280→                          <Button variant="ghost" size="icon" className="size-7 text-red-500" onClick={() => handleDelete(r.id)}><Trash2 className="size-3.5" /></Button>
+   281→                        </div>
+   282→                      </TableCell>
+   283→                    </TableRow>
+   284→                  ))}
+   285→                </TableBody>
+   286→              </Table>
+   287→            </div>
+   288→          )}
+   289→        </CardContent>
+   290→      </Card>
+   291→
+   292→      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+   293→        <DialogContent className="sm:max-w-[500px]">
+   294→          <DialogHeader><DialogTitle>Add Fraud Rule</DialogTitle><DialogDescription>Configure automated fraud detection rules</DialogDescription></DialogHeader>
+   295→          <div className="space-y-4 py-4">
+   296→            <div className="space-y-2"><Label>Rule Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="High value order review" /></div>
+   297→            <div className="grid grid-cols-2 gap-4">
+   298→              <div className="space-y-2">
+   299→                <Label>Condition Type</Label>
+   300→                <Select value={form.conditionType} onValueChange={(v) => setForm({ ...form, conditionType: v })}>
+   301→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   302→                  <SelectContent>
+   303→                    <SelectItem value="order_amount">Order Amount</SelectItem>
+   304→                    <SelectItem value="velocity">Order Velocity</SelectItem>
+   305→                    <SelectItem value="ip_location">IP Location Mismatch</SelectItem>
+   306→                    <SelectItem value="new_account">New Account</SelectItem>
+   307→                  </SelectContent>
+   308→                </Select>
+   309→              </div>
+   310→              <div className="space-y-2"><Label>Threshold Value</Label><Input type="number" value={form.conditionValue} onChange={(e) => setForm({ ...form, conditionValue: e.target.value })} /></div>
+   311→            </div>
+   312→            <div className="space-y-2">
+   313→              <Label>Action</Label>
+   314→              <Select value={form.action} onValueChange={(v) => setForm({ ...form, action: v })}>
+   315→                <SelectTrigger><SelectValue /></SelectTrigger>
+   316→                <SelectContent>
+   317→                  <SelectItem value="review">Review</SelectItem>
+   318→                  <SelectItem value="block">Block</SelectItem>
+   319→                  <SelectItem value="flag">Flag</SelectItem>
+   320→                </SelectContent>
+   321→              </Select>
+   322→            </div>
+   323→            <div className="flex items-center justify-between"><Label>Active</Label><Switch checked={form.isActive} onCheckedChange={(v) => setForm({ ...form, isActive: v })} /></div>
+   324→          </div>
+   325→          <div className="flex justify-end gap-2">
+   326→            <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+   327→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleCreate}>Create Rule</Button>
+   328→          </div>
+   329→        </DialogContent>
+   330→      </Dialog>
+   331→    </div>
+   332→  );
+   333→}
+   334→
+   335→// ==================== FRAUD EVENTS TAB ====================
+   336→interface FraudEvent { id: string; type: string; riskScore: number; details: string; userId: string | null; ipAddress: string | null; resolved: boolean; createdAt: string; }
+   337→
+   338→function FraudEventsTab() {
+   339→  const [events, setEvents] = useState<FraudEvent[]>([]);
+   340→  const [loading, setLoading] = useState(true);
+   341→  const [page, setPage] = useState(1);
+   342→  const [total, setTotal] = useState(0);
+   343→  const limit = 15;
+   344→
+   345→  useEffect(() => { fetchEvents(); }, [page]);
+   346→
+   347→  async function fetchEvents() {
+   348→    setLoading(true);
+   349→    try {
+   350→      const res = await fetch(`/api/saas/fraud-events?page=${page}&limit=${limit}`);
+   351→      if (res.ok) { const json = await res.json(); setEvents(json.data || []); setTotal(json.pagination?.total || 0); }
+   352→    } catch { console.error('Failed to fetch fraud events'); }
+   353→    finally { setLoading(false); }
+   354→  }
+   355→
+   356→  async function handleResolve(id: string) {
+   357→    try {
+   358→      const res = await fetch(`/api/saas/fraud-events`, {
+   359→        method: 'PATCH',
+   360→        headers: { 'Content-Type': 'application/json' },
+   361→        body: JSON.stringify({ id, resolved: true }),
+   362→      });
+   363→      if (res.ok) { toast.success('Event resolved'); fetchEvents(); }
+   364→    } catch { toast.error('Failed to resolve'); }
+   365→  }
+   366→
+   367→  function getRiskColor(score: number): string {
+   368→    if (score >= 80) return 'bg-red-500 text-white';
+   369→    if (score >= 50) return 'bg-amber-500 text-white';
+   370→    if (score >= 20) return 'bg-yellow-400 text-gray-900';
+   371→    return 'bg-emerald-400 text-white';
+   372→  }
+   373→
+   374→  return (
+   375→    <div className="space-y-4">
+   376→      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+   377→        <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Critical</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-red-600">{events.filter((e) => e.riskScore >= 80).length}</div></CardContent></Card>
+   378→        <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">High</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-amber-600">{events.filter((e) => e.riskScore >= 50 && e.riskScore < 80).length}</div></CardContent></Card>
+   379→        <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Medium</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-yellow-600">{events.filter((e) => e.riskScore >= 20 && e.riskScore < 50).length}</div></CardContent></Card>
+   380→        <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Unresolved</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{events.filter((e) => !e.resolved).length}</div></CardContent></Card>
+   381→      </div>
+   382→
+   383→      <Card>
+   384→        <CardContent className="p-0">
+   385→          {loading ? (
+   386→            <div className="p-6 space-y-3">{Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   387→          ) : (
+   388→            <div className="overflow-x-auto">
+   389→              <Table>
+   390→                <TableHeader>
+   391→                  <TableRow><TableHead>Type</TableHead><TableHead>Risk Score</TableHead><TableHead>Details</TableHead><TableHead>IP Address</TableHead><TableHead>Time</TableHead><TableHead>Status</TableHead><TableHead className="w-[80px]" /></TableRow>
+   392→                </TableHeader>
+   393→                <TableBody>
+   394→                  {events.map((e) => (
+   395→                    <TableRow key={e.id}>
+   396→                      <TableCell className="font-medium capitalize">{e.type.replace(/_/g, ' ')}</TableCell>
+   397→                      <TableCell>
+   398→                        <div className="flex items-center gap-2">
+   399→                          <div className={`size-8 rounded-full flex items-center justify-center text-xs font-bold ${getRiskColor(e.riskScore)}`}>{e.riskScore}</div>
+   400→                        </div>
+   401→                      </TableCell>
+   402→                      <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{e.details}</TableCell>
+   403→                      <TableCell className="font-mono text-sm">{e.ipAddress || '-'}</TableCell>
+   404→                      <TableCell className="text-sm text-muted-foreground">{timeAgo(e.createdAt)}</TableCell>
+   405→                      <TableCell><Badge className={e.resolved ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}>{e.resolved ? 'Resolved' : 'Open'}</Badge></TableCell>
+   406→                      <TableCell>{!e.resolved && <Button variant="ghost" size="sm" className="text-emerald-600" onClick={() => handleResolve(e.id)}>Resolve</Button>}</TableCell>
+   407→                    </TableRow>
+   408→                  ))}
+   409→                </TableBody>
+   410→              </Table>
+   411→            </div>
+   412→          )}
+   413→        </CardContent>
+   414→      </Card>
+   415→
+   416→      {total > limit && (
+   417→        <div className="flex items-center justify-between">
+   418→          <span className="text-sm text-muted-foreground">Showing {((page - 1) * limit) + 1}-{Math.min(page * limit, total)} of {total}</span>
+   419→          <div className="flex gap-2">
+   420→            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft className="size-4" /></Button>
+   421→            <Button variant="outline" size="sm" disabled={page * limit >= total} onClick={() => setPage(page + 1)}><ChevronRight className="size-4" /></Button>
+   422→          </div>
+   423→        </div>
+   424→      )}
+   425→    </div>
+   426→  );
+   427→}
+   428→
+   429→// ==================== BOT PROTECTION TAB ====================
+   430→interface BotConfig { captchaType: string; enabled: boolean; blockPatterns: string[]; rateLimitPerMinute: number; challengeThreshold: number; }
+   431→
+   432→function BotProtectionTab() {
+   433→  const [config, setConfig] = useState<BotConfig>({ captchaType: 'recaptcha', enabled: true, blockPatterns: ['bot', 'crawler', 'spider'], rateLimitPerMinute: 60, challengeThreshold: 50 });
+   434→  const [loading, setLoading] = useState(true);
+   435→  const [saving, setSaving] = useState(false);
+   436→  const [newPattern, setNewPattern] = useState('');
+   437→
+   438→  useEffect(() => { fetchConfig(); }, []);
+   439→
+   440→  async function fetchConfig() {
+   441→    setLoading(true);
+   442→    try {
+   443→      const res = await fetch('/api/saas/bot-protection');
+   444→      if (res.ok) { const json = await res.json(); const data = json.data || json; setConfig({ captchaType: data.captchaType || 'recaptcha', enabled: data.enabled ?? true, blockPatterns: data.blockPatterns || [], rateLimitPerMinute: data.rateLimitPerMinute || 60, challengeThreshold: data.challengeThreshold || 50 }); }
+   445→    } catch { console.error('Failed to fetch bot config'); }
+   446→    finally { setLoading(false); }
+   447→  }
+   448→
+   449→  async function handleSave() {
+   450→    setSaving(true);
+   451→    try {
+   452→      const res = await fetch('/api/saas/bot-protection', {
+   453→        method: 'POST',
+   454→        headers: { 'Content-Type': 'application/json' },
+   455→        body: JSON.stringify(config),
+   456→      });
+   457→      if (res.ok) { toast.success('Bot protection config saved'); }
+   458→      else { toast.error('Failed to save'); }
+   459→    } catch { toast.error('Failed to save'); }
+   460→    finally { setSaving(false); }
+   461→  }
+   462→
+   463→  function addPattern() {
+   464→    if (!newPattern.trim()) return;
+   465→    setConfig({ ...config, blockPatterns: [...config.blockPatterns, newPattern.trim()] });
+   466→    setNewPattern('');
+   467→  }
+   468→
+   469→  function removePattern(index: number) {
+   470→    setConfig({ ...config, blockPatterns: config.blockPatterns.filter((_, i) => i !== index) });
+   471→  }
+   472→
+   473→  if (loading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32" />)}</div>;
+   474→
+   475→  return (
+   476→    <div className="space-y-4">
+   477→      <Card>
+   478→        <CardHeader><CardTitle className="text-base">Bot Protection Settings</CardTitle></CardHeader>
+   479→        <CardContent className="space-y-4">
+   480→          <div className="flex items-center justify-between"><Label>Enable Bot Protection</Label><Switch checked={config.enabled} onCheckedChange={(v) => setConfig({ ...config, enabled: v })} /></div>
+   481→          <Separator />
+   482→          <div className="space-y-2">
+   483→            <Label>CAPTCHA Type</Label>
+   484→            <Select value={config.captchaType} onValueChange={(v) => setConfig({ ...config, captchaType: v })}>
+   485→              <SelectTrigger><SelectValue /></SelectTrigger>
+   486→              <SelectContent>
+   487→                <SelectItem value="recaptcha">reCAPTCHA v3</SelectItem>
+   488→                <SelectItem value="hcaptcha">hCaptcha</SelectItem>
+   489→                <SelectItem value="turnstile">Cloudflare Turnstile</SelectItem>
+   490→                <SelectItem value="none">None</SelectItem>
+   491→              </SelectContent>
+   492→            </Select>
+   493→          </div>
+   494→        </CardContent>
+   495→      </Card>
+   496→
+   497→      <Card>
+   498→        <CardHeader><CardTitle className="text-base">Rate Limiting</CardTitle></CardHeader>
+   499→        <CardContent className="space-y-4">
+   500→          <div className="grid grid-cols-2 gap-4">
+   501→            <div className="space-y-2"><Label>Rate Limit (req/min)</Label><Input type="number" value={config.rateLimitPerMinute} onChange={(e) => setConfig({ ...config, rateLimitPerMinute: parseInt(e.target.value) || 60 })} /></div>
+   502→            <div className="space-y-2"><Label>Challenge Threshold</Label><Input type="number" value={config.challengeThreshold} onChange={(e) => setConfig({ ...config, challengeThreshold: parseInt(e.target.value) || 50 })} /></div>
+   503→          </div>
+   504→        </CardContent>
+   505→      </Card>
+   506→
+   507→      <Card>
+   508→        <CardHeader><CardTitle className="text-base">Block Patterns</CardTitle><CardDescription>User-agent patterns to block</CardDescription></CardHeader>
+   509→        <CardContent className="space-y-3">
+   510→          <div className="flex gap-2">
+   511→            <Input value={newPattern} onChange={(e) => setNewPattern(e.target.value)} placeholder="Pattern to block" onKeyDown={(e) => e.key === 'Enter' && addPattern()} />
+   512→            <Button variant="outline" onClick={addPattern}><Plus className="size-4" /></Button>
+   513→          </div>
+   514→          <div className="flex flex-wrap gap-2">
+   515→            {config.blockPatterns.map((p, i) => (
+   516→              <Badge key={i} variant="outline" className="gap-1 pr-1">
+   517→                {p}
+   518→                <button onClick={() => removePattern(i)} className="ml-1 rounded-full hover:bg-muted p-0.5"><XCircle className="size-3" /></button>
+   519→              </Badge>
+   520→            ))}
+   521→            {config.blockPatterns.length === 0 && <span className="text-sm text-muted-foreground">No patterns configured</span>}
+   522→          </div>
+   523→        </CardContent>
+   524→      </Card>
+   525→
+   526→      <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSave} disabled={saving}>
+   527→        <Save className="size-4 mr-1" /> {saving ? 'Saving...' : 'Save Configuration'}
+   528→      </Button>
+   529→    </div>
+   530→  );
+   531→}
+   532→
+   533→
+   534→
+   535→export default AdminSecurityPro;
+   536→

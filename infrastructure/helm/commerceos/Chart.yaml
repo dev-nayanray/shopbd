@@ -1,0 +1,44 @@
+# =============================================================================
+# ShopBD CommerceOS - Helm Chart
+# =============================================================================
+apiVersion: v2
+name: commerceos
+description: A full-featured SaaS commerce platform with multi-tenant architecture, headless API, AI engine, and enterprise features
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+icon: https://shopbd.example.com/logo.svg
+keywords:
+  - ecommerce
+  - commerce
+  - saas
+  - multi-tenant
+  - nextjs
+  - headless
+home: https://shopbd.example.com
+sources:
+  - https://github.com/shopbd/commerceos
+maintainers:
+  - name: ShopBD Platform Team
+    email: platform@shopbd.example.com
+    url: https://shopbd.example.com
+annotations:
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/changes: |
+    - Initial chart release
+  artifacthub.io/images: |
+    - name: commerceos-web
+      image: commerceos/web:1.0.0
+dependencies:
+  - name: postgresql
+    version: "15.x.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: postgresql.enabled
+    tags:
+      - database
+  - name: redis
+    version: "18.x.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: redis.enabled
+    tags:
+      - cache

@@ -1,0 +1,710 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Headphones,
+     5→  Ticket,
+     6→  HelpCircle,
+     7→  BookOpen,
+     8→  MessageCircle,
+     9→  Plus,
+    10→  Eye,
+    11→  Reply,
+    12→  ChevronLeft,
+    13→  ChevronRight,
+    14→  Clock,
+    15→  CheckCircle2,
+    16→  AlertCircle,
+    17→  Search,
+    18→  Send,
+    19→} from 'lucide-react';
+    20→import React, { useEffect, useState } from 'react';
+    21→import { toast } from 'sonner';
+    22→import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+    23→import { Badge } from '@/components/ui/badge';
+    24→import { Button } from '@/components/ui/button';
+    25→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    26→import {
+    27→  Dialog,
+    28→  DialogContent,
+    29→  DialogDescription,
+    30→  DialogHeader,
+    31→  DialogTitle,
+    32→} from '@/components/ui/dialog';
+    33→import { Input } from '@/components/ui/input';
+    34→import { Label } from '@/components/ui/label';
+    35→import {
+    36→  Select,
+    37→  SelectContent,
+    38→  SelectItem,
+    39→  SelectTrigger,
+    40→  SelectValue,
+    41→} from '@/components/ui/select';
+    42→import { Separator } from '@/components/ui/separator';
+    43→import { Skeleton } from '@/components/ui/skeleton';
+    44→import { Switch } from '@/components/ui/switch';
+    45→import {
+    46→  Table,
+    47→  TableBody,
+    48→  TableCell,
+    49→  TableHead,
+    50→  TableHeader,
+    51→  TableRow,
+    52→} from '@/components/ui/table';
+    53→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    54→import { Textarea } from '@/components/ui/textarea';
+    55→import { formatDate, formatDateTime, getStatusColor } from '@/lib/utils-ecommerce';
+    56→import type { SupportTicket, Faq, KnowledgeBaseArticle } from '@/types';
+    57→
+    58→type SupportTab = 'tickets' | 'faq' | 'knowledge-base' | 'chat';
+    59→
+    60→export function AdminSupport() {
+    61→  const [activeTab, setActiveTab] = useState<SupportTab>('tickets');
+    62→  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+    63→  const [faqs, setFaqs] = useState<Faq[]>([]);
+    64→  const [articles, setArticles] = useState<KnowledgeBaseArticle[]>([]);
+    65→  const [loading, setLoading] = useState(true);
+    66→  const [page, setPage] = useState(1);
+    67→  const [total, setTotal] = useState(0);
+    68→  const [statusFilter, setStatusFilter] = useState('all');
+    69→  const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
+    70→  const [ticketDetailOpen, setTicketDetailOpen] = useState(false);
+    71→  const [replyText, setReplyText] = useState('');
+    72→  const [dialogOpen, setDialogOpen] = useState(false);
+    73→  const [faqForm, setFaqForm] = useState({ question: '', answer: '', category: '', sortOrder: '0' });
+    74→  const [kbForm, setKbForm] = useState({ title: '', content: '', category: '', tags: '' });
+    75→  const limit = 10;
+    76→
+    77→  useEffect(() => {
+    78→    if (activeTab === 'tickets') fetchTickets();
+    79→    else if (activeTab === 'faq') fetchFaqs();
+    80→    else if (activeTab === 'knowledge-base') fetchArticles();
+    81→  }, [activeTab, page, statusFilter]);
+    82→
+    83→  async function fetchTickets() {
+    84→    setLoading(true);
+    85→    try {
+    86→      const params = new URLSearchParams({
+    87→        page: page.toString(),
+    88→        limit: limit.toString(),
+    89→        ...(statusFilter !== 'all' && { status: statusFilter }),
+    90→      });
+    91→      const res = await fetch(`/api/support/tickets?${params}`);
+    92→      if (res.ok) {
+    93→        const json = await res.json();
+    94→        setTickets(json.data || json.tickets || []);
+    95→        setTotal(json.pagination?.total || 0);
+    96→      }
+    97→    } catch (error) {
+    98→      console.error('Failed to fetch tickets:', error);
+    99→    } finally {
+   100→      setLoading(false);
+   101→    }
+   102→  }
+   103→
+   104→  async function fetchFaqs() {
+   105→    setLoading(true);
+   106→    try {
+   107→      const res = await fetch('/api/support/faq?limit=50');
+   108→      if (res.ok) {
+   109→        const json = await res.json();
+   110→        setFaqs(json.data || json.faqs || []);
+   111→      }
+   112→    } catch (error) {
+   113→      console.error('Failed to fetch FAQs:', error);
+   114→    } finally {
+   115→      setLoading(false);
+   116→    }
+   117→  }
+   118→
+   119→  async function fetchArticles() {
+   120→    setLoading(true);
+   121→    try {
+   122→      const res = await fetch('/api/support/knowledge-base?limit=50');
+   123→      if (res.ok) {
+   124→        const json = await res.json();
+   125→        setArticles(json.data || json.articles || []);
+   126→      }
+   127→    } catch (error) {
+   128→      console.error('Failed to fetch articles:', error);
+   129→    } finally {
+   130→      setLoading(false);
+   131→    }
+   132→  }
+   133→
+   134→  async function handleReply() {
+   135→    if (!selectedTicket || !replyText.trim()) {
+   136→      toast.error('Please enter a reply');
+   137→      return;
+   138→    }
+   139→    try {
+   140→      const res = await fetch(`/api/support/tickets/${selectedTicket.id}/replies`, {
+   141→        method: 'POST',
+   142→        headers: { 'Content-Type': 'application/json' },
+   143→        body: JSON.stringify({ message: replyText, isAdmin: true }),
+   144→      });
+   145→      if (res.ok) {
+   146→        toast.success('Reply sent successfully');
+   147→        setReplyText('');
+   148→        fetchTickets();
+   149→        // Refresh selected ticket
+   150→        const detailRes = await fetch(`/api/support/tickets/${selectedTicket.id}`);
+   151→        if (detailRes.ok) {
+   152→          const json = await detailRes.json();
+   153→          setSelectedTicket(json.data || json);
+   154→        }
+   155→      } else {
+   156→        toast.error('Failed to send reply');
+   157→      }
+   158→    } catch {
+   159→      toast.error('Failed to send reply');
+   160→    }
+   161→  }
+   162→
+   163→  async function handleUpdateTicketStatus(ticketId: string, status: string) {
+   164→    try {
+   165→      const res = await fetch(`/api/support/tickets/${ticketId}`, {
+   166→        method: 'PATCH',
+   167→        headers: { 'Content-Type': 'application/json' },
+   168→        body: JSON.stringify({ status }),
+   169→      });
+   170→      if (res.ok) {
+   171→        toast.success(`Ticket ${status}`);
+   172→        fetchTickets();
+   173→        if (selectedTicket?.id === ticketId) {
+   174→          setSelectedTicket({ ...selectedTicket, status });
+   175→        }
+   176→      } else {
+   177→        toast.error('Failed to update ticket');
+   178→      }
+   179→    } catch {
+   180→      toast.error('Failed to update ticket');
+   181→    }
+   182→  }
+   183→
+   184→  async function handleCreateFaq() {
+   185→    if (!faqForm.question || !faqForm.answer) {
+   186→      toast.error('Question and answer are required');
+   187→      return;
+   188→    }
+   189→    try {
+   190→      const res = await fetch('/api/support/faq', {
+   191→        method: 'POST',
+   192→        headers: { 'Content-Type': 'application/json' },
+   193→        body: JSON.stringify({
+   194→          question: faqForm.question,
+   195→          answer: faqForm.answer,
+   196→          category: faqForm.category || null,
+   197→          sortOrder: parseInt(faqForm.sortOrder) || 0,
+   198→        }),
+   199→      });
+   200→      if (res.ok) {
+   201→        toast.success('FAQ created successfully');
+   202→        setDialogOpen(false);
+   203→        setFaqForm({ question: '', answer: '', category: '', sortOrder: '0' });
+   204→        fetchFaqs();
+   205→      } else {
+   206→        toast.error('Failed to create FAQ');
+   207→      }
+   208→    } catch {
+   209→      toast.error('Failed to create FAQ');
+   210→    }
+   211→  }
+   212→
+   213→  async function handleCreateArticle() {
+   214→    if (!kbForm.title || !kbForm.content) {
+   215→      toast.error('Title and content are required');
+   216→      return;
+   217→    }
+   218→    try {
+   219→      const res = await fetch('/api/support/knowledge-base', {
+   220→        method: 'POST',
+   221→        headers: { 'Content-Type': 'application/json' },
+   222→        body: JSON.stringify({
+   223→          title: kbForm.title,
+   224→          content: kbForm.content,
+   225→          category: kbForm.category || null,
+   226→          tags: kbForm.tags ? kbForm.tags.split(',').map((t) => t.trim()) : [],
+   227→        }),
+   228→      });
+   229→      if (res.ok) {
+   230→        toast.success('Article created successfully');
+   231→        setDialogOpen(false);
+   232→        setKbForm({ title: '', content: '', category: '', tags: '' });
+   233→        fetchArticles();
+   234→      } else {
+   235→        toast.error('Failed to create article');
+   236→      }
+   237→    } catch {
+   238→      toast.error('Failed to create article');
+   239→    }
+   240→  }
+   241→
+   242→  function getPriorityColor(priority: string) {
+   243→    switch (priority) {
+   244→      case 'high': case 'urgent': return 'bg-red-100 text-red-800 dark:bg-red-950/30 dark:text-red-400';
+   245→      case 'medium': return 'bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-400';
+   246→      case 'low': return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400';
+   247→      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400';
+   248→    }
+   249→  }
+   250→
+   251→  const totalPages = Math.ceil(total / limit);
+   252→
+   253→  return (
+   254→    <div className="p-4 lg:p-6 space-y-6">
+   255→      <div className="flex items-center justify-between">
+   256→        <div>
+   257→          <h1 className="text-2xl font-bold tracking-tight">Support</h1>
+   258→          <p className="text-muted-foreground">Manage customer support, FAQs, and knowledge base</p>
+   259→        </div>
+   260→        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setDialogOpen(true)}>
+   261→          <Plus className="mr-2 size-4" />
+   262→          Create New
+   263→        </Button>
+   264→      </div>
+   265→
+   266→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as SupportTab)}>
+   267→        <TabsList>
+   268→          <TabsTrigger value="tickets" className="gap-1.5"><Ticket className="size-3.5" /> Tickets</TabsTrigger>
+   269→          <TabsTrigger value="faq" className="gap-1.5"><HelpCircle className="size-3.5" /> FAQ</TabsTrigger>
+   270→          <TabsTrigger value="knowledge-base" className="gap-1.5"><BookOpen className="size-3.5" /> Knowledge Base</TabsTrigger>
+   271→          <TabsTrigger value="chat" className="gap-1.5"><MessageCircle className="size-3.5" /> Live Chat</TabsTrigger>
+   272→        </TabsList>
+   273→
+   274→        {/* Tickets Tab */}
+   275→        <TabsContent value="tickets" className="mt-4 space-y-4">
+   276→          {/* Stats */}
+   277→          <div className="grid gap-4 sm:grid-cols-4">
+   278→            <Card className="relative overflow-hidden">
+   279→              <CardContent className="p-6">
+   280→                <div className="flex items-center justify-between">
+   281→                  <div>
+   282→                    <p className="text-sm font-medium text-muted-foreground">Open</p>
+   283→                    <p className="text-2xl font-bold text-amber-600">{tickets.filter((t) => t.status === 'open').length}</p>
+   284→                  </div>
+   285→                  <div className="flex size-10 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/30">
+   286→                    <AlertCircle className="size-5 text-amber-600" />
+   287→                  </div>
+   288→                </div>
+   289→              </CardContent>
+   290→            </Card>
+   291→            <Card className="relative overflow-hidden">
+   292→              <CardContent className="p-6">
+   293→                <div className="flex items-center justify-between">
+   294→                  <div>
+   295→                    <p className="text-sm font-medium text-muted-foreground">In Progress</p>
+   296→                    <p className="text-2xl font-bold text-blue-600">{tickets.filter((t) => t.status === 'in_progress').length}</p>
+   297→                  </div>
+   298→                  <div className="flex size-10 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/30">
+   299→                    <Clock className="size-5 text-blue-600" />
+   300→                  </div>
+   301→                </div>
+   302→              </CardContent>
+   303→            </Card>
+   304→            <Card className="relative overflow-hidden">
+   305→              <CardContent className="p-6">
+   306→                <div className="flex items-center justify-between">
+   307→                  <div>
+   308→                    <p className="text-sm font-medium text-muted-foreground">Resolved</p>
+   309→                    <p className="text-2xl font-bold text-emerald-600">{tickets.filter((t) => t.status === 'resolved').length}</p>
+   310→                  </div>
+   311→                  <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/30">
+   312→                    <CheckCircle2 className="size-5 text-emerald-600" />
+   313→                  </div>
+   314→                </div>
+   315→              </CardContent>
+   316→            </Card>
+   317→            <Card className="relative overflow-hidden">
+   318→              <CardContent className="p-6">
+   319→                <div className="flex items-center justify-between">
+   320→                  <div>
+   321→                    <p className="text-sm font-medium text-muted-foreground">Total</p>
+   322→                    <p className="text-2xl font-bold">{total}</p>
+   323→                  </div>
+   324→                  <div className="flex size-10 items-center justify-center rounded-lg bg-gray-50 dark:bg-gray-950/30">
+   325→                    <Ticket className="size-5 text-gray-600" />
+   326→                  </div>
+   327→                </div>
+   328→              </CardContent>
+   329→            </Card>
+   330→          </div>
+   331→
+   332→          {/* Filter */}
+   333→          <div className="flex gap-3">
+   334→            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
+   335→              <SelectTrigger className="w-[160px]">
+   336→                <SelectValue placeholder="Filter status" />
+   337→              </SelectTrigger>
+   338→              <SelectContent>
+   339→                <SelectItem value="all">All Status</SelectItem>
+   340→                <SelectItem value="open">Open</SelectItem>
+   341→                <SelectItem value="in_progress">In Progress</SelectItem>
+   342→                <SelectItem value="resolved">Resolved</SelectItem>
+   343→                <SelectItem value="closed">Closed</SelectItem>
+   344→              </SelectContent>
+   345→            </Select>
+   346→          </div>
+   347→
+   348→          {/* Tickets Table */}
+   349→          <Card>
+   350→            <CardContent className="p-0">
+   351→              <Table>
+   352→                <TableHeader>
+   353→                  <TableRow>
+   354→                    <TableHead>Subject</TableHead>
+   355→                    <TableHead>Category</TableHead>
+   356→                    <TableHead>Priority</TableHead>
+   357→                    <TableHead>Status</TableHead>
+   358→                    <TableHead>Customer</TableHead>
+   359→                    <TableHead>Created</TableHead>
+   360→                    <TableHead className="w-[60px]"></TableHead>
+   361→                  </TableRow>
+   362→                </TableHeader>
+   363→                <TableBody>
+   364→                  {loading ? (
+   365→                    Array.from({ length: 5 }).map((_, i) => (
+   366→                      <TableRow key={i}>
+   367→                        {Array.from({ length: 7 }).map((_, j) => (
+   368→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   369→                        ))}
+   370→                      </TableRow>
+   371→                    ))
+   372→                  ) : tickets.length === 0 ? (
+   373→                    <TableRow>
+   374→                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No tickets found</TableCell>
+   375→                    </TableRow>
+   376→                  ) : (
+   377→                    tickets.map((ticket) => (
+   378→                      <TableRow key={ticket.id}>
+   379→                        <TableCell className="font-medium text-sm max-w-[200px] truncate">{ticket.subject}</TableCell>
+   380→                        <TableCell className="text-sm capitalize">{ticket.category || '—'}</TableCell>
+   381→                        <TableCell>
+   382→                          <Badge variant="secondary" className={`text-xs capitalize ${getPriorityColor(ticket.priority)}`}>
+   383→                            {ticket.priority}
+   384→                          </Badge>
+   385→                        </TableCell>
+   386→                        <TableCell>
+   387→                          <Badge variant="secondary" className={`text-xs capitalize ${getStatusColor(ticket.status)}`}>
+   388→                            {ticket.status.replace(/_/g, ' ')}
+   389→                          </Badge>
+   390→                        </TableCell>
+   391→                        <TableCell className="text-sm">{ticket.user?.name || 'Customer'}</TableCell>
+   392→                        <TableCell className="text-sm text-muted-foreground">{formatDate(ticket.createdAt)}</TableCell>
+   393→                        <TableCell>
+   394→                          <Button
+   395→                            variant="ghost"
+   396→                            size="icon"
+   397→                            className="size-8"
+   398→                            onClick={async () => {
+   399→                              try {
+   400→                                const res = await fetch(`/api/support/tickets/${ticket.id}`);
+   401→                                if (res.ok) {
+   402→                                  const json = await res.json();
+   403→                                  setSelectedTicket(json.data || json);
+   404→                                  setTicketDetailOpen(true);
+   405→                                }
+   406→                              } catch { /* */ }
+   407→                            }}
+   408→                          >
+   409→                            <Eye className="size-4" />
+   410→                          </Button>
+   411→                        </TableCell>
+   412→                      </TableRow>
+   413→                    ))
+   414→                  )}
+   415→                </TableBody>
+   416→              </Table>
+   417→            </CardContent>
+   418→            {totalPages > 1 && (
+   419→              <div className="flex items-center justify-between px-4 py-3 border-t">
+   420→                <p className="text-sm text-muted-foreground">{(page - 1) * limit + 1}-{Math.min(page * limit, total)} of {total}</p>
+   421→                <div className="flex items-center gap-2">
+   422→                  <Button variant="outline" size="icon" className="size-8" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+   423→                    <ChevronLeft className="size-4" />
+   424→                  </Button>
+   425→                  <Button variant="outline" size="icon" className="size-8" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
+   426→                    <ChevronRight className="size-4" />
+   427→                  </Button>
+   428→                </div>
+   429→              </div>
+   430→            )}
+   431→          </Card>
+   432→        </TabsContent>
+   433→
+   434→        {/* FAQ Tab */}
+   435→        <TabsContent value="faq" className="mt-4">
+   436→          <Card>
+   437→            <CardHeader>
+   438→              <CardTitle className="text-base">Frequently Asked Questions</CardTitle>
+   439→              <CardDescription>Manage FAQ entries for customers</CardDescription>
+   440→            </CardHeader>
+   441→            <CardContent className="p-0">
+   442→              <Table>
+   443→                <TableHeader>
+   444→                  <TableRow>
+   445→                    <TableHead>Question</TableHead>
+   446→                    <TableHead>Category</TableHead>
+   447→                    <TableHead>Sort</TableHead>
+   448→                    <TableHead>Status</TableHead>
+   449→                  </TableRow>
+   450→                </TableHeader>
+   451→                <TableBody>
+   452→                  {loading ? (
+   453→                    Array.from({ length: 3 }).map((_, i) => (
+   454→                      <TableRow key={i}>
+   455→                        {Array.from({ length: 4 }).map((_, j) => (
+   456→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   457→                        ))}
+   458→                      </TableRow>
+   459→                    ))
+   460→                  ) : faqs.length === 0 ? (
+   461→                    <TableRow>
+   462→                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No FAQs yet</TableCell>
+   463→                    </TableRow>
+   464→                  ) : (
+   465→                    faqs.map((faq) => (
+   466→                      <TableRow key={faq.id}>
+   467→                        <TableCell className="font-medium text-sm max-w-[300px]">{faq.question}</TableCell>
+   468→                        <TableCell className="text-sm">{faq.category || '—'}</TableCell>
+   469→                        <TableCell className="text-sm">{faq.sortOrder}</TableCell>
+   470→                        <TableCell>
+   471→                          <Badge variant="secondary" className={`text-xs ${getStatusColor(faq.isActive ? 'active' : 'inactive')}`}>
+   472→                            {faq.isActive ? 'Active' : 'Inactive'}
+   473→                          </Badge>
+   474→                        </TableCell>
+   475→                      </TableRow>
+   476→                    ))
+   477→                  )}
+   478→                </TableBody>
+   479→              </Table>
+   480→            </CardContent>
+   481→          </Card>
+   482→        </TabsContent>
+   483→
+   484→        {/* Knowledge Base Tab */}
+   485→        <TabsContent value="knowledge-base" className="mt-4">
+   486→          <Card>
+   487→            <CardHeader>
+   488→              <CardTitle className="text-base">Knowledge Base Articles</CardTitle>
+   489→              <CardDescription>Help articles and documentation</CardDescription>
+   490→            </CardHeader>
+   491→            <CardContent className="p-0">
+   492→              <Table>
+   493→                <TableHeader>
+   494→                  <TableRow>
+   495→                    <TableHead>Title</TableHead>
+   496→                    <TableHead>Category</TableHead>
+   497→                    <TableHead>Views</TableHead>
+   498→                    <TableHead>Helpful</TableHead>
+   499→                    <TableHead>Status</TableHead>
+   500→                  </TableRow>
+   501→                </TableHeader>
+   502→                <TableBody>
+   503→                  {loading ? (
+   504→                    Array.from({ length: 3 }).map((_, i) => (
+   505→                      <TableRow key={i}>
+   506→                        {Array.from({ length: 5 }).map((_, j) => (
+   507→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   508→                        ))}
+   509→                      </TableRow>
+   510→                    ))
+   511→                  ) : articles.length === 0 ? (
+   512→                    <TableRow>
+   513→                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No articles yet</TableCell>
+   514→                    </TableRow>
+   515→                  ) : (
+   516→                    articles.map((article) => (
+   517→                      <TableRow key={article.id}>
+   518→                        <TableCell className="font-medium text-sm">{article.title}</TableCell>
+   519→                        <TableCell className="text-sm">{article.category || '—'}</TableCell>
+   520→                        <TableCell className="text-sm">{article.viewCount}</TableCell>
+   521→                        <TableCell className="text-sm">{article.helpfulCount}</TableCell>
+   522→                        <TableCell>
+   523→                          <Badge variant="secondary" className={`text-xs ${getStatusColor(article.isActive ? 'active' : 'inactive')}`}>
+   524→                            {article.isActive ? 'Active' : 'Inactive'}
+   525→                          </Badge>
+   526→                        </TableCell>
+   527→                      </TableRow>
+   528→                    ))
+   529→                  )}
+   530→                </TableBody>
+   531→              </Table>
+   532→            </CardContent>
+   533→          </Card>
+   534→        </TabsContent>
+   535→
+   536→        {/* Chat Tab */}
+   537→        <TabsContent value="chat" className="mt-4">
+   538→          <Card>
+   539→            <CardHeader>
+   540→              <CardTitle className="text-base">Live Chat</CardTitle>
+   541→              <CardDescription>Real-time customer support conversations</CardDescription>
+   542→            </CardHeader>
+   543→            <CardContent>
+   544→              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+   545→                <MessageCircle className="size-12 mb-3 opacity-20" />
+   546→                <p className="font-medium">Live Chat System</p>
+   547→                <p className="text-sm mt-1">Active conversations will appear here</p>
+   548→                <p className="text-xs mt-2">Chat is available via the support chat API endpoints</p>
+   549→              </div>
+   550→            </CardContent>
+   551→          </Card>
+   552→        </TabsContent>
+   553→      </Tabs>
+   554→
+   555→      {/* Ticket Detail Dialog */}
+   556→      <Dialog open={ticketDetailOpen} onOpenChange={setTicketDetailOpen}>
+   557→        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+   558→          <DialogHeader>
+   559→            <DialogTitle>{selectedTicket?.subject}</DialogTitle>
+   560→            <DialogDescription>
+   561→              Ticket from {selectedTicket?.user?.name || 'Customer'} • {selectedTicket?.priority} priority
+   562→            </DialogDescription>
+   563→          </DialogHeader>
+   564→          {selectedTicket && (
+   565→            <div className="space-y-4">
+   566→              <div className="flex items-center gap-2">
+   567→                <Badge variant="secondary" className={`text-xs capitalize ${getStatusColor(selectedTicket.status)}`}>
+   568→                  {selectedTicket.status.replace(/_/g, ' ')}
+   569→                </Badge>
+   570→                <Badge variant="secondary" className={`text-xs capitalize ${getPriorityColor(selectedTicket.priority)}`}>
+   571→                  {selectedTicket.priority}
+   572→                </Badge>
+   573→                <span className="text-xs text-muted-foreground ml-auto">{formatDate(selectedTicket.createdAt)}</span>
+   574→              </div>
+   575→              <Separator />
+   576→              {/* Replies */}
+   577→              <div className="space-y-3 max-h-[300px] overflow-y-auto">
+   578→                {(selectedTicket.replies || []).map((reply) => (
+   579→                  <div key={reply.id} className={`rounded-lg p-3 ${reply.isAdmin ? 'bg-emerald-50 dark:bg-emerald-950/20 ml-4' : 'bg-muted/50 mr-4'}`}>
+   580→                    <div className="flex items-center gap-2 mb-1">
+   581→                      <Avatar className="size-6">
+   582→                        <AvatarFallback className={`text-xs ${reply.isAdmin ? 'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700' : 'bg-amber-100 dark:bg-amber-950/30 text-amber-700'}`}>
+   583→                          {reply.isAdmin ? 'A' : 'C'}
+   584→                        </AvatarFallback>
+   585→                      </Avatar>
+   586→                      <span className="text-xs font-medium">{reply.isAdmin ? 'Admin' : 'Customer'}</span>
+   587→                      <span className="text-xs text-muted-foreground">{formatDateTime(reply.createdAt)}</span>
+   588→                    </div>
+   589→                    <p className="text-sm">{reply.message}</p>
+   590→                  </div>
+   591→                ))}
+   592→                {(!selectedTicket.replies || selectedTicket.replies.length === 0) && (
+   593→                  <p className="text-sm text-muted-foreground text-center py-4">No replies yet</p>
+   594→                )}
+   595→              </div>
+   596→              <Separator />
+   597→              {/* Reply Form */}
+   598→              <div className="space-y-3">
+   599→                <Textarea
+   600→                  value={replyText}
+   601→                  onChange={(e) => setReplyText(e.target.value)}
+   602→                  placeholder="Type your reply..."
+   603→                  rows={3}
+   604→                />
+   605→                <div className="flex items-center justify-between">
+   606→                  <div className="flex gap-2">
+   607→                    {selectedTicket.status !== 'closed' && (
+   608→                      <Button
+   609→                        variant="outline"
+   610→                        size="sm"
+   611→                        onClick={() => handleUpdateTicketStatus(selectedTicket.id, 'closed')}
+   612→                      >
+   613→                        Close Ticket
+   614→                      </Button>
+   615→                    )}
+   616→                    {selectedTicket.status === 'open' && (
+   617→                      <Button
+   618→                        variant="outline"
+   619→                        size="sm"
+   620→                        onClick={() => handleUpdateTicketStatus(selectedTicket.id, 'in_progress')}
+   621→                      >
+   622→                        Mark In Progress
+   623→                      </Button>
+   624→                    )}
+   625→                  </div>
+   626→                  <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleReply}>
+   627→                    <Send className="mr-2 size-4" />
+   628→                    Send Reply
+   629→                  </Button>
+   630→                </div>
+   631→              </div>
+   632→            </div>
+   633→          )}
+   634→        </DialogContent>
+   635→      </Dialog>
+   636→
+   637→      {/* Create Dialog */}
+   638→      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+   639→        <DialogContent className="max-w-md">
+   640→          <DialogHeader>
+   641→            <DialogTitle>Create {activeTab === 'faq' ? 'FAQ' : activeTab === 'knowledge-base' ? 'Article' : 'Item'}</DialogTitle>
+   642→            <DialogDescription>Add a new support resource</DialogDescription>
+   643→          </DialogHeader>
+   644→          <div className="space-y-4">
+   645→            {activeTab === 'faq' && (
+   646→              <>
+   647→                <div className="space-y-2">
+   648→                  <Label>Question *</Label>
+   649→                  <Input value={faqForm.question} onChange={(e) => setFaqForm({ ...faqForm, question: e.target.value })} placeholder="Enter question" />
+   650→                </div>
+   651→                <div className="space-y-2">
+   652→                  <Label>Answer *</Label>
+   653→                  <Textarea value={faqForm.answer} onChange={(e) => setFaqForm({ ...faqForm, answer: e.target.value })} placeholder="Enter answer" rows={4} />
+   654→                </div>
+   655→                <div className="grid grid-cols-2 gap-3">
+   656→                  <div className="space-y-2">
+   657→                    <Label>Category</Label>
+   658→                    <Input value={faqForm.category} onChange={(e) => setFaqForm({ ...faqForm, category: e.target.value })} placeholder="e.g., Shipping" />
+   659→                  </div>
+   660→                  <div className="space-y-2">
+   661→                    <Label>Sort Order</Label>
+   662→                    <Input type="number" value={faqForm.sortOrder} onChange={(e) => setFaqForm({ ...faqForm, sortOrder: e.target.value })} />
+   663→                  </div>
+   664→                </div>
+   665→                <div className="flex justify-end gap-2">
+   666→                  <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+   667→                  <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleCreateFaq}>Create FAQ</Button>
+   668→                </div>
+   669→              </>
+   670→            )}
+   671→            {activeTab === 'knowledge-base' && (
+   672→              <>
+   673→                <div className="space-y-2">
+   674→                  <Label>Title *</Label>
+   675→                  <Input value={kbForm.title} onChange={(e) => setKbForm({ ...kbForm, title: e.target.value })} placeholder="Article title" />
+   676→                </div>
+   677→                <div className="space-y-2">
+   678→                  <Label>Content *</Label>
+   679→                  <Textarea value={kbForm.content} onChange={(e) => setKbForm({ ...kbForm, content: e.target.value })} placeholder="Article content (HTML)" rows={5} />
+   680→                </div>
+   681→                <div className="grid grid-cols-2 gap-3">
+   682→                  <div className="space-y-2">
+   683→                    <Label>Category</Label>
+   684→                    <Input value={kbForm.category} onChange={(e) => setKbForm({ ...kbForm, category: e.target.value })} placeholder="e.g., Getting Started" />
+   685→                  </div>
+   686→                  <div className="space-y-2">
+   687→                    <Label>Tags</Label>
+   688→                    <Input value={kbForm.tags} onChange={(e) => setKbForm({ ...kbForm, tags: e.target.value })} placeholder="tag1, tag2" />
+   689→                  </div>
+   690→                </div>
+   691→                <div className="flex justify-end gap-2">
+   692→                  <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+   693→                  <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleCreateArticle}>Create Article</Button>
+   694→                </div>
+   695→              </>
+   696→            )}
+   697→            {!['faq', 'knowledge-base'].includes(activeTab) && (
+   698→              <div className="text-center py-8 text-muted-foreground">
+   699→                <p className="text-sm">Creation for this section is available through the API.</p>
+   700→              </div>
+   701→            )}
+   702→          </div>
+   703→        </DialogContent>
+   704→      </Dialog>
+   705→    </div>
+   706→  );
+   707→}
+   708→
+   709→export default AdminSupport;
+   710→

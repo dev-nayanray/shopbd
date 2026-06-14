@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function GET(
   request: NextRequest,
@@ -12,6 +12,11 @@ export async function GET(
       where: { id },
       include: {
         _count: { select: { products: true, inventoryLogs: true } },
+        products: {
+          select: { id: true, name: true, sku: true, stock: true, mainImage: true, lowStockThreshold: true },
+          take: 50,
+          orderBy: { stock: 'asc' },
+        },
         inventoryLogs: {
           take: 20,
           orderBy: { createdAt: 'desc' },
@@ -26,7 +31,18 @@ export async function GET(
       return NextResponse.json({ success: false, error: 'Warehouse not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: warehouse });
+    const currentStock = warehouse.products.reduce((sum, p) => sum + p.stock, 0);
+    const lowStockProducts = warehouse.products.filter((p) => p.stock <= p.lowStockThreshold);
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...warehouse,
+        currentStock,
+        lowStockProducts,
+        utilizationPercent: warehouse.capacity > 0 ? Math.round((currentStock / warehouse.capacity) * 100) : 0,
+      },
+    });
   } catch (error) {
     console.error('Error fetching warehouse:', error);
     return NextResponse.json({ success: false, error: 'Failed to fetch warehouse' }, { status: 500 });
@@ -41,7 +57,7 @@ export async function PATCH(
     const { id } = await params;
     const body = await request.json();
 
-    const allowedFields = ['name', 'address', 'city', 'state', 'phone', 'email', 'manager', 'isActive'];
+    const allowedFields = ['name', 'address', 'city', 'state', 'phone', 'email', 'manager', 'capacity', 'isActive'];
     const data: Record<string, unknown> = {};
     for (const field of allowedFields) {
       if (body[field] !== undefined) data[field] = body[field];

@@ -1,0 +1,578 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Shield,
+     5→  ShieldAlert,
+     6→  ShieldCheck,
+     7→  AlertTriangle,
+     8→  Activity,
+     9→  Fingerprint,
+    10→  Monitor,
+    11→  Smartphone,
+    12→  Tablet,
+    13→  Globe,
+    14→  MapPin,
+    15→  Clock,
+    16→  Eye,
+    17→  Ban,
+    18→  CheckCircle2,
+    19→  XCircle,
+    20→  Search,
+    21→  RefreshCw,
+    22→  Trash2,
+    23→  ArrowUpRight,
+    24→  ArrowDownRight,
+    25→  MoreHorizontal,
+    26→  Wifi,
+    27→  WifiOff,
+    28→  UserX,
+    29→  Scan,
+    30→} from 'lucide-react';
+    31→import React, { useEffect, useState, useCallback } from 'react';
+    32→import { toast } from 'sonner';
+    33→import { Badge } from '@/components/ui/badge';
+    34→import { Button } from '@/components/ui/button';
+    35→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    36→import {
+    37→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    38→} from '@/components/ui/dialog';
+    39→import { Input } from '@/components/ui/input';
+    40→import { Label } from '@/components/ui/label';
+    41→import { Progress } from '@/components/ui/progress';
+    42→import { ScrollArea } from '@/components/ui/scroll-area';
+    43→import {
+    44→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    45→} from '@/components/ui/select';
+    46→import { Separator } from '@/components/ui/separator';
+    47→import { Skeleton } from '@/components/ui/skeleton';
+    48→import {
+    49→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    50→} from '@/components/ui/table';
+    51→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    52→import { Textarea } from '@/components/ui/textarea';
+    53→import { formatDateTime, timeAgo } from '@/lib/utils-ecommerce';
+    54→
+    55→// ──── Types ────
+    56→interface SecurityDashboard {
+    57→  id?: string;
+    58→  threatLevel: string;
+    59→  activeThreats: number;
+    60→  blockedAttacks: number;
+    61→  vulnerableEndpoints: number;
+    62→  complianceScore: number;
+    63→  activeSessions: number;
+    64→  lastScanAt: string | null;
+    65→}
+    66→
+    67→interface UserRiskScore {
+    68→  id: string;
+    69→  userId: string;
+    70→  score: number;
+    71→  factors: string | null;
+    72→  lastEvaluated: string;
+    73→}
+    74→
+    75→interface DeviceTrust {
+    76→  id: string;
+    77→  userId: string;
+    78→  deviceId: string;
+    79→  deviceName: string | null;
+    80→  deviceType: string | null;
+    81→  os: string | null;
+    82→  browser: string | null;
+    83→  ip: string | null;
+    84→  isTrusted: boolean;
+    85→  lastSeenAt: string | null;
+    86→  location: string | null;
+    87→}
+    88→
+    89→interface SessionMonitor {
+    90→  id: string;
+    91→  userId: string;
+    92→  sessionId: string;
+    93→  ip: string | null;
+    94→  userAgent: string | null;
+    95→  location: string | null;
+    96→  startedAt: string;
+    97→  lastActivity: string;
+    98→  isActive: boolean;
+    99→}
+   100→
+   101→// ──── Helpers ────
+   102→const getThreatLevelColor = (level: string) => {
+   103→  switch (level) {
+   104→    case 'critical': return 'bg-red-500 text-white';
+   105→    case 'high': return 'bg-orange-500 text-white';
+   106→    case 'medium': return 'bg-amber-500 text-white';
+   107→    case 'low': return 'bg-emerald-500 text-white';
+   108→    default: return 'bg-gray-500 text-white';
+   109→  }
+   110→};
+   111→
+   112→const getThreatLevelIcon = (level: string) => {
+   113→  switch (level) {
+   114→    case 'critical': return <ShieldAlert className="size-6 text-red-500" />;
+   115→    case 'high': return <AlertTriangle className="size-6 text-orange-500" />;
+   116→    case 'medium': return <Shield className="size-6 text-amber-500" />;
+   117→    case 'low': return <ShieldCheck className="size-6 text-emerald-500" />;
+   118→    default: return <Shield className="size-6 text-gray-500" />;
+   119→  }
+   120→};
+   121→
+   122→const getDeviceIcon = (type: string | null) => {
+   123→  switch (type) {
+   124→    case 'mobile': return <Smartphone className="size-4 text-blue-500" />;
+   125→    case 'tablet': return <Tablet className="size-4 text-purple-500" />;
+   126→    default: return <Monitor className="size-4 text-gray-500" />;
+   127→  }
+   128→};
+   129→
+   130→const getRiskColor = (score: number) => {
+   131→  if (score >= 80) return 'text-red-600';
+   132→  if (score >= 50) return 'text-amber-600';
+   133→  return 'text-emerald-600';
+   134→};
+   135→
+   136→// ──── Component ────
+   137→export function AdminSecurityCenter() {
+   138→  const [activeTab, setActiveTab] = useState('dashboard');
+   139→  const [loading, setLoading] = useState(true);
+   140→  const [search, setSearch] = useState('');
+   141→
+   142→  // Data
+   143→  const [dashboard, setDashboard] = useState<SecurityDashboard | null>(null);
+   144→  const [riskScores, setRiskScores] = useState<UserRiskScore[]>([]);
+   145→  const [devices, setDevices] = useState<DeviceTrust[]>([]);
+   146→  const [sessions, setSessions] = useState<SessionMonitor[]>([]);
+   147→
+   148→  // Dialog
+   149→  const [showEvaluateDialog, setShowEvaluateDialog] = useState(false);
+   150→  const [evaluateForm, setEvaluateForm] = useState({ userId: '', score: 0, factors: '' });
+   151→
+   152→  const fetchDashboard = useCallback(async () => {
+   153→    try {
+   154→      const res = await fetch('/api/security-center/dashboard');
+   155→      if (res.ok) setDashboard(await res.json());
+   156→    } catch { toast.error('Failed to fetch dashboard'); }
+   157→  }, []);
+   158→
+   159→  const fetchRiskScores = useCallback(async () => {
+   160→    try {
+   161→      const res = await fetch('/api/security-center/risk-scores');
+   162→      if (res.ok) setRiskScores(await res.json());
+   163→    } catch { toast.error('Failed to fetch risk scores'); }
+   164→  }, []);
+   165→
+   166→  const fetchDevices = useCallback(async () => {
+   167→    try {
+   168→      const res = await fetch('/api/security-center/devices');
+   169→      if (res.ok) setDevices(await res.json());
+   170→    } catch { toast.error('Failed to fetch devices'); }
+   171→  }, []);
+   172→
+   173→  const fetchSessions = useCallback(async () => {
+   174→    try {
+   175→      const res = await fetch('/api/security-center/sessions');
+   176→      if (res.ok) setSessions(await res.json());
+   177→    } catch { toast.error('Failed to fetch sessions'); }
+   178→  }, []);
+   179→
+   180→  /* eslint-disable react-hooks/set-state-in-effect */
+   181→  useEffect(() => {
+   182→    Promise.all([fetchDashboard(), fetchRiskScores(), fetchDevices(), fetchSessions()]).finally(() => setLoading(false));
+   183→  }, []);
+   184→  /* eslint-enable react-hooks/set-state-in-effect */
+   185→
+   186→  const evaluateRisk = async () => {
+   187→    try {
+   188→      const res = await fetch('/api/security-center/risk-scores', {
+   189→        method: 'POST',
+   190→        headers: { 'Content-Type': 'application/json' },
+   191→        body: JSON.stringify(evaluateForm),
+   192→      });
+   193→      if (res.ok) { toast.success('Risk score evaluated'); setShowEvaluateDialog(false); fetchRiskScores(); }
+   194→    } catch { toast.error('Failed to evaluate risk'); }
+   195→  };
+   196→
+   197→  const toggleDeviceTrust = async (id: string, isTrusted: boolean) => {
+   198→    try {
+   199→      const res = await fetch('/api/security-center/devices', {
+   200→        method: 'PUT',
+   201→        headers: { 'Content-Type': 'application/json' },
+   202→        body: JSON.stringify({ id, isTrusted: !isTrusted }),
+   203→      });
+   204→      if (res.ok) {
+   205→        toast.success(isTrusted ? 'Device trust revoked' : 'Device trusted');
+   206→        fetchDevices();
+   207→      }
+   208→    } catch { toast.error('Failed to update device'); }
+   209→  };
+   210→
+   211→  const terminateSession = async (id: string) => {
+   212→    try {
+   213→      const res = await fetch('/api/security-center/sessions', {
+   214→        method: 'DELETE',
+   215→        headers: { 'Content-Type': 'application/json' },
+   216→        body: JSON.stringify({ id }),
+   217→      });
+   218→      if (res.ok) { toast.success('Session terminated'); fetchSessions(); fetchDashboard(); }
+   219→    } catch { toast.error('Failed to terminate session'); }
+   220→  };
+   221→
+   222→  if (loading) {
+   223→    return (
+   224→      <div className="p-6 space-y-4">
+   225→        <Skeleton className="h-8 w-64" />
+   226→        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+   227→          {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-28" />)}
+   228→        </div>
+   229→      </div>
+   230→    );
+   231→  }
+   232→
+   233→  const threatLevel = dashboard?.threatLevel || 'low';
+   234→  const complianceScore = dashboard?.complianceScore || 100;
+   235→  const activeThreats = dashboard?.activeThreats || 0;
+   236→  const blockedAttacks = dashboard?.blockedAttacks || 0;
+   237→  const activeSessions = dashboard?.activeSessions || 0;
+   238→
+   239→  return (
+   240→    <div className="p-4 md:p-6 space-y-6">
+   241→      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+   242→        <div>
+   243→          <h1 className="text-2xl font-bold">Security Center</h1>
+   244→          <p className="text-muted-foreground text-sm">Monitor threats, manage risk, and secure your platform</p>
+   245→        </div>
+   246→        <Button variant="outline" className="gap-1.5" onClick={() => { fetchDashboard(); fetchRiskScores(); fetchDevices(); fetchSessions(); }}>
+   247→          <RefreshCw className="size-4" /> Refresh
+   248→        </Button>
+   249→      </div>
+   250→
+   251→      <Tabs value={activeTab} onValueChange={setActiveTab}>
+   252→        <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
+   253→          <TabsTrigger value="dashboard" className="gap-1.5"><Shield className="size-4" />SOC Dashboard</TabsTrigger>
+   254→          <TabsTrigger value="threats" className="gap-1.5"><AlertTriangle className="size-4" />Threats</TabsTrigger>
+   255→          <TabsTrigger value="risk-scores" className="gap-1.5"><Activity className="size-4" />Risk Scores</TabsTrigger>
+   256→          <TabsTrigger value="devices" className="gap-1.5"><Monitor className="size-4" />Devices</TabsTrigger>
+   257→          <TabsTrigger value="sessions" className="gap-1.5"><Globe className="size-4" />Sessions</TabsTrigger>
+   258→        </TabsList>
+   259→
+   260→        {/* ── SOC Dashboard Tab ── */}
+   261→        <TabsContent value="dashboard" className="space-y-4">
+   262→          {/* Threat Level Banner */}
+   263→          <Card className={`border-2 ${threatLevel === 'critical' ? 'border-red-500' : threatLevel === 'high' ? 'border-orange-500' : 'border-emerald-500'}`}>
+   264→            <CardContent className="p-4">
+   265→              <div className="flex items-center justify-between">
+   266→                <div className="flex items-center gap-3">
+   267→                  {getThreatLevelIcon(threatLevel)}
+   268→                  <div>
+   269→                    <p className="text-sm text-muted-foreground">Current Threat Level</p>
+   270→                    <p className="text-xl font-bold capitalize">{threatLevel}</p>
+   271→                  </div>
+   272→                </div>
+   273→                <Badge className={`${getThreatLevelColor(threatLevel)} text-sm px-3 py-1`}>{threatLevel.toUpperCase()}</Badge>
+   274→              </div>
+   275→            </CardContent>
+   276→          </Card>
+   277→
+   278→          {/* Stats Grid */}
+   279→          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+   280→            <Card>
+   281→              <CardContent className="p-4">
+   282→                <div className="flex items-center gap-3">
+   283→                  <div className="p-2 rounded-lg bg-red-100 dark:bg-red-950"><AlertTriangle className="size-5 text-red-600" /></div>
+   284→                  <div><p className="text-sm text-muted-foreground">Active Threats</p><p className="text-2xl font-bold">{activeThreats}</p></div>
+   285→                </div>
+   286→              </CardContent>
+   287→            </Card>
+   288→            <Card>
+   289→              <CardContent className="p-4">
+   290→                <div className="flex items-center gap-3">
+   291→                  <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-950"><ShieldCheck className="size-5 text-emerald-600" /></div>
+   292→                  <div><p className="text-sm text-muted-foreground">Blocked Attacks</p><p className="text-2xl font-bold">{blockedAttacks}</p></div>
+   293→                </div>
+   294→              </CardContent>
+   295→            </Card>
+   296→            <Card>
+   297→              <CardContent className="p-4">
+   298→                <div className="flex items-center gap-3">
+   299→                  <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-950"><Globe className="size-5 text-blue-600" /></div>
+   300→                  <div><p className="text-sm text-muted-foreground">Active Sessions</p><p className="text-2xl font-bold">{activeSessions}</p></div>
+   301→                </div>
+   302→              </CardContent>
+   303→            </Card>
+   304→            <Card>
+   305→              <CardContent className="p-4">
+   306→                <div className="flex items-center gap-3">
+   307→                  <div className="p-2 rounded-lg bg-purple-100 dark:bg-purple-950"><CheckCircle2 className="size-5 text-purple-600" /></div>
+   308→                  <div><p className="text-sm text-muted-foreground">Compliance</p><p className="text-2xl font-bold">{complianceScore}%</p></div>
+   309→                </div>
+   310→              </CardContent>
+   311→            </Card>
+   312→          </div>
+   313→
+   314→          {/* Compliance & Overview */}
+   315→          <div className="grid gap-4 md:grid-cols-2">
+   316→            <Card>
+   317→              <CardHeader className="pb-2"><CardTitle className="text-base">Compliance Score</CardTitle></CardHeader>
+   318→              <CardContent>
+   319→                <div className="space-y-3">
+   320→                  <div className="flex items-center justify-between">
+   321→                    <span className="text-sm text-muted-foreground">Overall Score</span>
+   322→                    <span className="text-lg font-bold">{complianceScore}%</span>
+   323→                  </div>
+   324→                  <Progress value={complianceScore} className="h-3" />
+   325→                  <p className="text-xs text-muted-foreground">
+   326→                    {complianceScore >= 90 ? 'Excellent compliance posture' :
+   327→                     complianceScore >= 70 ? 'Good compliance, some areas need attention' :
+   328→                     'Compliance needs improvement — review security policies'}
+   329→                  </p>
+   330→                </div>
+   331→              </CardContent>
+   332→            </Card>
+   333→            <Card>
+   334→              <CardHeader className="pb-2"><CardTitle className="text-base">Quick Stats</CardTitle></CardHeader>
+   335→              <CardContent>
+   336→                <div className="space-y-3">
+   337→                  <div className="flex items-center justify-between text-sm">
+   338→                    <span className="text-muted-foreground">Trusted Devices</span>
+   339→                    <span className="font-medium">{devices.filter(d => d.isTrusted).length} / {devices.length}</span>
+   340→                  </div>
+   341→                  <Separator />
+   342→                  <div className="flex items-center justify-between text-sm">
+   343→                    <span className="text-muted-foreground">High-Risk Users</span>
+   344→                    <span className="font-medium text-red-600">{riskScores.filter(r => r.score >= 80).length}</span>
+   345→                  </div>
+   346→                  <Separator />
+   347→                  <div className="flex items-center justify-between text-sm">
+   348→                    <span className="text-muted-foreground">Last Scan</span>
+   349→                    <span className="font-medium">{dashboard?.lastScanAt ? timeAgo(dashboard.lastScanAt) : 'Never'}</span>
+   350→                  </div>
+   351→                </div>
+   352→              </CardContent>
+   353→            </Card>
+   354→          </div>
+   355→        </TabsContent>
+   356→
+   357→        {/* ── Threat Detection Tab ── */}
+   358→        <TabsContent value="threats" className="space-y-4">
+   359→          <Card>
+   360→            <CardHeader className="pb-2">
+   361→              <div className="flex items-center justify-between">
+   362→                <CardTitle className="text-base flex items-center gap-2"><AlertTriangle className="size-5 text-red-500" />Threat Overview</CardTitle>
+   363→              </div>
+   364→            </CardHeader>
+   365→            <CardContent>
+   366→              <div className="grid gap-4 md:grid-cols-3">
+   367→                <Card className="bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800">
+   368→                  <CardContent className="p-4 text-center">
+   369→                    <AlertTriangle className="size-8 text-red-500 mx-auto mb-2" />
+   370→                    <p className="text-2xl font-bold text-red-700 dark:text-red-300">{activeThreats}</p>
+   371→                    <p className="text-sm text-red-600 dark:text-red-400">Active Threats</p>
+   372→                  </CardContent>
+   373→                </Card>
+   374→                <Card className="bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800">
+   375→                  <CardContent className="p-4 text-center">
+   376→                    <ShieldCheck className="size-8 text-emerald-500 mx-auto mb-2" />
+   377→                    <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">{blockedAttacks}</p>
+   378→                    <p className="text-sm text-emerald-600 dark:text-emerald-400">Blocked Attacks</p>
+   379→                  </CardContent>
+   380→                </Card>
+   381→                <Card className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
+   382→                  <CardContent className="p-4 text-center">
+   383→                    <Scan className="size-8 text-amber-500 mx-auto mb-2" />
+   384→                    <p className="text-2xl font-bold text-amber-700 dark:text-amber-300">{dashboard?.vulnerableEndpoints ?? 0}</p>
+   385→                    <p className="text-sm text-amber-600 dark:text-amber-400">Vulnerable Endpoints</p>
+   386→                  </CardContent>
+   387→                </Card>
+   388→              </div>
+   389→
+   390→              <Separator className="my-4" />
+   391→
+   392→              <div className="text-center py-6">
+   393→                <Shield className="size-12 text-muted-foreground/30 mx-auto mb-3" />
+   394→                <p className="text-muted-foreground">Threat detection is active and monitoring in real-time.</p>
+   395→                <p className="text-xs text-muted-foreground mt-1">Detailed threat logs can be found in Security Events.</p>
+   396→              </div>
+   397→            </CardContent>
+   398→          </Card>
+   399→        </TabsContent>
+   400→
+   401→        {/* ── Risk Scores Tab ── */}
+   402→        <TabsContent value="risk-scores" className="space-y-4">
+   403→          <div className="flex justify-between items-center">
+   404→            <p className="text-sm text-muted-foreground">{riskScores.length} users evaluated</p>
+   405→            <Button onClick={() => setShowEvaluateDialog(true)} className="gap-1.5"><Activity className="size-4" /> Evaluate User</Button>
+   406→          </div>
+   407→          <Card>
+   408→            <Table>
+   409→              <TableHeader>
+   410→                <TableRow>
+   411→                  <TableHead>User</TableHead>
+   412→                  <TableHead>Risk Score</TableHead>
+   413→                  <TableHead>Level</TableHead>
+   414→                  <TableHead>Factors</TableHead>
+   415→                  <TableHead>Last Evaluated</TableHead>
+   416→                </TableRow>
+   417→              </TableHeader>
+   418→              <TableBody>
+   419→                {riskScores.map(r => (
+   420→                  <TableRow key={r.id}>
+   421→                    <TableCell className="font-mono text-sm">{r.userId.slice(0, 12)}...</TableCell>
+   422→                    <TableCell>
+   423→                      <div className="flex items-center gap-2">
+   424→                        <Progress value={r.score} className="w-20 h-2" />
+   425→                        <span className={`font-medium ${getRiskColor(r.score)}`}>{r.score}</span>
+   426→                      </div>
+   427→                    </TableCell>
+   428→                    <TableCell>
+   429→                      <Badge className={r.score >= 80 ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' :
+   430→                        r.score >= 50 ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' :
+   431→                        'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'}>
+   432→                        {r.score >= 80 ? 'High' : r.score >= 50 ? 'Medium' : 'Low'}
+   433→                      </Badge>
+   434→                    </TableCell>
+   435→                    <TableCell className="text-sm text-muted-foreground max-w-48 truncate">{r.factors || '—'}</TableCell>
+   436→                    <TableCell className="text-sm text-muted-foreground">{timeAgo(r.lastEvaluated)}</TableCell>
+   437→                  </TableRow>
+   438→                ))}
+   439→                {riskScores.length === 0 && (
+   440→                  <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No risk evaluations yet</TableCell></TableRow>
+   441→                )}
+   442→              </TableBody>
+   443→            </Table>
+   444→          </Card>
+   445→        </TabsContent>
+   446→
+   447→        {/* ── Devices Tab ── */}
+   448→        <TabsContent value="devices" className="space-y-4">
+   449→          <div className="flex justify-between items-center">
+   450→            <p className="text-sm text-muted-foreground">{devices.length} devices registered</p>
+   451→          </div>
+   452→          <Card>
+   453→            <Table>
+   454→              <TableHeader>
+   455→                <TableRow>
+   456→                  <TableHead>Device</TableHead>
+   457→                  <TableHead>User</TableHead>
+   458→                  <TableHead>OS / Browser</TableHead>
+   459→                  <TableHead>IP</TableHead>
+   460→                  <TableHead>Trusted</TableHead>
+   461→                  <TableHead>Last Seen</TableHead>
+   462→                  <TableHead>Actions</TableHead>
+   463→                </TableRow>
+   464→              </TableHeader>
+   465→              <TableBody>
+   466→                {devices.map(d => (
+   467→                  <TableRow key={d.id}>
+   468→                    <TableCell className="font-medium">
+   469→                      <div className="flex items-center gap-2">
+   470→                        {getDeviceIcon(d.deviceType)}
+   471→                        <div>
+   472→                          <p className="text-sm">{d.deviceName || 'Unknown Device'}</p>
+   473→                          <p className="text-xs text-muted-foreground">{d.deviceType || 'Desktop'}</p>
+   474→                        </div>
+   475→                      </div>
+   476→                    </TableCell>
+   477→                    <TableCell className="font-mono text-xs">{d.userId.slice(0, 12)}...</TableCell>
+   478→                    <TableCell className="text-sm">
+   479→                      <div>{d.os || '—'}</div>
+   480→                      <div className="text-xs text-muted-foreground">{d.browser || '—'}</div>
+   481→                    </TableCell>
+   482→                    <TableCell className="text-sm font-mono">{d.ip || '—'}</TableCell>
+   483→                    <TableCell>
+   484→                      <Badge className={d.isTrusted ?
+   485→                        'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' :
+   486→                        'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'}>
+   487→                        {d.isTrusted ? <CheckCircle2 className="size-3 mr-1" /> : <XCircle className="size-3 mr-1" />}
+   488→                        {d.isTrusted ? 'Trusted' : 'Untrusted'}
+   489→                      </Badge>
+   490→                    </TableCell>
+   491→                    <TableCell className="text-sm text-muted-foreground">{d.lastSeenAt ? timeAgo(d.lastSeenAt) : '—'}</TableCell>
+   492→                    <TableCell>
+   493→                      <Button
+   494→                        size="sm"
+   495→                        variant={d.isTrusted ? 'outline' : 'default'}
+   496→                        className="h-7 gap-1"
+   497→                        onClick={() => toggleDeviceTrust(d.id, d.isTrusted)}
+   498→                      >
+   499→                        {d.isTrusted ? <><Ban className="size-3" />Revoke</> : <><CheckCircle2 className="size-3" />Trust</>}
+   500→                      </Button>
+   501→                    </TableCell>
+   502→                  </TableRow>
+   503→                ))}
+   504→                {devices.length === 0 && (
+   505→                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No devices registered</TableCell></TableRow>
+   506→                )}
+   507→              </TableBody>
+   508→            </Table>
+   509→          </Card>
+   510→        </TabsContent>
+   511→
+   512→        {/* ── Sessions Tab ── */}
+   513→        <TabsContent value="sessions" className="space-y-4">
+   514→          <div className="flex justify-between items-center">
+   515→            <p className="text-sm text-muted-foreground">{sessions.filter(s => s.isActive).length} active sessions</p>
+   516→          </div>
+   517→          <Card>
+   518→            <Table>
+   519→              <TableHeader>
+   520→                <TableRow>
+   521→                  <TableHead>User</TableHead>
+   522→                  <TableHead>Session ID</TableHead>
+   523→                  <TableHead>IP</TableHead>
+   524→                  <TableHead>Location</TableHead>
+   525→                  <TableHead>Started</TableHead>
+   526→                  <TableHead>Last Activity</TableHead>
+   527→                  <TableHead>Status</TableHead>
+   528→                  <TableHead>Actions</TableHead>
+   529→                </TableRow>
+   530→              </TableHeader>
+   531→              <TableBody>
+   532→                {sessions.filter(s => s.isActive).map(s => (
+   533→                  <TableRow key={s.id}>
+   534→                    <TableCell className="font-mono text-xs">{s.userId.slice(0, 12)}...</TableCell>
+   535→                    <TableCell className="font-mono text-xs">{s.sessionId.slice(0, 12)}...</TableCell>
+   536→                    <TableCell className="text-sm font-mono">{s.ip || '—'}</TableCell>
+   537→                    <TableCell className="text-sm">{s.location || '—'}</TableCell>
+   538→                    <TableCell className="text-sm text-muted-foreground">{timeAgo(s.startedAt)}</TableCell>
+   539→                    <TableCell className="text-sm text-muted-foreground">{timeAgo(s.lastActivity)}</TableCell>
+   540→                    <TableCell>
+   541→                      <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+   542→                        <Wifi className="size-3 mr-1" />Active
+   543→                      </Badge>
+   544→                    </TableCell>
+   545→                    <TableCell>
+   546→                      <Button size="sm" variant="outline" className="h-7 gap-1 text-red-600" onClick={() => terminateSession(s.id)}>
+   547→                        <Trash2 className="size-3" />Terminate
+   548→                      </Button>
+   549→                    </TableCell>
+   550→                  </TableRow>
+   551→                ))}
+   552→                {sessions.filter(s => s.isActive).length === 0 && (
+   553→                  <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No active sessions</TableCell></TableRow>
+   554→                )}
+   555→              </TableBody>
+   556→            </Table>
+   557→          </Card>
+   558→        </TabsContent>
+   559→      </Tabs>
+   560→
+   561→      {/* ── Evaluate Risk Dialog ── */}
+   562→      <Dialog open={showEvaluateDialog} onOpenChange={setShowEvaluateDialog}>
+   563→        <DialogContent>
+   564→          <DialogHeader><DialogTitle>Evaluate User Risk</DialogTitle><DialogDescription>Calculate or update a user&apos;s risk score</DialogDescription></DialogHeader>
+   565→          <div className="space-y-4">
+   566→            <div className="space-y-2"><Label>User ID</Label><Input value={evaluateForm.userId} onChange={(e) => setEvaluateForm(f => ({ ...f, userId: e.target.value }))} placeholder="User CUID" /></div>
+   567→            <div className="space-y-2"><Label>Risk Score (0-100)</Label><Input type="number" min="0" max="100" value={evaluateForm.score} onChange={(e) => setEvaluateForm(f => ({ ...f, score: parseInt(e.target.value) || 0 }))} /></div>
+   568→            <div className="space-y-2"><Label>Risk Factors</Label><Textarea value={evaluateForm.factors} onChange={(e) => setEvaluateForm(f => ({ ...f, factors: e.target.value }))} placeholder="e.g., multiple failed logins, unusual location" /></div>
+   569→            <Button onClick={evaluateRisk} className="w-full" disabled={!evaluateForm.userId}>Evaluate Risk</Button>
+   570→          </div>
+   571→        </DialogContent>
+   572→      </Dialog>
+   573→    </div>
+   574→  );
+   575→}
+   576→
+   577→export default AdminSecurityCenter;
+   578→

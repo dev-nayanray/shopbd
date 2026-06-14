@@ -1,8 +1,8 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
-import crypto from 'crypto';
 
 /**
  * Verify a TOTP code and enable 2FA on the user's account.

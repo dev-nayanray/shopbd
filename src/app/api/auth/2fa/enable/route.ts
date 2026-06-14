@@ -1,9 +1,9 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { db } from '@/lib/db';
 import { verifyPassword } from '@/lib/auth-utils';
-import crypto from 'crypto';
+import { db } from '@/lib/db';
 
 /**
  * Generate a TOTP secret and return QR code data.

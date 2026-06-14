@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
 import { hashPassword, isValidEmail, validatePasswordStrength, generateVerificationToken } from '@/lib/auth-utils';
+import { db } from '@/lib/db';
 import { rateLimit, getClientKey } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {

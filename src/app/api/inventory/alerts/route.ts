@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
   try {
@@ -8,14 +8,7 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '50');
     const warehouseId = searchParams.get('warehouseId') || '';
 
-    const where: Record<string, unknown> = {
-      manageStock: true,
-      isActive: true,
-      stock: { lte: 0 }, // Will be overridden below
-    };
-
     // Products below their low stock threshold
-    // Since SQLite doesn't support field comparison directly, we fetch and filter
     const allLowStockProducts = await db.product.findMany({
       where: {
         manageStock: true,
@@ -63,5 +56,29 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error fetching inventory alerts:', error);
     return NextResponse.json({ success: false, error: 'Failed to fetch inventory alerts' }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { productId, lowStockThreshold } = body;
+
+    if (!productId || lowStockThreshold === undefined) {
+      return NextResponse.json(
+        { success: false, error: 'productId and lowStockThreshold are required' },
+        { status: 400 }
+      );
+    }
+
+    const product = await db.product.update({
+      where: { id: productId },
+      data: { lowStockThreshold },
+    });
+
+    return NextResponse.json({ success: true, data: product, message: 'Alert threshold updated' });
+  } catch (error) {
+    console.error('Error updating alert threshold:', error);
+    return NextResponse.json({ success: false, error: 'Failed to update alert threshold' }, { status: 500 });
   }
 }

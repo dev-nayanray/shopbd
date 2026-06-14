@@ -1,6 +1,5 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
 import {
   DollarSign,
   ShoppingCart,
@@ -12,6 +11,7 @@ import {
   Plus,
   Eye,
 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import {
   AreaChart,
   Area,
@@ -26,9 +26,11 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -37,11 +39,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Progress } from '@/components/ui/progress';
-import { Skeleton } from '@/components/ui/skeleton';
 import { formatPriceShort, formatDate, getStatusColor } from '@/lib/utils-ecommerce';
-import { useUIStore } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useUIStore } from '@/stores/ui-store';
 
 const PIE_COLORS = ['#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4', '#f97316'];
 
@@ -581,3 +581,5 @@ export function VendorDashboard() {
     </div>
   );
 }
+
+export default VendorDashboard;

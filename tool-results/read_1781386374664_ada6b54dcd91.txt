@@ -1,0 +1,572 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Truck,
+     5→  Plus,
+     6→  Search,
+     7→  MoreHorizontal,
+     8→  Edit,
+     9→  Trash2,
+    10→  CheckCircle2,
+    11→  XCircle,
+    12→  Clock,
+    13→  TrendingUp,
+    14→  Package,
+    15→  FileText,
+    16→  AlertTriangle,
+    17→} from 'lucide-react';
+    18→import React, { useEffect, useState } from 'react';
+    19→import { toast } from 'sonner';
+    20→import { Badge } from '@/components/ui/badge';
+    21→import { Button } from '@/components/ui/button';
+    22→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    23→import {
+    24→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    25→} from '@/components/ui/dialog';
+    26→import { Input } from '@/components/ui/input';
+    27→import { Label } from '@/components/ui/label';
+    28→import {
+    29→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    30→} from '@/components/ui/select';
+    31→import { Separator } from '@/components/ui/separator';
+    32→import { Skeleton } from '@/components/ui/skeleton';
+    33→import {
+    34→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    35→} from '@/components/ui/table';
+    36→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    37→import { Textarea } from '@/components/ui/textarea';
+    38→
+    39→type ScmTab = 'suppliers' | 'supplier-products' | 'demand-forecast' | 'procurement';
+    40→
+    41→interface Supplier {
+    42→  id: string;
+    43→  name: string;
+    44→  code: string | null;
+    45→  contactName: string | null;
+    46→  email: string | null;
+    47→  phone: string | null;
+    48→  leadTimeDays: number;
+    49→  minimumOrder: number;
+    50→  paymentTerms: string | null;
+    51→  rating: number;
+    52→  status: string;
+    53→  performance: string | null;
+    54→  createdAt: string;
+    55→}
+    56→
+    57→interface SupplierProduct {
+    58→  id: string;
+    59→  supplierId: string;
+    60→  productId: string;
+    61→  supplierSku: string | null;
+    62→  costPrice: number;
+    63→  minOrderQty: number;
+    64→  leadTimeDays: number | null;
+    65→  isPreferred: boolean;
+    66→  createdAt: string;
+    67→}
+    68→
+    69→interface DemandForecast {
+    70→  id: string;
+    71→  productId: string | null;
+    72→  periodStart: string;
+    73→  periodEnd: string;
+    74→  predictedDemand: number;
+    75→  confidence: number;
+    76→  actualDemand: number | null;
+    77→  method: string;
+    78→  createdAt: string;
+    79→}
+    80→
+    81→interface ProcurementRequest {
+    82→  id: string;
+    83→  type: string;
+    84→  status: string;
+    85→  priority: string;
+    86→  requestedBy: string | null;
+    87→  approvedBy: string | null;
+    88→  notes: string | null;
+    89→  totalAmount: number;
+    90→  items: ProcurementItem[];
+    91→  createdAt: string;
+    92→}
+    93→
+    94→interface ProcurementItem {
+    95→  id: string;
+    96→  productId: string | null;
+    97→  supplierId: string | null;
+    98→  quantity: number;
+    99→  unitPrice: number;
+   100→  totalPrice: number;
+   101→  notes: string | null;
+   102→}
+   103→
+   104→const statusColors: Record<string, string> = {
+   105→  active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+   106→  inactive: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+   107→  blacklisted: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+   108→  draft: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+   109→  submitted: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+   110→  approved: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+   111→  ordered: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
+   112→  cancelled: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+   113→};
+   114→
+   115→const priorityColors: Record<string, string> = {
+   116→  low: 'bg-gray-100 text-gray-700',
+   117→  normal: 'bg-blue-100 text-blue-700',
+   118→  high: 'bg-orange-100 text-orange-700',
+   119→  critical: 'bg-red-100 text-red-700',
+   120→};
+   121→
+   122→export function AdminScm() {
+   123→  const [activeTab, setActiveTab] = useState<ScmTab>('suppliers');
+   124→  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+   125→  const [supplierProducts, setSupplierProducts] = useState<SupplierProduct[]>([]);
+   126→  const [forecasts, setForecasts] = useState<DemandForecast[]>([]);
+   127→  const [procurements, setProcurements] = useState<ProcurementRequest[]>([]);
+   128→  const [loading, setLoading] = useState(true);
+   129→  const [search, setSearch] = useState('');
+   130→  const [showSupplierDialog, setShowSupplierDialog] = useState(false);
+   131→  const [showProcurementDialog, setShowProcurementDialog] = useState(false);
+   132→  const [showForecastDialog, setShowForecastDialog] = useState(false);
+   133→  const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
+   134→  const [formData, setFormData] = useState<Record<string, string>>({});
+   135→
+   136→  const fetchSuppliers = async () => {
+   137→    try {
+   138→      const res = await fetch(`/api/scm/suppliers?search=${search}`);
+   139→      const data = await res.json();
+   140→      setSuppliers(data.suppliers || []);
+   141→    } catch { toast.error('Failed to fetch suppliers'); }
+   142→  };
+   143→
+   144→  const fetchSupplierProducts = async () => {
+   145→    try {
+   146→      const res = await fetch('/api/scm/supplier-products');
+   147→      const data = await res.json();
+   148→      setSupplierProducts(data.products || []);
+   149→    } catch { toast.error('Failed to fetch supplier products'); }
+   150→  };
+   151→
+   152→  const fetchForecasts = async () => {
+   153→    try {
+   154→      const res = await fetch('/api/scm/demand-forecasts');
+   155→      const data = await res.json();
+   156→      setForecasts(data.forecasts || []);
+   157→    } catch { toast.error('Failed to fetch forecasts'); }
+   158→  };
+   159→
+   160→  const fetchProcurements = async () => {
+   161→    try {
+   162→      const res = await fetch('/api/scm/procurement');
+   163→      const data = await res.json();
+   164→      setProcurements(data.requests || []);
+   165→    } catch { toast.error('Failed to fetch procurement requests'); }
+   166→  };
+   167→
+   168→  useEffect(() => {
+   169→    const loaders: Record<ScmTab, () => void> = {
+   170→      suppliers: fetchSuppliers,
+   171→      'supplier-products': fetchSupplierProducts,
+   172→      'demand-forecast': fetchForecasts,
+   173→      procurement: fetchProcurements,
+   174→    };
+   175→    loaders[activeTab]();
+   176→  }, [activeTab]);
+   177→
+   178→  useEffect(() => {
+   179→    if (activeTab === 'suppliers' && search) {
+   180→      fetch('/api/scm/suppliers?search=' + search)
+   181→        .then(res => res.json())
+   182→        .then(data => setSuppliers(data.suppliers || []))
+   183→        .catch(() => toast.error('Failed to search suppliers'));
+   184→    }
+   185→  }, [search, activeTab]);
+   186→
+   187→  const handleSaveSupplier = async () => {
+   188→    try {
+   189→      if (editingSupplier) {
+   190→        await fetch('/api/scm/suppliers', {
+   191→          method: 'PUT',
+   192→          headers: { 'Content-Type': 'application/json' },
+   193→          body: JSON.stringify({ id: editingSupplier.id, ...formData }),
+   194→        });
+   195→        toast.success('Supplier updated');
+   196→      } else {
+   197→        await fetch('/api/scm/suppliers', {
+   198→          method: 'POST',
+   199→          headers: { 'Content-Type': 'application/json' },
+   200→          body: JSON.stringify(formData),
+   201→        });
+   202→        toast.success('Supplier created');
+   203→      }
+   204→      setShowSupplierDialog(false);
+   205→      setEditingSupplier(null);
+   206→      setFormData({});
+   207→      fetchSuppliers();
+   208→    } catch { toast.error('Failed to save supplier'); }
+   209→  };
+   210→
+   211→  const handleSaveForecast = async () => {
+   212→    try {
+   213→      await fetch('/api/scm/demand-forecasts', {
+   214→        method: 'POST',
+   215→        headers: { 'Content-Type': 'application/json' },
+   216→        body: JSON.stringify(formData),
+   217→      });
+   218→      toast.success('Forecast created');
+   219→      setShowForecastDialog(false);
+   220→      setFormData({});
+   221→      fetchForecasts();
+   222→    } catch { toast.error('Failed to create forecast'); }
+   223→  };
+   224→
+   225→  const handleSaveProcurement = async () => {
+   226→    try {
+   227→      await fetch('/api/scm/procurement', {
+   228→        method: 'POST',
+   229→        headers: { 'Content-Type': 'application/json' },
+   230→        body: JSON.stringify({ ...formData, items: [{ quantity: parseInt(formData.quantity || '1'), unitPrice: parseFloat(formData.unitPrice || '0'), totalPrice: parseFloat(formData.unitPrice || '0') * parseInt(formData.quantity || '1') }] }),
+   231→      });
+   232→      toast.success('Procurement request created');
+   233→      setShowProcurementDialog(false);
+   234→      setFormData({});
+   235→      fetchProcurements();
+   236→    } catch { toast.error('Failed to create procurement request'); }
+   237→  };
+   238→
+   239→  const handleApproveProcurement = async (id: string) => {
+   240→    try {
+   241→      await fetch('/api/scm/procurement', {
+   242→        method: 'PUT',
+   243→        headers: { 'Content-Type': 'application/json' },
+   244→        body: JSON.stringify({ id, action: 'approve' }),
+   245→      });
+   246→      toast.success('Procurement request approved');
+   247→      fetchProcurements();
+   248→    } catch { toast.error('Failed to approve'); }
+   249→  };
+   250→
+   251→  const openEditSupplier = (s: Supplier) => {
+   252→    setEditingSupplier(s);
+   253→    setFormData({ name: s.name, code: s.code || '', contactName: s.contactName || '', email: s.email || '', phone: s.phone || '', paymentTerms: s.paymentTerms || '', leadTimeDays: String(s.leadTimeDays), minimumOrder: String(s.minimumOrder), status: s.status });
+   254→    setShowSupplierDialog(true);
+   255→  };
+   256→
+   257→  return (
+   258→    <div className="p-4 lg:p-6 space-y-6">
+   259→      <div className="flex items-center justify-between">
+   260→        <div>
+   261→          <h1 className="text-2xl font-bold flex items-center gap-2"><Truck className="size-6 text-emerald-600" /> Supply Chain Management</h1>
+   262→          <p className="text-muted-foreground text-sm">Manage suppliers, demand forecasts, and procurement</p>
+   263→        </div>
+   264→      </div>
+   265→
+   266→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ScmTab)}>
+   267→        <TabsList className="grid w-full grid-cols-4">
+   268→          <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
+   269→          <TabsTrigger value="supplier-products">Supplier Products</TabsTrigger>
+   270→          <TabsTrigger value="demand-forecast">Demand Forecast</TabsTrigger>
+   271→          <TabsTrigger value="procurement">Procurement</TabsTrigger>
+   272→        </TabsList>
+   273→
+   274→        {/* Suppliers Tab */}
+   275→        <TabsContent value="suppliers" className="space-y-4">
+   276→          <div className="flex items-center gap-3">
+   277→            <div className="relative flex-1 max-w-sm">
+   278→              <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+   279→              <Input placeholder="Search suppliers..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+   280→            </div>
+   281→            <Button onClick={() => { setEditingSupplier(null); setFormData({ status: 'active', leadTimeDays: '7', minimumOrder: '0' }); setShowSupplierDialog(true); }}>
+   282→              <Plus className="size-4 mr-1" /> Add Supplier
+   283→            </Button>
+   284→          </div>
+   285→
+   286→          {loading ? (
+   287→            <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-16 w-full" />)}</div>
+   288→          ) : (
+   289→            <Card>
+   290→              <CardContent className="p-0">
+   291→                <Table>
+   292→                  <TableHeader>
+   293→                    <TableRow>
+   294→                      <TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead>Contact</TableHead>
+   295→                      <TableHead>Lead Time</TableHead><TableHead>Rating</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead>
+   296→                    </TableRow>
+   297→                  </TableHeader>
+   298→                  <TableBody>
+   299→                    {suppliers.length === 0 ? (
+   300→                      <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No suppliers found</TableCell></TableRow>
+   301→                    ) : suppliers.map((s) => (
+   302→                      <TableRow key={s.id}>
+   303→                        <TableCell className="font-medium">{s.name}</TableCell>
+   304→                        <TableCell><code className="text-xs bg-muted px-1 py-0.5 rounded">{s.code || '-'}</code></TableCell>
+   305→                        <TableCell><div className="text-sm">{s.contactName || '-'}</div><div className="text-xs text-muted-foreground">{s.email || ''}</div></TableCell>
+   306→                        <TableCell>{s.leadTimeDays} days</TableCell>
+   307→                        <TableCell><Badge variant="outline" className={s.rating >= 4 ? 'border-emerald-300 text-emerald-700' : s.rating >= 2.5 ? 'border-yellow-300 text-yellow-700' : 'border-red-300 text-red-700'}>{s.rating.toFixed(1)} ★</Badge></TableCell>
+   308→                        <TableCell><Badge className={statusColors[s.status] || ''}>{s.status}</Badge></TableCell>
+   309→                        <TableCell className="text-right">
+   310→                          <Button variant="ghost" size="sm" onClick={() => openEditSupplier(s)}><Edit className="size-4" /></Button>
+   311→                        </TableCell>
+   312→                      </TableRow>
+   313→                    ))}
+   314→                  </TableBody>
+   315→                </Table>
+   316→              </CardContent>
+   317→            </Card>
+   318→          )}
+   319→        </TabsContent>
+   320→
+   321→        {/* Supplier Products Tab */}
+   322→        <TabsContent value="supplier-products" className="space-y-4">
+   323→          <Card>
+   324→            <CardHeader>
+   325→              <CardTitle className="flex items-center gap-2"><Package className="size-5" /> Supplier Products</CardTitle>
+   326→              <CardDescription>Products sourced from each supplier</CardDescription>
+   327→            </CardHeader>
+   328→            <CardContent className="p-0">
+   329→              <Table>
+   330→                <TableHeader>
+   331→                  <TableRow>
+   332→                    <TableHead>Supplier ID</TableHead><TableHead>Product ID</TableHead><TableHead>SKU</TableHead>
+   333→                    <TableHead>Cost Price</TableHead><TableHead>Min Qty</TableHead><TableHead>Lead Time</TableHead><TableHead>Preferred</TableHead>
+   334→                  </TableRow>
+   335→                </TableHeader>
+   336→                <TableBody>
+   337→                  {supplierProducts.length === 0 ? (
+   338→                    <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No supplier products found</TableCell></TableRow>
+   339→                  ) : supplierProducts.map((sp) => (
+   340→                    <TableRow key={sp.id}>
+   341→                      <TableCell className="font-mono text-xs">{sp.supplierId.slice(0,8)}...</TableCell>
+   342→                      <TableCell className="font-mono text-xs">{sp.productId.slice(0,8)}...</TableCell>
+   343→                      <TableCell>{sp.supplierSku || '-'}</TableCell>
+   344→                      <TableCell>৳{sp.costPrice.toFixed(2)}</TableCell>
+   345→                      <TableCell>{sp.minOrderQty}</TableCell>
+   346→                      <TableCell>{sp.leadTimeDays ? `${sp.leadTimeDays}d` : '-'}</TableCell>
+   347→                      <TableCell>{sp.isPreferred ? <CheckCircle2 className="size-4 text-emerald-600" /> : <XCircle className="size-4 text-gray-400" />}</TableCell>
+   348→                    </TableRow>
+   349→                  ))}
+   350→                </TableBody>
+   351→              </Table>
+   352→            </CardContent>
+   353→          </Card>
+   354→        </TabsContent>
+   355→
+   356→        {/* Demand Forecast Tab */}
+   357→        <TabsContent value="demand-forecast" className="space-y-4">
+   358→          <div className="flex items-center justify-between">
+   359→            <h2 className="text-lg font-semibold flex items-center gap-2"><TrendingUp className="size-5 text-emerald-600" /> Demand Forecasts</h2>
+   360→            <Button onClick={() => { setFormData({ method: 'ai', confidence: '0.7' }); setShowForecastDialog(true); }}>
+   361→              <Plus className="size-4 mr-1" /> New Forecast
+   362→            </Button>
+   363→          </div>
+   364→          <div className="grid gap-4 md:grid-cols-3">
+   365→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">Total Forecasts</div><div className="text-2xl font-bold">{forecasts.length}</div></CardContent></Card>
+   366→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">Avg Confidence</div><div className="text-2xl font-bold">{forecasts.length > 0 ? (forecasts.reduce((a, f) => a + f.confidence, 0) / forecasts.length * 100).toFixed(1) : 0}%</div></CardContent></Card>
+   367→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">AI Forecasts</div><div className="text-2xl font-bold">{forecasts.filter(f => f.method === 'ai').length}</div></CardContent></Card>
+   368→          </div>
+   369→          <Card>
+   370→            <CardContent className="p-0">
+   371→              <Table>
+   372→                <TableHeader>
+   373→                  <TableRow>
+   374→                    <TableHead>Product</TableHead><TableHead>Period</TableHead><TableHead>Predicted</TableHead>
+   375→                    <TableHead>Confidence</TableHead><TableHead>Actual</TableHead><TableHead>Method</TableHead>
+   376→                  </TableRow>
+   377→                </TableHeader>
+   378→                <TableBody>
+   379→                  {forecasts.length === 0 ? (
+   380→                    <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No forecasts found</TableCell></TableRow>
+   381→                  ) : forecasts.map((f) => (
+   382→                    <TableRow key={f.id}>
+   383→                      <TableCell className="font-mono text-xs">{f.productId?.slice(0,8) || '-'}...</TableCell>
+   384→                      <TableCell className="text-sm">{new Date(f.periodStart).toLocaleDateString()} - {new Date(f.periodEnd).toLocaleDateString()}</TableCell>
+   385→                      <TableCell className="font-semibold">{f.predictedDemand}</TableCell>
+   386→                      <TableCell><Badge variant="outline" className={f.confidence >= 0.7 ? 'border-emerald-300 text-emerald-700' : 'border-yellow-300 text-yellow-700'}>{(f.confidence * 100).toFixed(0)}%</Badge></TableCell>
+   387→                      <TableCell>{f.actualDemand ?? '-'}</TableCell>
+   388→                      <TableCell><Badge variant="secondary">{f.method}</Badge></TableCell>
+   389→                    </TableRow>
+   390→                  ))}
+   391→                </TableBody>
+   392→              </Table>
+   393→            </CardContent>
+   394→          </Card>
+   395→        </TabsContent>
+   396→
+   397→        {/* Procurement Tab */}
+   398→        <TabsContent value="procurement" className="space-y-4">
+   399→          <div className="flex items-center justify-between">
+   400→            <h2 className="text-lg font-semibold flex items-center gap-2"><FileText className="size-5 text-emerald-600" /> Procurement Requests</h2>
+   401→            <Button onClick={() => { setFormData({ type: 'reorder', priority: 'normal' }); setShowProcurementDialog(true); }}>
+   402→              <Plus className="size-4 mr-1" /> New Request
+   403→            </Button>
+   404→          </div>
+   405→          <div className="grid gap-4 md:grid-cols-4">
+   406→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">Total</div><div className="text-2xl font-bold">{procurements.length}</div></CardContent></Card>
+   407→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">Draft</div><div className="text-2xl font-bold text-gray-600">{procurements.filter(p => p.status === 'draft').length}</div></CardContent></Card>
+   408→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">Pending Approval</div><div className="text-2xl font-bold text-blue-600">{procurements.filter(p => p.status === 'submitted').length}</div></CardContent></Card>
+   409→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">Approved</div><div className="text-2xl font-bold text-emerald-600">{procurements.filter(p => p.status === 'approved').length}</div></CardContent></Card>
+   410→          </div>
+   411→          <Card>
+   412→            <CardContent className="p-0">
+   413→              <Table>
+   414→                <TableHeader>
+   415→                  <TableRow>
+   416→                    <TableHead>Type</TableHead><TableHead>Priority</TableHead><TableHead>Status</TableHead>
+   417→                    <TableHead>Items</TableHead><TableHead>Total Amount</TableHead><TableHead>Created</TableHead><TableHead className="text-right">Actions</TableHead>
+   418→                  </TableRow>
+   419→                </TableHeader>
+   420→                <TableBody>
+   421→                  {procurements.length === 0 ? (
+   422→                    <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No procurement requests found</TableCell></TableRow>
+   423→                  ) : procurements.map((p) => (
+   424→                    <TableRow key={p.id}>
+   425→                      <TableCell><Badge variant="outline">{p.type}</Badge></TableCell>
+   426→                      <TableCell><Badge className={priorityColors[p.priority] || ''}>{p.priority}</Badge></TableCell>
+   427→                      <TableCell><Badge className={statusColors[p.status] || ''}>{p.status}</Badge></TableCell>
+   428→                      <TableCell>{p.items?.length || 0}</TableCell>
+   429→                      <TableCell>৳{p.totalAmount.toFixed(2)}</TableCell>
+   430→                      <TableCell className="text-sm">{new Date(p.createdAt).toLocaleDateString()}</TableCell>
+   431→                      <TableCell className="text-right">
+   432→                        {p.status === 'submitted' && (
+   433→                          <Button variant="ghost" size="sm" className="text-emerald-600" onClick={() => handleApproveProcurement(p.id)}>
+   434→                            <CheckCircle2 className="size-4 mr-1" /> Approve
+   435→                          </Button>
+   436→                        )}
+   437→                      </TableCell>
+   438→                    </TableRow>
+   439→                  ))}
+   440→                </TableBody>
+   441→              </Table>
+   442→            </CardContent>
+   443→          </Card>
+   444→        </TabsContent>
+   445→      </Tabs>
+   446→
+   447→      {/* Supplier Dialog */}
+   448→      <Dialog open={showSupplierDialog} onOpenChange={setShowSupplierDialog}>
+   449→        <DialogContent className="max-w-lg">
+   450→          <DialogHeader>
+   451→            <DialogTitle>{editingSupplier ? 'Edit Supplier' : 'Add Supplier'}</DialogTitle>
+   452→            <DialogDescription>{editingSupplier ? 'Update supplier details' : 'Add a new supplier to the system'}</DialogDescription>
+   453→          </DialogHeader>
+   454→          <div className="space-y-4">
+   455→            <div className="grid grid-cols-2 gap-4">
+   456→              <div><Label>Name</Label><Input value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} /></div>
+   457→              <div><Label>Code</Label><Input value={formData.code || ''} onChange={(e) => setFormData({ ...formData, code: e.target.value })} /></div>
+   458→            </div>
+   459→            <div className="grid grid-cols-2 gap-4">
+   460→              <div><Label>Contact Name</Label><Input value={formData.contactName || ''} onChange={(e) => setFormData({ ...formData, contactName: e.target.value })} /></div>
+   461→              <div><Label>Email</Label><Input value={formData.email || ''} onChange={(e) => setFormData({ ...formData, email: e.target.value })} /></div>
+   462→            </div>
+   463→            <div className="grid grid-cols-2 gap-4">
+   464→              <div><Label>Phone</Label><Input value={formData.phone || ''} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} /></div>
+   465→              <div><Label>Payment Terms</Label><Input value={formData.paymentTerms || ''} onChange={(e) => setFormData({ ...formData, paymentTerms: e.target.value })} placeholder="Net 30" /></div>
+   466→            </div>
+   467→            <div className="grid grid-cols-3 gap-4">
+   468→              <div><Label>Lead Time (days)</Label><Input type="number" value={formData.leadTimeDays || '7'} onChange={(e) => setFormData({ ...formData, leadTimeDays: e.target.value })} /></div>
+   469→              <div><Label>Min Order</Label><Input type="number" value={formData.minimumOrder || '0'} onChange={(e) => setFormData({ ...formData, minimumOrder: e.target.value })} /></div>
+   470→              <div><Label>Status</Label>
+   471→                <Select value={formData.status || 'active'} onValueChange={(v) => setFormData({ ...formData, status: v })}>
+   472→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   473→                  <SelectContent>
+   474→                    <SelectItem value="active">Active</SelectItem>
+   475→                    <SelectItem value="inactive">Inactive</SelectItem>
+   476→                    <SelectItem value="blacklisted">Blacklisted</SelectItem>
+   477→                  </SelectContent>
+   478→                </Select>
+   479→              </div>
+   480→            </div>
+   481→            <div className="flex justify-end gap-2">
+   482→              <Button variant="outline" onClick={() => setShowSupplierDialog(false)}>Cancel</Button>
+   483→              <Button onClick={handleSaveSupplier}>{editingSupplier ? 'Update' : 'Create'}</Button>
+   484→            </div>
+   485→          </div>
+   486→        </DialogContent>
+   487→      </Dialog>
+   488→
+   489→      {/* Forecast Dialog */}
+   490→      <Dialog open={showForecastDialog} onOpenChange={setShowForecastDialog}>
+   491→        <DialogContent>
+   492→          <DialogHeader>
+   493→            <DialogTitle>New Demand Forecast</DialogTitle>
+   494→            <DialogDescription>Create a new demand forecast</DialogDescription>
+   495→          </DialogHeader>
+   496→          <div className="space-y-4">
+   497→            <div><Label>Product ID</Label><Input value={formData.productId || ''} onChange={(e) => setFormData({ ...formData, productId: e.target.value })} placeholder="Enter product ID" /></div>
+   498→            <div className="grid grid-cols-2 gap-4">
+   499→              <div><Label>Period Start</Label><Input type="date" value={formData.periodStart || ''} onChange={(e) => setFormData({ ...formData, periodStart: e.target.value })} /></div>
+   500→              <div><Label>Period End</Label><Input type="date" value={formData.periodEnd || ''} onChange={(e) => setFormData({ ...formData, periodEnd: e.target.value })} /></div>
+   501→            </div>
+   502→            <div className="grid grid-cols-2 gap-4">
+   503→              <div><Label>Predicted Demand</Label><Input type="number" value={formData.predictedDemand || ''} onChange={(e) => setFormData({ ...formData, predictedDemand: e.target.value })} /></div>
+   504→              <div><Label>Confidence (0-1)</Label><Input type="number" step="0.1" value={formData.confidence || '0.7'} onChange={(e) => setFormData({ ...formData, confidence: e.target.value })} /></div>
+   505→            </div>
+   506→            <div><Label>Method</Label>
+   507→              <Select value={formData.method || 'ai'} onValueChange={(v) => setFormData({ ...formData, method: v })}>
+   508→                <SelectTrigger><SelectValue /></SelectTrigger>
+   509→                <SelectContent>
+   510→                  <SelectItem value="ai">AI</SelectItem>
+   511→                  <SelectItem value="moving_average">Moving Average</SelectItem>
+   512→                  <SelectItem value="exponential_smoothing">Exponential Smoothing</SelectItem>
+   513→                </SelectContent>
+   514→              </Select>
+   515→            </div>
+   516→            <div className="flex justify-end gap-2">
+   517→              <Button variant="outline" onClick={() => setShowForecastDialog(false)}>Cancel</Button>
+   518→              <Button onClick={handleSaveForecast}>Create Forecast</Button>
+   519→            </div>
+   520→          </div>
+   521→        </DialogContent>
+   522→      </Dialog>
+   523→
+   524→      {/* Procurement Dialog */}
+   525→      <Dialog open={showProcurementDialog} onOpenChange={setShowProcurementDialog}>
+   526→        <DialogContent>
+   527→          <DialogHeader>
+   528→            <DialogTitle>New Procurement Request</DialogTitle>
+   529→            <DialogDescription>Create a new procurement request</DialogDescription>
+   530→          </DialogHeader>
+   531→          <div className="space-y-4">
+   532→            <div className="grid grid-cols-2 gap-4">
+   533→              <div><Label>Type</Label>
+   534→                <Select value={formData.type || 'reorder'} onValueChange={(v) => setFormData({ ...formData, type: v })}>
+   535→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   536→                  <SelectContent>
+   537→                    <SelectItem value="reorder">Reorder</SelectItem>
+   538→                    <SelectItem value="new_product">New Product</SelectItem>
+   539→                    <SelectItem value="emergency">Emergency</SelectItem>
+   540→                  </SelectContent>
+   541→                </Select>
+   542→              </div>
+   543→              <div><Label>Priority</Label>
+   544→                <Select value={formData.priority || 'normal'} onValueChange={(v) => setFormData({ ...formData, priority: v })}>
+   545→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   546→                  <SelectContent>
+   547→                    <SelectItem value="low">Low</SelectItem>
+   548→                    <SelectItem value="normal">Normal</SelectItem>
+   549→                    <SelectItem value="high">High</SelectItem>
+   550→                    <SelectItem value="critical">Critical</SelectItem>
+   551→                  </SelectContent>
+   552→                </Select>
+   553→              </div>
+   554→            </div>
+   555→            <div className="grid grid-cols-2 gap-4">
+   556→              <div><Label>Quantity</Label><Input type="number" value={formData.quantity || '1'} onChange={(e) => setFormData({ ...formData, quantity: e.target.value })} /></div>
+   557→              <div><Label>Unit Price</Label><Input type="number" step="0.01" value={formData.unitPrice || '0'} onChange={(e) => setFormData({ ...formData, unitPrice: e.target.value })} /></div>
+   558→            </div>
+   559→            <div><Label>Notes</Label><Textarea value={formData.notes || ''} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} /></div>
+   560→            <div className="flex justify-end gap-2">
+   561→              <Button variant="outline" onClick={() => setShowProcurementDialog(false)}>Cancel</Button>
+   562→              <Button onClick={handleSaveProcurement}>Create Request</Button>
+   563→            </div>
+   564→          </div>
+   565→        </DialogContent>
+   566→      </Dialog>
+   567→    </div>
+   568→  );
+   569→}
+   570→
+   571→export default AdminScm;
+   572→

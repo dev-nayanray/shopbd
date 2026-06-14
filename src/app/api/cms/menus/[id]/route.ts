@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function GET(
   request: NextRequest,
@@ -45,36 +45,43 @@ export async function PATCH(
     if (items && Array.isArray(items)) {
       // Delete all existing items (cascade will handle children)
       await db.menuItem.deleteMany({ where: { menuId: id } });
-      // Create new items
-      data.items = {
-        create: items.map((item: Record<string, unknown>, index: number) => ({
-          label: item.label as string,
-          url: (item.url as string) || null,
-          target: (item.target as string) || '_self',
-          icon: (item.icon as string) || null,
-          sortOrder: (item.sortOrder as number) || index,
-          isActive: item.isActive !== undefined ? (item.isActive as boolean) : true,
-          children: item.children
-            ? {
-                create: ((item.children as Record<string, unknown>[]) || []).map(
-                  (child: Record<string, unknown>, childIndex: number) => ({
-                    label: child.label as string,
-                    url: (child.url as string) || null,
-                    target: (child.target as string) || '_self',
-                    icon: (child.icon as string) || null,
-                    sortOrder: (child.sortOrder as number) || childIndex,
-                    isActive: child.isActive !== undefined ? (child.isActive as boolean) : true,
-                  })
-                ),
-              }
-            : undefined,
-        })),
-      };
+
+      // Create parent items first, then children (to properly set menuId + parentId)
+      for (let index = 0; index < items.length; index++) {
+        const item = items[index] as Record<string, unknown>;
+        const parentItem = await db.menuItem.create({
+          data: {
+            menuId: id,
+            label: item.label as string,
+            url: (item.url as string) || null,
+            target: (item.target as string) || '_self',
+            icon: (item.icon as string) || null,
+            sortOrder: (item.sortOrder as number) ?? index,
+            isActive: item.isActive !== undefined ? (item.isActive as boolean) : true,
+          },
+        });
+
+        // Create children with menuId and parentId
+        if (item.children && Array.isArray(item.children)) {
+          const childrenData = (item.children as Record<string, unknown>[]).map(
+            (child: Record<string, unknown>, childIndex: number) => ({
+              menuId: id,
+              parentId: parentItem.id,
+              label: child.label as string,
+              url: (child.url as string) || null,
+              target: (child.target as string) || '_self',
+              icon: (child.icon as string) || null,
+              sortOrder: (child.sortOrder as number) ?? childIndex,
+              isActive: child.isActive !== undefined ? (child.isActive as boolean) : true,
+            })
+          );
+          await db.menuItem.createMany({ data: childrenData });
+        }
+      }
     }
 
-    const menu = await db.menu.update({
+    const menu = await db.menu.findUnique({
       where: { id },
-      data,
       include: {
         items: {
           where: { parentId: null },

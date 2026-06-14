@@ -1,9 +1,9 @@
-import type { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
-import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
-import { db } from '@/lib/db';
+import GoogleProvider from 'next-auth/providers/google';
 import { verifyPassword } from '@/lib/auth-utils';
+import { db } from '@/lib/db';
+import type { NextAuthOptions } from 'next-auth';
 
 // Extended session type to include custom fields
 declare module 'next-auth' {
@@ -166,7 +166,7 @@ export const authOptions: NextAuthOptions = {
         token.role = user.role;
         token.status = user.status;
         token.twoFactorEnabled = user.twoFactorEnabled;
-        token.emailVerified = user.emailVerified;
+        token.emailVerified = !!user.emailVerified;
         token.avatar = user.avatar;
       }
 
@@ -334,11 +334,10 @@ export const authOptions: NextAuthOptions = {
   // ─── Events ───
   events: {
     async signIn({ user }) {
-      // Additional sign-in logging can be done here
-      console.log(`[Auth] User signed in: ${user.email} (role: ${(user as any).role})`);
+      // Sign-in event — audit logging handled by observability layer
     },
     async signOut({ session }) {
-      console.log(`[Auth] User signed out: ${session?.user?.email}`);
+      // Sign-out event — audit logging handled by observability layer
     },
   },
 

@@ -1,0 +1,1035 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Users,
+     5→  TrendingUp,
+     6→  Phone,
+     7→  Mail,
+     8→  Calendar,
+     9→  CheckCircle2,
+    10→  Clock,
+    11→  AlertTriangle,
+    12→  Plus,
+    13→  Search,
+    14→  Filter,
+    15→  MoreHorizontal,
+    16→  ArrowUpRight,
+    17→  ArrowDownRight,
+    18→  Target,
+    19→  MessageSquare,
+    20→  UserCheck,
+    21→  BarChart3,
+    22→  Star,
+    23→  Zap,
+    24→} from 'lucide-react';
+    25→import React, { useEffect, useState, useCallback } from 'react';
+    26→import { toast } from 'sonner';
+    27→import { Badge } from '@/components/ui/badge';
+    28→import { Button } from '@/components/ui/button';
+    29→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    30→import {
+    31→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    32→} from '@/components/ui/dialog';
+    33→import { Input } from '@/components/ui/input';
+    34→import { Label } from '@/components/ui/label';
+    35→import { Progress } from '@/components/ui/progress';
+    36→import {
+    37→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    38→} from '@/components/ui/select';
+    39→import { Separator } from '@/components/ui/separator';
+    40→import { Skeleton } from '@/components/ui/skeleton';
+    41→import {
+    42→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    43→} from '@/components/ui/table';
+    44→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    45→import { Textarea } from '@/components/ui/textarea';
+    46→import { useUIStore } from '@/stores/ui-store';
+    47→
+    48→type CrmTab = 'dashboard' | 'contacts' | 'pipeline' | 'tasks' | 'activities' | 'sales-team';
+    49→
+    50→interface CrmContact {
+    51→  id: string;
+    52→  type: string;
+    53→  firstName: string;
+    54→  lastName: string;
+    55→  email: string;
+    56→  phone: string | null;
+    57→  company: string | null;
+    58→  jobTitle: string | null;
+    59→  leadScore: number;
+    60→  lifecycleStage: string;
+    61→  status: string;
+    62→  value: number;
+    63→  source: string | null;
+    64→  industry: string | null;
+    65→  lastContactedAt: string | null;
+    66→  createdAt: string;
+    67→  _count?: { deals: number; activities: number; tasks: number };
+    68→}
+    69→
+    70→interface CrmDeal {
+    71→  id: string;
+    72→  contactId: string;
+    73→  title: string;
+    74→  value: number;
+    75→  stage: string;
+    76→  probability: number;
+    77→  expectedCloseDate: string | null;
+    78→  ownerId: string | null;
+    79→  createdAt: string;
+    80→  contact?: { id: string; firstName: string; lastName: string; email: string; company: string | null };
+    81→}
+    82→
+    83→interface CrmTask {
+    84→  id: string;
+    85→  contactId: string | null;
+    86→  dealId: string | null;
+    87→  title: string;
+    88→  description: string | null;
+    89→  dueDate: string | null;
+    90→  priority: string;
+    91→  status: string;
+    92→  type: string;
+    93→  assigneeId: string | null;
+    94→  contact?: { id: string; firstName: string; lastName: string } | null;
+    95→  createdAt: string;
+    96→}
+    97→
+    98→interface CrmActivity {
+    99→  id: string;
+   100→  contactId: string;
+   101→  type: string;
+   102→  subject: string;
+   103→  description: string | null;
+   104→  outcome: string | null;
+   105→  createdAt: string;
+   106→  contact?: { id: string; firstName: string; lastName: string };
+   107→}
+   108→
+   109→interface CrmCommunication {
+   110→  id: string;
+   111→  contactId: string;
+   112→  channel: string;
+   113→  direction: string;
+   114→  subject: string | null;
+   115→  content: string;
+   116→  status: string;
+   117→  createdAt: string;
+   118→  contact?: { id: string; firstName: string; lastName: string; email: string };
+   119→}
+   120→
+   121→interface SalesTeamMember {
+   122→  id: string;
+   123→  userId: string;
+   124→  role: string;
+   125→  team: string | null;
+   126→  quota: number;
+   127→  commissionRate: number;
+   128→  region: string | null;
+   129→  user?: { id: string; name: string | null; email: string; avatar: string | null };
+   130→}
+   131→
+   132→const STAGE_LABELS: Record<string, string> = {
+   133→  qualification: 'Qualification',
+   134→  needs_analysis: 'Needs Analysis',
+   135→  proposal: 'Proposal',
+   136→  negotiation: 'Negotiation',
+   137→  closed_won: 'Closed Won',
+   138→  closed_lost: 'Closed Lost',
+   139→};
+   140→
+   141→const STAGE_COLORS: Record<string, string> = {
+   142→  qualification: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+   143→  needs_analysis: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+   144→  proposal: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
+   145→  negotiation: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
+   146→  closed_won: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+   147→  closed_lost: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
+   148→};
+   149→
+   150→const PRIORITY_COLORS: Record<string, string> = {
+   151→  low: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+   152→  medium: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+   153→  high: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300',
+   154→  urgent: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
+   155→};
+   156→
+   157→function formatCurrency(amount: number) {
+   158→  return new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(amount);
+   159→}
+   160→
+   161→function formatDate(dateStr: string | null) {
+   162→  if (!dateStr) return '—';
+   163→  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+   164→}
+   165→
+   166→function formatRelativeTime(dateStr: string) {
+   167→  const diff = Date.now() - new Date(dateStr).getTime();
+   168→  const mins = Math.floor(diff / 60000);
+   169→  if (mins < 1) return 'just now';
+   170→  if (mins < 60) return `${mins}m ago`;
+   171→  const hours = Math.floor(mins / 60);
+   172→  if (hours < 24) return `${hours}h ago`;
+   173→  const days = Math.floor(hours / 24);
+   174→  if (days < 7) return `${days}d ago`;
+   175→  return formatDate(dateStr);
+   176→}
+   177→
+   178→export function AdminCrm() {
+   179→  const { adminSection, setAdminSection } = useUIStore();
+   180→  const [activeTab, setActiveTab] = useState<CrmTab>('dashboard');
+   181→  const [loading, setLoading] = useState(true);
+   182→
+   183→  // Contacts state
+   184→  const [contacts, setContacts] = useState<CrmContact[]>([]);
+   185→  const [contactsTotal, setContactsTotal] = useState(0);
+   186→  const [contactSearch, setContactSearch] = useState('');
+   187→  const [contactTypeFilter, setContactTypeFilter] = useState('');
+   188→  const [contactStatusFilter, setContactStatusFilter] = useState('');
+   189→  const [contactPage, setContactPage] = useState(1);
+   190→  const [showCreateContact, setShowCreateContact] = useState(false);
+   191→  const [newContact, setNewContact] = useState({ firstName: '', lastName: '', email: '', phone: '', company: '', type: 'lead', source: '', industry: '' });
+   192→
+   193→  // Deals state
+   194→  const [deals, setDeals] = useState<CrmDeal[]>([]);
+   195→  const [pipelineSummary, setPipelineSummary] = useState<{ stage: string; _sum: { value: number }; _count: number }[]>([]);
+   196→  const [showCreateDeal, setShowCreateDeal] = useState(false);
+   197→  const [newDeal, setNewDeal] = useState({ contactId: '', title: '', value: 0, stage: 'qualification', probability: 20, expectedCloseDate: '' });
+   198→
+   199→  // Tasks state
+   200→  const [tasks, setTasks] = useState<CrmTask[]>([]);
+   201→  const [taskStatusFilter, setTaskStatusFilter] = useState('');
+   202→  const [showCreateTask, setShowCreateTask] = useState(false);
+   203→  const [newTask, setNewTask] = useState({ title: '', description: '', dueDate: '', priority: 'medium', type: 'follow_up', contactId: '' });
+   204→
+   205→  // Activities state
+   206→  const [activities, setActivities] = useState<CrmActivity[]>([]);
+   207→
+   208→  // Sales team state
+   209→  const [salesTeam, setSalesTeam] = useState<SalesTeamMember[]>([]);
+   210→
+   211→  // Dashboard stats
+   212→  const [dashStats, setDashStats] = useState({ totalContacts: 0, activeDeals: 0, pipelineValue: 0, tasksPending: 0, wonDeals: 0, avgLeadScore: 0 });
+   213→
+   214→  const fetchContacts = useCallback(async () => {
+   215→    try {
+   216→      const params = new URLSearchParams({ page: String(contactPage), limit: '20' });
+   217→      if (contactSearch) params.set('search', contactSearch);
+   218→      if (contactTypeFilter) params.set('type', contactTypeFilter);
+   219→      if (contactStatusFilter) params.set('status', contactStatusFilter);
+   220→      const res = await fetch(`/api/crm/contacts?${params}`);
+   221→      const data = await res.json();
+   222→      setContacts(data.contacts || []);
+   223→      setContactsTotal(data.total || 0);
+   224→    } catch (err) {
+   225→      console.error('Fetch contacts error:', err);
+   226→    }
+   227→  }, [contactPage, contactSearch, contactTypeFilter, contactStatusFilter]);
+   228→
+   229→  const fetchDeals = useCallback(async () => {
+   230→    try {
+   231→      const res = await fetch('/api/crm/deals?limit=100');
+   232→      const data = await res.json();
+   233→      setDeals(data.deals || []);
+   234→      setPipelineSummary(data.pipelineSummary || []);
+   235→    } catch (err) {
+   236→      console.error('Fetch deals error:', err);
+   237→    }
+   238→  }, []);
+   239→
+   240→  const fetchTasks = useCallback(async () => {
+   241→    try {
+   242→      const params = new URLSearchParams({ limit: '50' });
+   243→      if (taskStatusFilter) params.set('status', taskStatusFilter);
+   244→      const res = await fetch(`/api/crm/tasks?${params}`);
+   245→      const data = await res.json();
+   246→      setTasks(data.tasks || []);
+   247→    } catch (err) {
+   248→      console.error('Fetch tasks error:', err);
+   249→    }
+   250→  }, [taskStatusFilter]);
+   251→
+   252→  const fetchActivities = useCallback(async () => {
+   253→    try {
+   254→      const res = await fetch('/api/crm/activities?limit=30');
+   255→      const data = await res.json();
+   256→      setActivities(data.activities || []);
+   257→    } catch (err) {
+   258→      console.error('Fetch activities error:', err);
+   259→    }
+   260→  }, []);
+   261→
+   262→  const fetchSalesTeam = useCallback(async () => {
+   263→    try {
+   264→      const res = await fetch('/api/crm/sales-team');
+   265→      const data = await res.json();
+   266→      setSalesTeam(data.salesTeam || []);
+   267→    } catch (err) {
+   268→      console.error('Fetch sales team error:', err);
+   269→    }
+   270→  }, []);
+   271→
+   272→  const fetchDashboardStats = useCallback(async () => {
+   273→    try {
+   274→      const [contactsRes, dealsRes, tasksRes] = await Promise.all([
+   275→        fetch('/api/crm/contacts?limit=1'),
+   276→        fetch('/api/crm/deals?limit=100'),
+   277→        fetch('/api/crm/tasks?status=pending&limit=1'),
+   278→      ]);
+   279→      const contactsData = await contactsRes.json();
+   280→      const dealsData = await dealsRes.json();
+   281→      const tasksData = await tasksRes.json();
+   282→
+   283→      const allDeals = dealsData.deals || [];
+   284→      const activeDeals = allDeals.filter((d: CrmDeal) => !['closed_won', 'closed_lost'].includes(d.stage));
+   285→      const wonDeals = allDeals.filter((d: CrmDeal) => d.stage === 'closed_won');
+   286→      const pipelineValue = activeDeals.reduce((s: number, d: CrmDeal) => s + d.value, 0);
+   287→
+   288→      setDashStats({
+   289→        totalContacts: contactsData.total || 0,
+   290→        activeDeals: activeDeals.length,
+   291→        pipelineValue,
+   292→        tasksPending: tasksData.total || 0,
+   293→        wonDeals: wonDeals.length,
+   294→        avgLeadScore: 0,
+   295→      });
+   296→    } catch (err) {
+   297→      console.error('Fetch dashboard stats error:', err);
+   298→    }
+   299→  }, []);
+   300→
+   301→  // Map admin section to tab
+   302→  const sectionMap: Record<string, CrmTab> = {
+   303→    'crm': 'dashboard',
+   304→    'crm-dashboard': 'dashboard',
+   305→    'crm-contacts': 'contacts',
+   306→    'crm-pipeline': 'pipeline',
+   307→    'crm-tasks': 'tasks',
+   308→    'crm-activities': 'activities',
+   309→    'crm-sales-team': 'sales-team',
+   310→  };
+   311→  const mappedTab = sectionMap[adminSection];
+   312→  useEffect(() => {
+   313→    if (mappedTab) setActiveTab(mappedTab); // eslint-disable-line react-hooks/set-state-in-effect
+   314→  }, [mappedTab]);
+   315→
+   316→  // Initial data load
+   317→  useEffect(() => {
+   318→    fetchDashboardStats(); // eslint-disable-line react-hooks/set-state-in-effect
+   319→    fetchContacts();
+   320→    fetchDeals();
+   321→    fetchTasks();
+   322→    fetchActivities();
+   323→    fetchSalesTeam();
+   324→    setLoading(false);
+   325→  }, [fetchDashboardStats, fetchContacts, fetchDeals, fetchTasks, fetchActivities, fetchSalesTeam]);
+   326→
+   327→  // Refetch on filter changes
+   328→  useEffect(() => { fetchContacts(); }, [contactSearch, contactTypeFilter, contactStatusFilter, contactPage, fetchContacts]); // eslint-disable-line react-hooks/set-state-in-effect
+   329→  useEffect(() => { fetchTasks(); }, [taskStatusFilter, fetchTasks]); // eslint-disable-line react-hooks/set-state-in-effect
+   330→
+   331→  const handleCreateContact = async () => {
+   332→    try {
+   333→      const res = await fetch('/api/crm/contacts', {
+   334→        method: 'POST',
+   335→        headers: { 'Content-Type': 'application/json' },
+   336→        body: JSON.stringify(newContact),
+   337→      });
+   338→      if (res.ok) {
+   339→        toast.success('Contact created');
+   340→        setShowCreateContact(false);
+   341→        setNewContact({ firstName: '', lastName: '', email: '', phone: '', company: '', type: 'lead', source: '', industry: '' });
+   342→        fetchContacts();
+   343→        fetchDashboardStats();
+   344→      } else {
+   345→        toast.error('Failed to create contact');
+   346→      }
+   347→    } catch { toast.error('Error creating contact'); }
+   348→  };
+   349→
+   350→  const handleDeleteContact = async (id: string) => {
+   351→    try {
+   352→      const res = await fetch(`/api/crm/contacts/${id}`, { method: 'DELETE' });
+   353→      if (res.ok) { toast.success('Contact deleted'); fetchContacts(); fetchDashboardStats(); }
+   354→      else toast.error('Failed to delete contact');
+   355→    } catch { toast.error('Error deleting contact'); }
+   356→  };
+   357→
+   358→  const handleCreateDeal = async () => {
+   359→    try {
+   360→      const res = await fetch('/api/crm/deals', {
+   361→        method: 'POST',
+   362→        headers: { 'Content-Type': 'application/json' },
+   363→        body: JSON.stringify(newDeal),
+   364→      });
+   365→      if (res.ok) { toast.success('Deal created'); setShowCreateDeal(false); setNewDeal({ contactId: '', title: '', value: 0, stage: 'qualification', probability: 20, expectedCloseDate: '' }); fetchDeals(); fetchDashboardStats(); }
+   366→      else toast.error('Failed to create deal');
+   367→    } catch { toast.error('Error creating deal'); }
+   368→  };
+   369→
+   370→  const handleUpdateDealStage = async (dealId: string, newStage: string) => {
+   371→    try {
+   372→      const res = await fetch(`/api/crm/deals/${dealId}`, {
+   373→        method: 'PUT',
+   374→        headers: { 'Content-Type': 'application/json' },
+   375→        body: JSON.stringify({ stage: newStage }),
+   376→      });
+   377→      if (res.ok) { toast.success('Deal stage updated'); fetchDeals(); fetchDashboardStats(); }
+   378→      else toast.error('Failed to update deal');
+   379→    } catch { toast.error('Error updating deal'); }
+   380→  };
+   381→
+   382→  const handleDeleteDeal = async (id: string) => {
+   383→    try {
+   384→      const res = await fetch(`/api/crm/deals/${id}`, { method: 'DELETE' });
+   385→      if (res.ok) { toast.success('Deal deleted'); fetchDeals(); }
+   386→      else toast.error('Failed to delete deal');
+   387→    } catch { toast.error('Error deleting deal'); }
+   388→  };
+   389→
+   390→  const handleCreateTask = async () => {
+   391→    try {
+   392→      const res = await fetch('/api/crm/tasks', {
+   393→        method: 'POST',
+   394→        headers: { 'Content-Type': 'application/json' },
+   395→        body: JSON.stringify(newTask),
+   396→      });
+   397→      if (res.ok) { toast.success('Task created'); setShowCreateTask(false); setNewTask({ title: '', description: '', dueDate: '', priority: 'medium', type: 'follow_up', contactId: '' }); fetchTasks(); }
+   398→      else toast.error('Failed to create task');
+   399→    } catch { toast.error('Error creating task'); }
+   400→  };
+   401→
+   402→  const handleUpdateTaskStatus = async (taskId: string, status: string) => {
+   403→    try {
+   404→      const res = await fetch('/api/crm/tasks', {
+   405→        method: 'PUT',
+   406→        headers: { 'Content-Type': 'application/json' },
+   407→        body: JSON.stringify({ id: taskId, status }),
+   408→      });
+   409→      if (res.ok) { toast.success('Task updated'); fetchTasks(); }
+   410→      else toast.error('Failed to update task');
+   411→    } catch { toast.error('Error updating task'); }
+   412→  };
+   413→
+   414→  const handleScoreLeads = async () => {
+   415→    try {
+   416→      const contactIds = contacts.map((c) => c.id);
+   417→      const res = await fetch('/api/crm/leads/score', {
+   418→        method: 'POST',
+   419→        headers: { 'Content-Type': 'application/json' },
+   420→        body: JSON.stringify({ contactIds }),
+   421→      });
+   422→      if (res.ok) { toast.success('Lead scores recalculated'); fetchContacts(); }
+   423→      else toast.error('Failed to score leads');
+   424→    } catch { toast.error('Error scoring leads'); }
+   425→  };
+   426→
+   427→  if (loading) {
+   428→    return (
+   429→      <div className="p-6 space-y-4">
+   430→        <Skeleton className="h-8 w-48" />
+   431→        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+   432→          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28" />)}
+   433→        </div>
+   434→        <Skeleton className="h-96" />
+   435→      </div>
+   436→    );
+   437→  }
+   438→
+   439→  return (
+   440→    <div className="p-4 md:p-6 space-y-6">
+   441→      <div className="flex items-center justify-between">
+   442→        <div>
+   443→          <h1 className="text-2xl font-bold">Enterprise CRM</h1>
+   444→          <p className="text-sm text-muted-foreground">Manage contacts, deals, pipeline, and sales team</p>
+   445→        </div>
+   446→        <Button onClick={handleScoreLeads} variant="outline" size="sm" className="gap-2">
+   447→          <Zap className="size-4" /> Recalculate Lead Scores
+   448→        </Button>
+   449→      </div>
+   450→
+   451→      <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v as CrmTab); setAdminSection(`crm-${v}` as any); }}>
+   452→        <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6">
+   453→          <TabsTrigger value="dashboard" className="gap-1 text-xs"><BarChart3 className="size-3" /> Dashboard</TabsTrigger>
+   454→          <TabsTrigger value="contacts" className="gap-1 text-xs"><Users className="size-3" /> Contacts</TabsTrigger>
+   455→          <TabsTrigger value="pipeline" className="gap-1 text-xs"><Target className="size-3" /> Pipeline</TabsTrigger>
+   456→          <TabsTrigger value="tasks" className="gap-1 text-xs"><CheckCircle2 className="size-3" /> Tasks</TabsTrigger>
+   457→          <TabsTrigger value="activities" className="gap-1 text-xs"><Clock className="size-3" /> Activities</TabsTrigger>
+   458→          <TabsTrigger value="sales-team" className="gap-1 text-xs"><UserCheck className="size-3" /> Team</TabsTrigger>
+   459→        </TabsList>
+   460→
+   461→        {/* ============ DASHBOARD ============ */}
+   462→        <TabsContent value="dashboard" className="space-y-6 mt-4">
+   463→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   464→            <Card>
+   465→              <CardContent className="p-4">
+   466→                <div className="flex items-center gap-3">
+   467→                  <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
+   468→                    <Users className="size-5 text-emerald-600" />
+   469→                  </div>
+   470→                  <div>
+   471→                    <p className="text-sm text-muted-foreground">Total Contacts</p>
+   472→                    <p className="text-2xl font-bold">{dashStats.totalContacts}</p>
+   473→                  </div>
+   474→                </div>
+   475→              </CardContent>
+   476→            </Card>
+   477→            <Card>
+   478→              <CardContent className="p-4">
+   479→                <div className="flex items-center gap-3">
+   480→                  <div className="flex size-10 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/30">
+   481→                    <Target className="size-5 text-amber-600" />
+   482→                  </div>
+   483→                  <div>
+   484→                    <p className="text-sm text-muted-foreground">Active Deals</p>
+   485→                    <p className="text-2xl font-bold">{dashStats.activeDeals}</p>
+   486→                  </div>
+   487→                </div>
+   488→              </CardContent>
+   489→            </Card>
+   490→            <Card>
+   491→              <CardContent className="p-4">
+   492→                <div className="flex items-center gap-3">
+   493→                  <div className="flex size-10 items-center justify-center rounded-lg bg-cyan-100 dark:bg-cyan-900/30">
+   494→                    <TrendingUp className="size-5 text-cyan-600" />
+   495→                  </div>
+   496→                  <div>
+   497→                    <p className="text-sm text-muted-foreground">Pipeline Value</p>
+   498→                    <p className="text-2xl font-bold">{formatCurrency(dashStats.pipelineValue)}</p>
+   499→                  </div>
+   500→                </div>
+   501→              </CardContent>
+   502→            </Card>
+   503→            <Card>
+   504→              <CardContent className="p-4">
+   505→                <div className="flex items-center gap-3">
+   506→                  <div className="flex size-10 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-900/30">
+   507→                    <CheckCircle2 className="size-5 text-purple-600" />
+   508→                  </div>
+   509→                  <div>
+   510→                    <p className="text-sm text-muted-foreground">Won Deals</p>
+   511→                    <p className="text-2xl font-bold">{dashStats.wonDeals}</p>
+   512→                  </div>
+   513→                </div>
+   514→              </CardContent>
+   515→            </Card>
+   516→          </div>
+   517→
+   518→          {/* Pipeline Summary */}
+   519→          <Card>
+   520→            <CardHeader className="pb-3">
+   521→              <CardTitle className="text-lg">Pipeline Value by Stage</CardTitle>
+   522→            </CardHeader>
+   523→            <CardContent>
+   524→              {pipelineSummary.length === 0 ? (
+   525→                <p className="text-sm text-muted-foreground text-center py-8">No deals in pipeline yet</p>
+   526→              ) : (
+   527→                <div className="space-y-3">
+   528→                  {pipelineSummary.map((stage) => (
+   529→                    <div key={stage.stage} className="flex items-center gap-3">
+   530→                      <span className="text-sm font-medium w-32">{STAGE_LABELS[stage.stage] || stage.stage}</span>
+   531→                      <div className="flex-1">
+   532→                        <Progress value={Math.min((stage._sum.value / Math.max(dashStats.pipelineValue, 1)) * 100, 100)} className="h-2" />
+   533→                      </div>
+   534→                      <span className="text-sm font-semibold w-24 text-right">{formatCurrency(stage._sum.value)}</span>
+   535→                      <Badge variant="outline" className="text-xs">{stage._count} deals</Badge>
+   536→                    </div>
+   537→                  ))}
+   538→                </div>
+   539→              )}
+   540→            </CardContent>
+   541→          </Card>
+   542→
+   543→          {/* Recent Activities */}
+   544→          <Card>
+   545→            <CardHeader className="pb-3">
+   546→              <CardTitle className="text-lg">Recent Activities</CardTitle>
+   547→            </CardHeader>
+   548→            <CardContent>
+   549→              {activities.length === 0 ? (
+   550→                <p className="text-sm text-muted-foreground text-center py-8">No activities logged yet</p>
+   551→              ) : (
+   552→                <div className="space-y-3 max-h-64 overflow-y-auto">
+   553→                  {activities.slice(0, 10).map((activity) => (
+   554→                    <div key={activity.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50">
+   555→                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+   556→                        {activity.type === 'call' ? <Phone className="size-4" /> :
+   557→                         activity.type === 'email' ? <Mail className="size-4" /> :
+   558→                         activity.type === 'meeting' ? <Calendar className="size-4" /> :
+   559→                         <MessageSquare className="size-4" />}
+   560→                      </div>
+   561→                      <div className="flex-1 min-w-0">
+   562→                        <p className="text-sm font-medium truncate">{activity.subject}</p>
+   563→                        <p className="text-xs text-muted-foreground">
+   564→                          {activity.contact ? `${activity.contact.firstName} ${activity.contact.lastName}` : 'Unknown'} • {formatRelativeTime(activity.createdAt)}
+   565→                        </p>
+   566→                      </div>
+   567→                      {activity.outcome && <Badge variant="outline" className="text-xs shrink-0">{activity.outcome}</Badge>}
+   568→                    </div>
+   569→                  ))}
+   570→                </div>
+   571→              )}
+   572→            </CardContent>
+   573→          </Card>
+   574→        </TabsContent>
+   575→
+   576→        {/* ============ CONTACTS ============ */}
+   577→        <TabsContent value="contacts" className="space-y-4 mt-4">
+   578→          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   579→            <div className="flex flex-col sm:flex-row gap-2 flex-1 w-full">
+   580→              <div className="relative flex-1">
+   581→                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+   582→                <Input placeholder="Search contacts..." value={contactSearch} onChange={(e) => { setContactSearch(e.target.value); setContactPage(1); }} className="pl-9" />
+   583→              </div>
+   584→              <Select value={contactTypeFilter} onValueChange={(v) => { setContactTypeFilter(v === 'all' ? '' : v); setContactPage(1); }}>
+   585→                <SelectTrigger className="w-full sm:w-36"><SelectValue placeholder="Type" /></SelectTrigger>
+   586→                <SelectContent>
+   587→                  <SelectItem value="all">All Types</SelectItem>
+   588→                  <SelectItem value="lead">Lead</SelectItem>
+   589→                  <SelectItem value="prospect">Prospect</SelectItem>
+   590→                  <SelectItem value="customer">Customer</SelectItem>
+   591→                  <SelectItem value="partner">Partner</SelectItem>
+   592→                </SelectContent>
+   593→              </Select>
+   594→              <Select value={contactStatusFilter} onValueChange={(v) => { setContactStatusFilter(v === 'all' ? '' : v); setContactPage(1); }}>
+   595→                <SelectTrigger className="w-full sm:w-36"><SelectValue placeholder="Status" /></SelectTrigger>
+   596→                <SelectContent>
+   597→                  <SelectItem value="all">All Status</SelectItem>
+   598→                  <SelectItem value="active">Active</SelectItem>
+   599→                  <SelectItem value="inactive">Inactive</SelectItem>
+   600→                  <SelectItem value="churned">Churned</SelectItem>
+   601→                </SelectContent>
+   602→              </Select>
+   603→            </div>
+   604→            <Button onClick={() => setShowCreateContact(true)} className="gap-2 shrink-0">
+   605→              <Plus className="size-4" /> Add Contact
+   606→            </Button>
+   607→          </div>
+   608→
+   609→          <Card>
+   610→            <CardContent className="p-0">
+   611→              <div className="overflow-x-auto">
+   612→                <Table>
+   613→                  <TableHeader>
+   614→                    <TableRow>
+   615→                      <TableHead>Name</TableHead>
+   616→                      <TableHead>Email</TableHead>
+   617→                      <TableHead>Company</TableHead>
+   618→                      <TableHead>Type</TableHead>
+   619→                      <TableHead>Lead Score</TableHead>
+   620→                      <TableHead>Lifecycle</TableHead>
+   621→                      <TableHead>Value</TableHead>
+   622→                      <TableHead>Status</TableHead>
+   623→                      <TableHead className="text-right">Actions</TableHead>
+   624→                    </TableRow>
+   625→                  </TableHeader>
+   626→                  <TableBody>
+   627→                    {contacts.length === 0 ? (
+   628→                      <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No contacts found</TableCell></TableRow>
+   629→                    ) : contacts.map((contact) => (
+   630→                      <TableRow key={contact.id}>
+   631→                        <TableCell className="font-medium">{contact.firstName} {contact.lastName}</TableCell>
+   632→                        <TableCell className="text-sm">{contact.email}</TableCell>
+   633→                        <TableCell className="text-sm">{contact.company || '—'}</TableCell>
+   634→                        <TableCell><Badge variant="outline" className="text-xs capitalize">{contact.type}</Badge></TableCell>
+   635→                        <TableCell>
+   636→                          <div className="flex items-center gap-1">
+   637→                            <Star className={`size-3 ${contact.leadScore >= 50 ? 'text-amber-500' : 'text-muted-foreground'}`} />
+   638→                            <span className="text-sm">{contact.leadScore}</span>
+   639→                          </div>
+   640→                        </TableCell>
+   641→                        <TableCell><Badge variant="secondary" className="text-xs">{contact.lifecycleStage}</Badge></TableCell>
+   642→                        <TableCell className="text-sm">{formatCurrency(contact.value)}</TableCell>
+   643→                        <TableCell>
+   644→                          <Badge className={`text-xs ${contact.status === 'active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+   645→                            {contact.status}
+   646→                          </Badge>
+   647→                        </TableCell>
+   648→                        <TableCell className="text-right">
+   649→                          <Button variant="ghost" size="sm" onClick={() => handleDeleteContact(contact.id)} className="text-red-500 hover:text-red-700 text-xs">Delete</Button>
+   650→                        </TableCell>
+   651→                      </TableRow>
+   652→                    ))}
+   653→                  </TableBody>
+   654→                </Table>
+   655→              </div>
+   656→              {contactsTotal > 20 && (
+   657→                <div className="flex items-center justify-between p-4 border-t">
+   658→                  <p className="text-sm text-muted-foreground">Showing {((contactPage - 1) * 20) + 1}-{Math.min(contactPage * 20, contactsTotal)} of {contactsTotal}</p>
+   659→                  <div className="flex gap-2">
+   660→                    <Button variant="outline" size="sm" disabled={contactPage === 1} onClick={() => setContactPage(p => p - 1)}>Previous</Button>
+   661→                    <Button variant="outline" size="sm" disabled={contactPage * 20 >= contactsTotal} onClick={() => setContactPage(p => p + 1)}>Next</Button>
+   662→                  </div>
+   663→                </div>
+   664→              )}
+   665→            </CardContent>
+   666→          </Card>
+   667→
+   668→          {/* Create Contact Dialog */}
+   669→          <Dialog open={showCreateContact} onOpenChange={setShowCreateContact}>
+   670→            <DialogContent className="max-w-lg">
+   671→              <DialogHeader>
+   672→                <DialogTitle>Add New Contact</DialogTitle>
+   673→                <DialogDescription>Create a new CRM contact</DialogDescription>
+   674→              </DialogHeader>
+   675→              <div className="grid gap-4 py-4">
+   676→                <div className="grid grid-cols-2 gap-4">
+   677→                  <div><Label>First Name *</Label><Input value={newContact.firstName} onChange={(e) => setNewContact({ ...newContact, firstName: e.target.value })} /></div>
+   678→                  <div><Label>Last Name *</Label><Input value={newContact.lastName} onChange={(e) => setNewContact({ ...newContact, lastName: e.target.value })} /></div>
+   679→                </div>
+   680→                <div><Label>Email *</Label><Input type="email" value={newContact.email} onChange={(e) => setNewContact({ ...newContact, email: e.target.value })} /></div>
+   681→                <div className="grid grid-cols-2 gap-4">
+   682→                  <div><Label>Phone</Label><Input value={newContact.phone} onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })} /></div>
+   683→                  <div><Label>Company</Label><Input value={newContact.company} onChange={(e) => setNewContact({ ...newContact, company: e.target.value })} /></div>
+   684→                </div>
+   685→                <div className="grid grid-cols-3 gap-4">
+   686→                  <div><Label>Type</Label>
+   687→                    <Select value={newContact.type} onValueChange={(v) => setNewContact({ ...newContact, type: v })}>
+   688→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   689→                      <SelectContent>
+   690→                        <SelectItem value="lead">Lead</SelectItem>
+   691→                        <SelectItem value="prospect">Prospect</SelectItem>
+   692→                        <SelectItem value="customer">Customer</SelectItem>
+   693→                        <SelectItem value="partner">Partner</SelectItem>
+   694→                      </SelectContent>
+   695→                    </Select>
+   696→                  </div>
+   697→                  <div><Label>Source</Label>
+   698→                    <Select value={newContact.source} onValueChange={(v) => setNewContact({ ...newContact, source: v })}>
+   699→                      <SelectTrigger><SelectValue placeholder="Source" /></SelectTrigger>
+   700→                      <SelectContent>
+   701→                        <SelectItem value="organic">Organic</SelectItem>
+   702→                        <SelectItem value="referral">Referral</SelectItem>
+   703→                        <SelectItem value="ads">Ads</SelectItem>
+   704→                        <SelectItem value="social">Social</SelectItem>
+   705→                        <SelectItem value="manual">Manual</SelectItem>
+   706→                      </SelectContent>
+   707→                    </Select>
+   708→                  </div>
+   709→                  <div><Label>Industry</Label><Input value={newContact.industry} onChange={(e) => setNewContact({ ...newContact, industry: e.target.value })} /></div>
+   710→                </div>
+   711→              </div>
+   712→              <div className="flex justify-end gap-2">
+   713→                <Button variant="outline" onClick={() => setShowCreateContact(false)}>Cancel</Button>
+   714→                <Button onClick={handleCreateContact} disabled={!newContact.firstName || !newContact.lastName || !newContact.email}>Create Contact</Button>
+   715→              </div>
+   716→            </DialogContent>
+   717→          </Dialog>
+   718→        </TabsContent>
+   719→
+   720→        {/* ============ PIPELINE ============ */}
+   721→        <TabsContent value="pipeline" className="space-y-4 mt-4">
+   722→          <div className="flex items-center justify-between">
+   723→            <h2 className="text-lg font-semibold">Deal Pipeline</h2>
+   724→            <Button onClick={() => setShowCreateDeal(true)} className="gap-2">
+   725→              <Plus className="size-4" /> Add Deal
+   726→            </Button>
+   727→          </div>
+   728→
+   729→          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+   730→            {Object.entries(STAGE_LABELS).map(([stageKey, stageLabel]) => {
+   731→              const stageDeals = deals.filter((d) => d.stage === stageKey);
+   732→              const stageValue = stageDeals.reduce((s, d) => s + d.value, 0);
+   733→              return (
+   734→                <Card key={stageKey} className="flex flex-col">
+   735→                  <CardHeader className="pb-2 p-3">
+   736→                    <div className="flex items-center justify-between">
+   737→                      <Badge className={`text-xs ${STAGE_COLORS[stageKey]}`}>{stageLabel}</Badge>
+   738→                      <span className="text-xs text-muted-foreground">{stageDeals.length}</span>
+   739→                    </div>
+   740→                    <p className="text-sm font-semibold">{formatCurrency(stageValue)}</p>
+   741→                  </CardHeader>
+   742→                  <CardContent className="p-3 pt-0 flex-1 space-y-2 max-h-80 overflow-y-auto">
+   743→                    {stageDeals.length === 0 ? (
+   744→                      <p className="text-xs text-muted-foreground text-center py-4">No deals</p>
+   745→                    ) : stageDeals.map((deal) => (
+   746→                      <div key={deal.id} className="p-2 rounded-lg border bg-card hover:shadow-sm transition-shadow">
+   747→                        <p className="text-sm font-medium truncate">{deal.title}</p>
+   748→                        <p className="text-xs text-muted-foreground">
+   749→                          {deal.contact ? `${deal.contact.firstName} ${deal.contact.lastName}` : 'No contact'}
+   750→                        </p>
+   751→                        <div className="flex items-center justify-between mt-1">
+   752→                          <span className="text-sm font-semibold">{formatCurrency(deal.value)}</span>
+   753→                          <div className="flex gap-1">
+   754→                            {stageKey !== 'closed_won' && stageKey !== 'closed_lost' && (
+   755→                              <>
+   756→                                {stageKey !== 'negotiation' && (
+   757→                                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => {
+   758→                                    const stages = Object.keys(STAGE_LABELS);
+   759→                                    const nextIdx = stages.indexOf(stageKey) + 1;
+   760→                                    if (nextIdx < stages.length - 2) handleUpdateDealStage(deal.id, stages[nextIdx]);
+   761→                                  }} title="Move to next stage">
+   762→                                    <ArrowUpRight className="size-3 text-emerald-600" />
+   763→                                  </Button>
+   764→                                )}
+   765→                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleDeleteDeal(deal.id)} title="Delete deal">
+   766→                                  <AlertTriangle className="size-3 text-red-500" />
+   767→                                </Button>
+   768→                              </>
+   769→                            )}
+   770→                          </div>
+   771→                        </div>
+   772→                        <div className="mt-1"><Progress value={deal.probability} className="h-1" /></div>
+   773→                      </div>
+   774→                    ))}
+   775→                  </CardContent>
+   776→                </Card>
+   777→              );
+   778→            })}
+   779→          </div>
+   780→
+   781→          {/* Create Deal Dialog */}
+   782→          <Dialog open={showCreateDeal} onOpenChange={setShowCreateDeal}>
+   783→            <DialogContent className="max-w-lg">
+   784→              <DialogHeader>
+   785→                <DialogTitle>Create New Deal</DialogTitle>
+   786→                <DialogDescription>Add a deal to the pipeline</DialogDescription>
+   787→              </DialogHeader>
+   788→              <div className="grid gap-4 py-4">
+   789→                <div><Label>Deal Title *</Label><Input value={newDeal.title} onChange={(e) => setNewDeal({ ...newDeal, title: e.target.value })} placeholder="Enterprise SaaS Deal" /></div>
+   790→                <div className="grid grid-cols-2 gap-4">
+   791→                  <div><Label>Value (BDT)</Label><Input type="number" value={newDeal.value} onChange={(e) => setNewDeal({ ...newDeal, value: parseFloat(e.target.value) || 0 })} /></div>
+   792→                  <div><Label>Probability (%)</Label><Input type="number" min={0} max={100} value={newDeal.probability} onChange={(e) => setNewDeal({ ...newDeal, probability: parseInt(e.target.value) || 0 })} /></div>
+   793→                </div>
+   794→                <div className="grid grid-cols-2 gap-4">
+   795→                  <div><Label>Stage</Label>
+   796→                    <Select value={newDeal.stage} onValueChange={(v) => setNewDeal({ ...newDeal, stage: v })}>
+   797→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   798→                      <SelectContent>
+   799→                        {Object.entries(STAGE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+   800→                      </SelectContent>
+   801→                    </Select>
+   802→                  </div>
+   803→                  <div><Label>Expected Close</Label><Input type="date" value={newDeal.expectedCloseDate} onChange={(e) => setNewDeal({ ...newDeal, expectedCloseDate: e.target.value })} /></div>
+   804→                </div>
+   805→                <div><Label>Contact ID</Label><Input value={newDeal.contactId} onChange={(e) => setNewDeal({ ...newDeal, contactId: e.target.value })} placeholder="Enter contact ID" /></div>
+   806→              </div>
+   807→              <div className="flex justify-end gap-2">
+   808→                <Button variant="outline" onClick={() => setShowCreateDeal(false)}>Cancel</Button>
+   809→                <Button onClick={handleCreateDeal} disabled={!newDeal.title}>Create Deal</Button>
+   810→              </div>
+   811→            </DialogContent>
+   812→          </Dialog>
+   813→        </TabsContent>
+   814→
+   815→        {/* ============ TASKS ============ */}
+   816→        <TabsContent value="tasks" className="space-y-4 mt-4">
+   817→          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   818→            <div className="flex gap-2">
+   819→              <Select value={taskStatusFilter} onValueChange={(v) => setTaskStatusFilter(v === 'all' ? '' : v)}>
+   820→                <SelectTrigger className="w-36"><SelectValue placeholder="Status" /></SelectTrigger>
+   821→                <SelectContent>
+   822→                  <SelectItem value="all">All Status</SelectItem>
+   823→                  <SelectItem value="pending">Pending</SelectItem>
+   824→                  <SelectItem value="in_progress">In Progress</SelectItem>
+   825→                  <SelectItem value="completed">Completed</SelectItem>
+   826→                  <SelectItem value="cancelled">Cancelled</SelectItem>
+   827→                </SelectContent>
+   828→              </Select>
+   829→            </div>
+   830→            <Button onClick={() => setShowCreateTask(true)} className="gap-2 shrink-0">
+   831→              <Plus className="size-4" /> Add Task
+   832→            </Button>
+   833→          </div>
+   834→
+   835→          <Card>
+   836→            <CardContent className="p-0">
+   837→              <div className="overflow-x-auto">
+   838→                <Table>
+   839→                  <TableHeader>
+   840→                    <TableRow>
+   841→                      <TableHead>Task</TableHead>
+   842→                      <TableHead>Type</TableHead>
+   843→                      <TableHead>Priority</TableHead>
+   844→                      <TableHead>Due Date</TableHead>
+   845→                      <TableHead>Status</TableHead>
+   846→                      <TableHead>Contact</TableHead>
+   847→                      <TableHead className="text-right">Actions</TableHead>
+   848→                    </TableRow>
+   849→                  </TableHeader>
+   850→                  <TableBody>
+   851→                    {tasks.length === 0 ? (
+   852→                      <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No tasks found</TableCell></TableRow>
+   853→                    ) : tasks.map((task) => (
+   854→                      <TableRow key={task.id}>
+   855→                        <TableCell className="font-medium max-w-48 truncate">{task.title}</TableCell>
+   856→                        <TableCell><Badge variant="outline" className="text-xs capitalize">{task.type.replace('_', ' ')}</Badge></TableCell>
+   857→                        <TableCell><Badge className={`text-xs ${PRIORITY_COLORS[task.priority]}`}>{task.priority}</Badge></TableCell>
+   858→                        <TableCell className="text-sm">{formatDate(task.dueDate)}</TableCell>
+   859→                        <TableCell>
+   860→                          <Badge className={`text-xs ${
+   861→                            task.status === 'completed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' :
+   862→                            task.status === 'in_progress' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' :
+   863→                            task.status === 'cancelled' ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
+   864→                            'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300'
+   865→                          }`}>{task.status.replace('_', ' ')}</Badge>
+   866→                        </TableCell>
+   867→                        <TableCell className="text-sm">{task.contact ? `${task.contact.firstName} ${task.contact.lastName}` : '—'}</TableCell>
+   868→                        <TableCell className="text-right">
+   869→                          <div className="flex gap-1 justify-end">
+   870→                            {task.status === 'pending' && (
+   871→                              <Button variant="ghost" size="sm" className="text-xs" onClick={() => handleUpdateTaskStatus(task.id, 'in_progress')}>Start</Button>
+   872→                            )}
+   873→                            {task.status === 'in_progress' && (
+   874→                              <Button variant="ghost" size="sm" className="text-xs text-emerald-600" onClick={() => handleUpdateTaskStatus(task.id, 'completed')}>Complete</Button>
+   875→                            )}
+   876→                            {task.status !== 'completed' && task.status !== 'cancelled' && (
+   877→                              <Button variant="ghost" size="sm" className="text-xs text-red-500" onClick={() => handleUpdateTaskStatus(task.id, 'cancelled')}>Cancel</Button>
+   878→                            )}
+   879→                          </div>
+   880→                        </TableCell>
+   881→                      </TableRow>
+   882→                    ))}
+   883→                  </TableBody>
+   884→                </Table>
+   885→              </div>
+   886→            </CardContent>
+   887→          </Card>
+   888→
+   889→          {/* Create Task Dialog */}
+   890→          <Dialog open={showCreateTask} onOpenChange={setShowCreateTask}>
+   891→            <DialogContent className="max-w-lg">
+   892→              <DialogHeader>
+   893→                <DialogTitle>Create Task</DialogTitle>
+   894→                <DialogDescription>Add a new CRM task</DialogDescription>
+   895→              </DialogHeader>
+   896→              <div className="grid gap-4 py-4">
+   897→                <div><Label>Title *</Label><Input value={newTask.title} onChange={(e) => setNewTask({ ...newTask, title: e.target.value })} /></div>
+   898→                <div><Label>Description</Label><Textarea value={newTask.description} onChange={(e) => setNewTask({ ...newTask, description: e.target.value })} /></div>
+   899→                <div className="grid grid-cols-3 gap-4">
+   900→                  <div><Label>Priority</Label>
+   901→                    <Select value={newTask.priority} onValueChange={(v) => setNewTask({ ...newTask, priority: v })}>
+   902→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   903→                      <SelectContent>
+   904→                        <SelectItem value="low">Low</SelectItem>
+   905→                        <SelectItem value="medium">Medium</SelectItem>
+   906→                        <SelectItem value="high">High</SelectItem>
+   907→                        <SelectItem value="urgent">Urgent</SelectItem>
+   908→                      </SelectContent>
+   909→                    </Select>
+   910→                  </div>
+   911→                  <div><Label>Type</Label>
+   912→                    <Select value={newTask.type} onValueChange={(v) => setNewTask({ ...newTask, type: v })}>
+   913→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   914→                      <SelectContent>
+   915→                        <SelectItem value="call">Call</SelectItem>
+   916→                        <SelectItem value="email">Email</SelectItem>
+   917→                        <SelectItem value="meeting">Meeting</SelectItem>
+   918→                        <SelectItem value="follow_up">Follow Up</SelectItem>
+   919→                        <SelectItem value="demo">Demo</SelectItem>
+   920→                        <SelectItem value="proposal">Proposal</SelectItem>
+   921→                      </SelectContent>
+   922→                    </Select>
+   923→                  </div>
+   924→                  <div><Label>Due Date</Label><Input type="date" value={newTask.dueDate} onChange={(e) => setNewTask({ ...newTask, dueDate: e.target.value })} /></div>
+   925→                </div>
+   926→                <div><Label>Contact ID</Label><Input value={newTask.contactId} onChange={(e) => setNewTask({ ...newTask, contactId: e.target.value })} placeholder="Optional" /></div>
+   927→              </div>
+   928→              <div className="flex justify-end gap-2">
+   929→                <Button variant="outline" onClick={() => setShowCreateTask(false)}>Cancel</Button>
+   930→                <Button onClick={handleCreateTask} disabled={!newTask.title}>Create Task</Button>
+   931→              </div>
+   932→            </DialogContent>
+   933→          </Dialog>
+   934→        </TabsContent>
+   935→
+   936→        {/* ============ ACTIVITIES ============ */}
+   937→        <TabsContent value="activities" className="space-y-4 mt-4">
+   938→          <Card>
+   939→            <CardHeader className="pb-3">
+   940→              <CardTitle className="text-lg">Activity Timeline</CardTitle>
+   941→              <CardDescription>Recent CRM activities and interactions</CardDescription>
+   942→            </CardHeader>
+   943→            <CardContent>
+   944→              {activities.length === 0 ? (
+   945→                <p className="text-sm text-muted-foreground text-center py-12">No activities logged yet</p>
+   946→              ) : (
+   947→                <div className="space-y-1">
+   948→                  {activities.map((activity) => (
+   949→                    <div key={activity.id} className="flex items-start gap-4 p-3 rounded-lg hover:bg-muted/50">
+   950→                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full border">
+   951→                        {activity.type === 'call' ? <Phone className="size-4 text-emerald-600" /> :
+   952→                         activity.type === 'email' ? <Mail className="size-4 text-cyan-600" /> :
+   953→                         activity.type === 'meeting' ? <Calendar className="size-4 text-amber-600" /> :
+   954→                         activity.type === 'deal_update' ? <TrendingUp className="size-4 text-purple-600" /> :
+   955→                         activity.type === 'task_completed' ? <CheckCircle2 className="size-4 text-emerald-600" /> :
+   956→                         <MessageSquare className="size-4 text-slate-600" />}
+   957→                      </div>
+   958→                      <div className="flex-1 min-w-0">
+   959→                        <div className="flex items-center gap-2">
+   960→                          <p className="text-sm font-medium">{activity.subject}</p>
+   961→                          <Badge variant="outline" className="text-xs capitalize">{activity.type.replace('_', ' ')}</Badge>
+   962→                        </div>
+   963→                        {activity.description && <p className="text-sm text-muted-foreground mt-0.5">{activity.description}</p>}
+   964→                        <p className="text-xs text-muted-foreground mt-1">
+   965→                          {activity.contact ? `${activity.contact.firstName} ${activity.contact.lastName}` : 'No contact'} • {formatRelativeTime(activity.createdAt)}
+   966→                        </p>
+   967→                      </div>
+   968→                      {activity.outcome && (
+   969→                        <Badge className={`text-xs shrink-0 ${
+   970→                          activity.outcome === 'completed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' :
+   971→                          activity.outcome === 'no_answer' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' :
+   972→                          'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+   973→                        }`}>{activity.outcome.replace('_', ' ')}</Badge>
+   974→                      )}
+   975→                    </div>
+   976→                  ))}
+   977→                </div>
+   978→              )}
+   979→            </CardContent>
+   980→          </Card>
+   981→        </TabsContent>
+   982→
+   983→        {/* ============ SALES TEAM ============ */}
+   984→        <TabsContent value="sales-team" className="space-y-4 mt-4">
+   985→          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+   986→            {salesTeam.length === 0 ? (
+   987→              <Card className="col-span-full">
+   988→                <CardContent className="py-12 text-center">
+   989→                  <UserCheck className="size-12 mx-auto text-muted-foreground mb-3" />
+   990→                  <p className="text-muted-foreground">No sales team members yet</p>
+   991→                  <p className="text-xs text-muted-foreground mt-1">Add team members from the Sales Team API</p>
+   992→                </CardContent>
+   993→              </Card>
+   994→            ) : salesTeam.map((member) => (
+   995→              <Card key={member.id}>
+   996→                <CardContent className="p-4">
+   997→                  <div className="flex items-start gap-3">
+   998→                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-semibold">
+   999→                      {member.user?.name?.charAt(0) || 'U'}
+  1000→                    </div>
+  1001→                    <div className="flex-1 min-w-0">
+  1002→                      <p className="font-medium truncate">{member.user?.name || 'Unknown'}</p>
+  1003→                      <p className="text-sm text-muted-foreground">{member.user?.email}</p>
+  1004→                      <div className="flex gap-2 mt-2">
+  1005→                        <Badge variant="outline" className="text-xs capitalize">{member.role.replace('_', ' ')}</Badge>
+  1006→                        {member.team && <Badge variant="secondary" className="text-xs">{member.team}</Badge>}
+  1007→                      </div>
+  1008→                    </div>
+  1009→                  </div>
+  1010→                  <Separator className="my-3" />
+  1011→                  <div className="grid grid-cols-2 gap-3 text-sm">
+  1012→                    <div>
+  1013→                      <p className="text-muted-foreground text-xs">Monthly Quota</p>
+  1014→                      <p className="font-semibold">{formatCurrency(member.quota)}</p>
+  1015→                    </div>
+  1016→                    <div>
+  1017→                      <p className="text-muted-foreground text-xs">Commission</p>
+  1018→                      <p className="font-semibold">{member.commissionRate}%</p>
+  1019→                    </div>
+  1020→                  </div>
+  1021→                  {member.region && (
+  1022→                    <p className="text-xs text-muted-foreground mt-2">Region: {member.region}</p>
+  1023→                  )}
+  1024→                </CardContent>
+  1025→              </Card>
+  1026→            ))}
+  1027→          </div>
+  1028→        </TabsContent>
+  1029→      </Tabs>
+  1030→    </div>
+  1031→  );
+  1032→}
+  1033→
+  1034→export default AdminCrm;
+  1035→

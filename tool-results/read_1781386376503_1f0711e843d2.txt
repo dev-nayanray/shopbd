@@ -1,0 +1,1384 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Check,
+     5→  CreditCard,
+     6→  Crown,
+     7→  DollarSign,
+     8→  Gift,
+     9→  Package,
+    10→  Pencil,
+    11→  Plus,
+    12→  Shield,
+    13→  Star,
+    14→  Tag,
+    15→  ToggleLeft,
+    16→  ToggleRight,
+    17→  X,
+    18→  Zap,
+    19→} from 'lucide-react';
+    20→import React, { useState } from 'react';
+    21→import { Badge } from '@/components/ui/badge';
+    22→import { Button } from '@/components/ui/button';
+    23→import {
+    24→  Card,
+    25→  CardContent,
+    26→  CardDescription,
+    27→  CardHeader,
+    28→  CardTitle,
+    29→} from '@/components/ui/card';
+    30→import {
+    31→  Dialog,
+    32→  DialogContent,
+    33→  DialogHeader,
+    34→  DialogTitle,
+    35→  DialogTrigger,
+    36→} from '@/components/ui/dialog';
+    37→import { Input } from '@/components/ui/input';
+    38→import { Label } from '@/components/ui/label';
+    39→import {
+    40→  Select,
+    41→  SelectContent,
+    42→  SelectItem,
+    43→  SelectTrigger,
+    44→  SelectValue,
+    45→} from '@/components/ui/select';
+    46→import { Switch } from '@/components/ui/switch';
+    47→import {
+    48→  Table,
+    49→  TableBody,
+    50→  TableCell,
+    51→  TableHead,
+    52→  TableHeader,
+    53→  TableRow,
+    54→} from '@/components/ui/table';
+    55→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    56→import { useUIStore } from '@/stores/ui-store';
+    57→
+    58→// ─── Types ───────────────────────────────────────────────────────────────────
+    59→
+    60→interface PricingPlan {
+    61→  id: string;
+    62→  name: string;
+    63→  price: number;
+    64→  yearlyPrice: number | null;
+    65→  features: string[];
+    66→  limits: {
+    67→    products: number;
+    68→    orders: number;
+    69→    storage: number;
+    70→    apiCalls: number;
+    71→  };
+    72→  trialDays: number;
+    73→  isActive: boolean;
+    74→  subscribers: number;
+    75→  color: string;
+    76→  icon: React.ReactNode;
+    77→}
+    78→
+    79→interface FeatureGate {
+    80→  id: string;
+    81→  featureKey: string;
+    82→  name: string;
+    83→  category: string;
+    84→  minPlan: string;
+    85→  addonOnly: boolean;
+    86→  price: number;
+    87→  isActive: boolean;
+    88→}
+    89→
+    90→interface Addon {
+    91→  id: string;
+    92→  name: string;
+    93→  description: string;
+    94→  price: number;
+    95→  unit: string;
+    96→  category: string;
+    97→  subscribers: number;
+    98→  isActive: boolean;
+    99→  icon: React.ReactNode;
+   100→}
+   101→
+   102→interface Coupon {
+   103→  id: string;
+   104→  code: string;
+   105→  discountType: 'percentage' | 'fixed';
+   106→  discountValue: number;
+   107→  redemptions: number;
+   108→  maxRedemptions: number;
+   109→  validFrom: string;
+   110→  validUntil: string;
+   111→  isActive: boolean;
+   112→}
+   113→
+   114→// ─── Mock Data ───────────────────────────────────────────────────────────────
+   115→
+   116→const initialPlans: PricingPlan[] = [
+   117→  {
+   118→    id: 'plan-free',
+   119→    name: 'Free',
+   120→    price: 0,
+   121→    yearlyPrice: null,
+   122→    features: [
+   123→      'Up to 10 products',
+   124→      'Basic analytics',
+   125→      'Email support',
+   126→      'Single user',
+   127→      '1 storefront theme',
+   128→    ],
+   129→    limits: { products: 10, orders: 50, storage: 1, apiCalls: 1000 },
+   130→    trialDays: 0,
+   131→    isActive: true,
+   132→    subscribers: 2847,
+   133→    color: 'emerald',
+   134→    icon: <Zap className="h-5 w-5" />,
+   135→  },
+   136→  {
+   137→    id: 'plan-starter',
+   138→    name: 'Starter',
+   139→    price: 29,
+   140→    yearlyPrice: 290,
+   141→    features: [
+   142→      'Up to 100 products',
+   143→      'Advanced analytics',
+   144→      'Priority email support',
+   145→      'Up to 3 users',
+   146→      '5 storefront themes',
+   147→      'Custom domain',
+   148→      'Discount codes',
+   149→    ],
+   150→    limits: { products: 100, orders: 500, storage: 10, apiCalls: 10000 },
+   151→    trialDays: 14,
+   152→    isActive: true,
+   153→    subscribers: 1523,
+   154→    color: 'emerald',
+   155→    icon: <Star className="h-5 w-5" />,
+   156→  },
+   157→  {
+   158→    id: 'plan-growth',
+   159→    name: 'Growth',
+   160→    price: 79,
+   161→    yearlyPrice: 790,
+   162→    features: [
+   163→      'Up to 1,000 products',
+   164→      'Real-time analytics',
+   165→      'Priority support + chat',
+   166→      'Up to 10 users',
+   167→      'All storefront themes',
+   168→      'Custom domain + SSL',
+   169→      'Advanced discount engine',
+   170→      'Abandoned cart recovery',
+   171→      'Multi-currency',
+   172→    ],
+   173→    limits: { products: 1000, orders: 5000, storage: 50, apiCalls: 100000 },
+   174→    trialDays: 14,
+   175→    isActive: true,
+   176→    subscribers: 892,
+   177→    color: 'emerald',
+   178→    icon: <Crown className="h-5 w-5" />,
+   179→  },
+   180→  {
+   181→    id: 'plan-pro',
+   182→    name: 'Pro',
+   183→    price: 199,
+   184→    yearlyPrice: 1990,
+   185→    features: [
+   186→      'Unlimited products',
+   187→      'AI-powered analytics',
+   188→      '24/7 phone + chat support',
+   189→      'Up to 25 users',
+   190→      'Custom theme builder',
+   191→      'White-label option',
+   192→      'Advanced automation',
+   193→      'Multi-storefront',
+   194→      'API access + webhooks',
+   195→      'Priority feature requests',
+   196→    ],
+   197→    limits: { products: -1, orders: 50000, storage: 200, apiCalls: 1000000 },
+   198→    trialDays: 30,
+   199→    isActive: true,
+   200→    subscribers: 341,
+   201→    color: 'emerald',
+   202→    icon: <Shield className="h-5 w-5" />,
+   203→  },
+   204→  {
+   205→    id: 'plan-enterprise',
+   206→    name: 'Enterprise',
+   207→    price: -1,
+   208→    yearlyPrice: null,
+   209→    features: [
+   210→      'Everything in Pro',
+   211→      'Unlimited everything',
+   212→      'Dedicated account manager',
+   213→      'Unlimited users',
+   214→      'Custom integrations',
+   215→      'SLA guarantee (99.99%)',
+   216→      'On-premise deployment',
+   217→      'Custom training',
+   218→      'Audit logs + compliance',
+   219→      'SOC2 & GDPR compliance',
+   220→    ],
+   221→    limits: { products: -1, orders: -1, storage: -1, apiCalls: -1 },
+   222→    trialDays: 30,
+   223→    isActive: true,
+   224→    subscribers: 28,
+   225→    color: 'emerald',
+   226→    icon: <Crown className="h-5 w-5" />,
+   227→  },
+   228→];
+   229→
+   230→const initialFeatureGates: FeatureGate[] = [
+   231→  { id: 'fg-1', featureKey: 'multi_currency', name: 'Multi-Currency', category: 'Payments', minPlan: 'Growth', addonOnly: false, price: 0, isActive: true },
+   232→  { id: 'fg-2', featureKey: 'abandoned_cart', name: 'Abandoned Cart Recovery', category: 'Marketing', minPlan: 'Growth', addonOnly: false, price: 0, isActive: true },
+   233→  { id: 'fg-3', featureKey: 'custom_domain', name: 'Custom Domain', category: 'Storefront', minPlan: 'Starter', addonOnly: false, price: 0, isActive: true },
+   234→  { id: 'fg-4', featureKey: 'white_label', name: 'White Label', category: 'Storefront', minPlan: 'Pro', addonOnly: false, price: 0, isActive: true },
+   235→  { id: 'fg-5', featureKey: 'api_access', name: 'API Access', category: 'Developer', minPlan: 'Growth', addonOnly: false, price: 0, isActive: true },
+   236→  { id: 'fg-6', featureKey: 'advanced_analytics', name: 'Advanced Analytics', category: 'Analytics', minPlan: 'Starter', addonOnly: false, price: 0, isActive: true },
+   237→  { id: 'fg-7', featureKey: 'ai_recommendations', name: 'AI Recommendations', category: 'AI', minPlan: 'Pro', addonOnly: false, price: 0, isActive: true },
+   238→  { id: 'fg-8', featureKey: 'bulk_import', name: 'Bulk Product Import', category: 'Products', minPlan: 'Starter', addonOnly: false, price: 0, isActive: true },
+   239→  { id: 'fg-9', featureKey: 'custom_reports', name: 'Custom Report Builder', category: 'Analytics', minPlan: 'Pro', addonOnly: true, price: 29, isActive: true },
+   240→  { id: 'fg-10', featureKey: 'sla_guarantee', name: 'SLA Guarantee', category: 'Reliability', minPlan: 'Enterprise', addonOnly: false, price: 0, isActive: true },
+   241→  { id: 'fg-11', featureKey: 'audit_logs', name: 'Audit Logs', category: 'Security', minPlan: 'Pro', addonOnly: false, price: 0, isActive: true },
+   242→  { id: 'fg-12', featureKey: 'sso_integration', name: 'SSO Integration', category: 'Security', minPlan: 'Pro', addonOnly: true, price: 49, isActive: false },
+   243→];
+   244→
+   245→const initialAddons: Addon[] = [
+   246→  {
+   247→    id: 'addon-sms',
+   248→    name: 'SMS Pack',
+   249→    description: 'Send transactional & marketing SMS to customers worldwide',
+   250→    price: 15,
+   251→    unit: 'per 1,000 messages',
+   252→    category: 'Communication',
+   253→    subscribers: 423,
+   254→    isActive: true,
+   255→    icon: <CreditCard className="h-6 w-6" />,
+   256→  },
+   257→  {
+   258→    id: 'addon-ai-credits',
+   259→    name: 'AI Credits',
+   260→    description: 'Additional AI credits for product descriptions, SEO, and recommendations',
+   261→    price: 25,
+   262→    unit: 'per 10,000 credits',
+   263→    category: 'AI',
+   264→    subscribers: 867,
+   265→    isActive: true,
+   266→    icon: <Zap className="h-6 w-6" />,
+   267→  },
+   268→  {
+   269→    id: 'addon-storage',
+   270→    name: 'Extra Storage',
+   271→    description: 'Expand your media and document storage capacity',
+   272→    price: 9,
+   273→    unit: 'per 50 GB/month',
+   274→    category: 'Infrastructure',
+   275→    subscribers: 312,
+   276→    isActive: true,
+   277→    icon: <Package className="h-6 w-6" />,
+   278→  },
+   279→  {
+   280→    id: 'addon-api-calls',
+   281→    name: 'API Calls Boost',
+   282→    description: 'Additional API calls for high-traffic integrations',
+   283→    price: 19,
+   284→    unit: 'per 100K calls/month',
+   285→    category: 'Developer',
+   286→    subscribers: 198,
+   287→    isActive: true,
+   288→    icon: <Shield className="h-6 w-6" />,
+   289→  },
+   290→  {
+   291→    id: 'addon-priority',
+   292→    name: 'Priority Support',
+   293→    description: 'Dedicated support channel with 1-hour response SLA',
+   294→    price: 49,
+   295→    unit: 'per month',
+   296→    category: 'Support',
+   297→    subscribers: 156,
+   298→    isActive: true,
+   299→    icon: <Star className="h-6 w-6" />,
+   300→  },
+   301→];
+   302→
+   303→const initialCoupons: Coupon[] = [
+   304→  { id: 'coup-1', code: 'LAUNCH20', discountType: 'percentage', discountValue: 20, redemptions: 342, maxRedemptions: 1000, validFrom: '2025-01-01', validUntil: '2025-06-30', isActive: true },
+   305→  { id: 'coup-2', code: 'STARTER50', discountType: 'fixed', discountValue: 50, redemptions: 89, maxRedemptions: 500, validFrom: '2025-02-01', validUntil: '2025-12-31', isActive: true },
+   306→  { id: 'coup-3', code: 'GROWTH15', discountType: 'percentage', discountValue: 15, redemptions: 567, maxRedemptions: 2000, validFrom: '2025-01-15', validUntil: '2025-09-15', isActive: true },
+   307→  { id: 'coup-4', code: 'ENTERPRISEVIP', discountType: 'percentage', discountValue: 25, redemptions: 12, maxRedemptions: 50, validFrom: '2025-03-01', validUntil: '2025-12-31', isActive: true },
+   308→  { id: 'coup-5', code: 'SUMMER2024', discountType: 'percentage', discountValue: 30, redemptions: 1200, maxRedemptions: 1200, validFrom: '2024-06-01', validUntil: '2024-08-31', isActive: false },
+   309→  { id: 'coup-6', code: 'WELCOME10', discountType: 'fixed', discountValue: 10, redemptions: 2341, maxRedemptions: 5000, validFrom: '2025-01-01', validUntil: '2025-12-31', isActive: true },
+   310→  { id: 'coup-7', code: 'PROUPGRADE', discountType: 'percentage', discountValue: 40, redemptions: 45, maxRedemptions: 100, validFrom: '2025-04-01', validUntil: '2025-04-30', isActive: false },
+   311→];
+   312→
+   313→// ─── Helper ──────────────────────────────────────────────────────────────────
+   314→
+   315→function formatLimit(value: number): string {
+   316→  if (value === -1) return 'Unlimited';
+   317→  if (value >= 1000000) return `${(value / 1000000).toFixed(0)}M`;
+   318→  if (value >= 1000) return `${(value / 1000).toFixed(0)}K`;
+   319→  return String(value);
+   320→}
+   321→
+   322→const planTierColors: Record<string, { bg: string; border: string; badge: string; headerBg: string; price: string; iconBg: string; glow: string }> = {
+   323→  Free: {
+   324→    bg: 'bg-white dark:bg-gray-900',
+   325→    border: 'border-gray-200 dark:border-gray-700',
+   326→    badge: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+   327→    headerBg: 'bg-gray-50 dark:bg-gray-800',
+   328→    price: 'text-gray-900 dark:text-gray-100',
+   329→    iconBg: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400',
+   330→    glow: '',
+   331→  },
+   332→  Starter: {
+   333→    bg: 'bg-white dark:bg-gray-900',
+   334→    border: 'border-emerald-200 dark:border-emerald-800',
+   335→    badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+   336→    headerBg: 'bg-emerald-50 dark:bg-emerald-900/20',
+   337→    price: 'text-emerald-700 dark:text-emerald-400',
+   338→    iconBg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400',
+   339→    glow: '',
+   340→  },
+   341→  Growth: {
+   342→    bg: 'bg-white dark:bg-gray-900',
+   343→    border: 'border-emerald-300 dark:border-emerald-700',
+   344→    badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+   345→    headerBg: 'bg-emerald-100 dark:bg-emerald-900/30',
+   346→    price: 'text-emerald-700 dark:text-emerald-400',
+   347→    iconBg: 'bg-emerald-200 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
+   348→    glow: '',
+   349→  },
+   350→  Pro: {
+   351→    bg: 'bg-white dark:bg-gray-900 ring-2 ring-emerald-500/20',
+   352→    border: 'border-emerald-400 dark:border-emerald-600',
+   353→    badge: 'bg-emerald-500 text-white',
+   354→    headerBg: 'bg-gradient-to-br from-emerald-500 to-emerald-600 dark:from-emerald-600 dark:to-emerald-700',
+   355→    price: 'text-white',
+   356→    iconBg: 'bg-white/20 text-white',
+   357→    glow: 'shadow-lg shadow-emerald-200 dark:shadow-emerald-900/30',
+   358→  },
+   359→  Enterprise: {
+   360→    bg: 'bg-white dark:bg-gray-900',
+   361→    border: 'border-amber-300 dark:border-amber-700',
+   362→    badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+   363→    headerBg: 'bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/20 dark:to-amber-900/30',
+   364→    price: 'text-amber-700 dark:text-amber-400',
+   365→    iconBg: 'bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400',
+   366→    glow: '',
+   367→  },
+   368→};
+   369→
+   370→// ─── Component ───────────────────────────────────────────────────────────────
+   371→
+   372→export function AdminPricingEngine() {
+   373→  useUIStore();
+   374→  const [plans, setPlans] = useState<PricingPlan[]>(initialPlans);
+   375→  const [featureGates, setFeatureGates] = useState<FeatureGate[]>(initialFeatureGates);
+   376→  const [addons, setAddons] = useState<Addon[]>(initialAddons);
+   377→  const [coupons, setCoupons] = useState<Coupon[]>(initialCoupons);
+   378→
+   379→  // Dialog open states
+   380→  const [addPlanOpen, setAddPlanOpen] = useState(false);
+   381→  const [addFeatureOpen, setAddFeatureOpen] = useState(false);
+   382→  const [addOnAddonOpen, setAddOnAddonOpen] = useState(false);
+   383→  const [addCouponOpen, setAddCouponOpen] = useState(false);
+   384→
+   385→  // New plan form
+   386→  const [newPlan, setNewPlan] = useState({
+   387→    name: '', price: '', yearlyPrice: '', trialDays: '14',
+   388→    features: '', products: '', orders: '', storage: '', apiCalls: '',
+   389→  });
+   390→
+   391→  // New feature gate form
+   392→  const [newFeature, setNewFeature] = useState({
+   393→    featureKey: '', name: '', category: 'Payments', minPlan: 'Free', addonOnly: false, price: '0',
+   394→  });
+   395→
+   396→  // New addon form
+   397→  const [newAddon, setNewAddon] = useState({
+   398→    name: '', description: '', price: '', unit: '', category: 'Communication',
+   399→  });
+   400→
+   401→  // New coupon form
+   402→  const [newCoupon, setNewCoupon] = useState({
+   403→    code: '', discountType: 'percentage' as 'percentage' | 'fixed',
+   404→    discountValue: '', maxRedemptions: '', validFrom: '', validUntil: '',
+   405→  });
+   406→
+   407→  // ─── Handlers ────────────────────────────────────────────────────────────
+   408→
+   409→  const handleTogglePlan = (id: string) => {
+   410→    setPlans((prev) =>
+   411→      prev.map((p) => (p.id === id ? { ...p, isActive: !p.isActive } : p))
+   412→    );
+   413→  };
+   414→
+   415→  const handleToggleFeature = (id: string) => {
+   416→    setFeatureGates((prev) =>
+   417→      prev.map((f) => (f.id === id ? { ...f, isActive: !f.isActive } : f))
+   418→    );
+   419→  };
+   420→
+   421→  const handleToggleAddon = (id: string) => {
+   422→    setAddons((prev) =>
+   423→      prev.map((a) => (a.id === id ? { ...a, isActive: !a.isActive } : a))
+   424→    );
+   425→  };
+   426→
+   427→  const handleToggleCoupon = (id: string) => {
+   428→    setCoupons((prev) =>
+   429→      prev.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c))
+   430→    );
+   431→  };
+   432→
+   433→  const handleAddPlan = () => {
+   434→    if (!newPlan.name || !newPlan.price) return;
+   435→    const plan: PricingPlan = {
+   436→      id: `plan-${Date.now()}`,
+   437→      name: newPlan.name,
+   438→      price: Number(newPlan.price),
+   439→      yearlyPrice: newPlan.yearlyPrice ? Number(newPlan.yearlyPrice) : null,
+   440→      features: newPlan.features ? newPlan.features.split(',').map((f) => f.trim()) : [],
+   441→      limits: {
+   442→        products: Number(newPlan.products) || 0,
+   443→        orders: Number(newPlan.orders) || 0,
+   444→        storage: Number(newPlan.storage) || 0,
+   445→        apiCalls: Number(newPlan.apiCalls) || 0,
+   446→      },
+   447→      trialDays: Number(newPlan.trialDays) || 0,
+   448→      isActive: true,
+   449→      subscribers: 0,
+   450→      color: 'emerald',
+   451→      icon: <Star className="h-5 w-5" />,
+   452→    };
+   453→    setPlans((prev) => [...prev, plan]);
+   454→    setNewPlan({ name: '', price: '', yearlyPrice: '', trialDays: '14', features: '', products: '', orders: '', storage: '', apiCalls: '' });
+   455→    setAddPlanOpen(false);
+   456→  };
+   457→
+   458→  const handleAddFeature = () => {
+   459→    if (!newFeature.featureKey || !newFeature.name) return;
+   460→    const feature: FeatureGate = {
+   461→      id: `fg-${Date.now()}`,
+   462→      featureKey: newFeature.featureKey,
+   463→      name: newFeature.name,
+   464→      category: newFeature.category,
+   465→      minPlan: newFeature.minPlan,
+   466→      addonOnly: newFeature.addonOnly,
+   467→      price: Number(newFeature.price) || 0,
+   468→      isActive: true,
+   469→    };
+   470→    setFeatureGates((prev) => [...prev, feature]);
+   471→    setNewFeature({ featureKey: '', name: '', category: 'Payments', minPlan: 'Free', addonOnly: false, price: '0' });
+   472→    setAddFeatureOpen(false);
+   473→  };
+   474→
+   475→  const handleAddAddon = () => {
+   476→    if (!newAddon.name || !newAddon.price) return;
+   477→    const addon: Addon = {
+   478→      id: `addon-${Date.now()}`,
+   479→      name: newAddon.name,
+   480→      description: newAddon.description,
+   481→      price: Number(newAddon.price),
+   482→      unit: newAddon.unit,
+   483→      category: newAddon.category,
+   484→      subscribers: 0,
+   485→      isActive: true,
+   486→      icon: <Package className="h-6 w-6" />,
+   487→    };
+   488→    setAddons((prev) => [...prev, addon]);
+   489→    setNewAddon({ name: '', description: '', price: '', unit: '', category: 'Communication' });
+   490→    setAddOnAddonOpen(false);
+   491→  };
+   492→
+   493→  const handleAddCoupon = () => {
+   494→    if (!newCoupon.code || !newCoupon.discountValue) return;
+   495→    const coupon: Coupon = {
+   496→      id: `coup-${Date.now()}`,
+   497→      code: newCoupon.code.toUpperCase(),
+   498→      discountType: newCoupon.discountType,
+   499→      discountValue: Number(newCoupon.discountValue),
+   500→      redemptions: 0,
+   501→      maxRedemptions: Number(newCoupon.maxRedemptions) || 1000,
+   502→      validFrom: newCoupon.validFrom || '2025-01-01',
+   503→      validUntil: newCoupon.validUntil || '2025-12-31',
+   504→      isActive: true,
+   505→    };
+   506→    setCoupons((prev) => [...prev, coupon]);
+   507→    setNewCoupon({ code: '', discountType: 'percentage', discountValue: '', maxRedemptions: '', validFrom: '', validUntil: '' });
+   508→    setAddCouponOpen(false);
+   509→  };
+   510→
+   511→  // ─── Stats ───────────────────────────────────────────────────────────────
+   512→
+   513→  const totalSubscribers = plans.reduce((sum, p) => sum + p.subscribers, 0);
+   514→  const activeAddons = addons.filter((a) => a.isActive).length;
+   515→  const activeCoupons = coupons.filter((c) => c.isActive).length;
+   516→  const monthlyRevenue = plans.reduce((sum, p) => sum + p.price * p.subscribers, 0);
+   517→
+   518→  // ─── Render ──────────────────────────────────────────────────────────────
+   519→
+   520→  return (
+   521→    <div className="space-y-6">
+   522→      {/* Header */}
+   523→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   524→        <div>
+   525→          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+   526→            <DollarSign className="h-7 w-7 text-emerald-600" />
+   527→            Pricing &amp; Monetization Engine
+   528→          </h1>
+   529→          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+   530→            Manage plans, feature gates, add-ons, and coupons for ShopBD CommerceOS
+   531→          </p>
+   532→        </div>
+   533→        <div className="flex items-center gap-2">
+   534→          <Badge variant="outline" className="text-emerald-700 border-emerald-300 bg-emerald-50 dark:text-emerald-400 dark:border-emerald-700 dark:bg-emerald-900/20">
+   535→            Phase 6
+   536→          </Badge>
+   537→        </div>
+   538→      </div>
+   539→
+   540→      {/* Quick Stats */}
+   541→      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+   542→        <Card className="border-emerald-100 dark:border-emerald-900/40">
+   543→          <CardContent className="p-4">
+   544→            <div className="flex items-center gap-3">
+   545→              <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
+   546→                <CreditCard className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+   547→              </div>
+   548→              <div>
+   549→                <p className="text-xs text-gray-500 dark:text-gray-400">Total Subscribers</p>
+   550→                <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{totalSubscribers.toLocaleString()}</p>
+   551→              </div>
+   552→            </div>
+   553→          </CardContent>
+   554→        </Card>
+   555→        <Card className="border-emerald-100 dark:border-emerald-900/40">
+   556→          <CardContent className="p-4">
+   557→            <div className="flex items-center gap-3">
+   558→              <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
+   559→                <DollarSign className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+   560→              </div>
+   561→              <div>
+   562→                <p className="text-xs text-gray-500 dark:text-gray-400">Monthly Revenue</p>
+   563→                <p className="text-lg font-bold text-gray-900 dark:text-gray-100">${monthlyRevenue.toLocaleString()}</p>
+   564→              </div>
+   565→            </div>
+   566→          </CardContent>
+   567→        </Card>
+   568→        <Card className="border-emerald-100 dark:border-emerald-900/40">
+   569→          <CardContent className="p-4">
+   570→            <div className="flex items-center gap-3">
+   571→              <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
+   572→                <Package className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+   573→              </div>
+   574→              <div>
+   575→                <p className="text-xs text-gray-500 dark:text-gray-400">Active Add-ons</p>
+   576→                <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{activeAddons}</p>
+   577→              </div>
+   578→            </div>
+   579→          </CardContent>
+   580→        </Card>
+   581→        <Card className="border-emerald-100 dark:border-emerald-900/40">
+   582→          <CardContent className="p-4">
+   583→            <div className="flex items-center gap-3">
+   584→              <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
+   585→                <Tag className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+   586→              </div>
+   587→              <div>
+   588→                <p className="text-xs text-gray-500 dark:text-gray-400">Active Coupons</p>
+   589→                <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{activeCoupons}</p>
+   590→              </div>
+   591→            </div>
+   592→          </CardContent>
+   593→        </Card>
+   594→      </div>
+   595→
+   596→      {/* Main Tabs */}
+   597→      <Tabs defaultValue="plans" className="space-y-6">
+   598→        <TabsList className="bg-gray-100 dark:bg-gray-800 p-1 h-auto">
+   599→          <TabsTrigger value="plans" className="gap-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
+   600→            <CreditCard className="h-4 w-4" /> Plans
+   601→          </TabsTrigger>
+   602→          <TabsTrigger value="features" className="gap-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
+   603→            <Shield className="h-4 w-4" /> Feature Gates
+   604→          </TabsTrigger>
+   605→          <TabsTrigger value="addons" className="gap-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
+   606→            <Package className="h-4 w-4" /> Add-ons
+   607→          </TabsTrigger>
+   608→          <TabsTrigger value="coupons" className="gap-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
+   609→            <Gift className="h-4 w-4" /> Coupons
+   610→          </TabsTrigger>
+   611→        </TabsList>
+   612→
+   613→        {/* ─── Plans Tab ─────────────────────────────────────────────────── */}
+   614→        <TabsContent value="plans" className="space-y-4">
+   615→          <div className="flex items-center justify-between">
+   616→            <div>
+   617→              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Pricing Plans</h2>
+   618→              <p className="text-sm text-gray-500 dark:text-gray-400">{plans.length} plans configured</p>
+   619→            </div>
+   620→            <Dialog open={addPlanOpen} onOpenChange={setAddPlanOpen}>
+   621→              <DialogTrigger asChild>
+   622→                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+   623→                  <Plus className="h-4 w-4" /> Add Plan
+   624→                </Button>
+   625→              </DialogTrigger>
+   626→              <DialogContent className="sm:max-w-lg">
+   627→                <DialogHeader>
+   628→                  <DialogTitle className="flex items-center gap-2">
+   629→                    <CreditCard className="h-5 w-5 text-emerald-600" /> Create New Plan
+   630→                  </DialogTitle>
+   631→                </DialogHeader>
+   632→                <div className="space-y-4 pt-2">
+   633→                  <div className="grid grid-cols-2 gap-4">
+   634→                    <div className="space-y-2">
+   635→                      <Label>Plan Name</Label>
+   636→                      <Input
+   637→                        placeholder="e.g. Premium"
+   638→                        value={newPlan.name}
+   639→                        onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
+   640→                      />
+   641→                    </div>
+   642→                    <div className="space-y-2">
+   643→                      <Label>Monthly Price ($)</Label>
+   644→                      <Input
+   645→                        type="number"
+   646→                        placeholder="e.g. 49"
+   647→                        value={newPlan.price}
+   648→                        onChange={(e) => setNewPlan({ ...newPlan, price: e.target.value })}
+   649→                      />
+   650→                    </div>
+   651→                  </div>
+   652→                  <div className="grid grid-cols-2 gap-4">
+   653→                    <div className="space-y-2">
+   654→                      <Label>Yearly Price ($)</Label>
+   655→                      <Input
+   656→                        type="number"
+   657→                        placeholder="Optional"
+   658→                        value={newPlan.yearlyPrice}
+   659→                        onChange={(e) => setNewPlan({ ...newPlan, yearlyPrice: e.target.value })}
+   660→                      />
+   661→                    </div>
+   662→                    <div className="space-y-2">
+   663→                      <Label>Trial Days</Label>
+   664→                      <Input
+   665→                        type="number"
+   666→                        placeholder="14"
+   667→                        value={newPlan.trialDays}
+   668→                        onChange={(e) => setNewPlan({ ...newPlan, trialDays: e.target.value })}
+   669→                      />
+   670→                    </div>
+   671→                  </div>
+   672→                  <div className="space-y-2">
+   673→                    <Label>Features (comma-separated)</Label>
+   674→                    <Input
+   675→                      placeholder="e.g. Unlimited products, Priority support, Custom domain"
+   676→                      value={newPlan.features}
+   677→                      onChange={(e) => setNewPlan({ ...newPlan, features: e.target.value })}
+   678→                    />
+   679→                  </div>
+   680→                  <div className="grid grid-cols-2 gap-4">
+   681→                    <div className="space-y-2">
+   682→                      <Label>Max Products</Label>
+   683→                      <Input
+   684→                        type="number"
+   685→                        placeholder="-1 for unlimited"
+   686→                        value={newPlan.products}
+   687→                        onChange={(e) => setNewPlan({ ...newPlan, products: e.target.value })}
+   688→                      />
+   689→                    </div>
+   690→                    <div className="space-y-2">
+   691→                      <Label>Max Orders</Label>
+   692→                      <Input
+   693→                        type="number"
+   694→                        placeholder="-1 for unlimited"
+   695→                        value={newPlan.orders}
+   696→                        onChange={(e) => setNewPlan({ ...newPlan, orders: e.target.value })}
+   697→                      />
+   698→                    </div>
+   699→                  </div>
+   700→                  <div className="grid grid-cols-2 gap-4">
+   701→                    <div className="space-y-2">
+   702→                      <Label>Storage (GB)</Label>
+   703→                      <Input
+   704→                        type="number"
+   705→                        placeholder="-1 for unlimited"
+   706→                        value={newPlan.storage}
+   707→                        onChange={(e) => setNewPlan({ ...newPlan, storage: e.target.value })}
+   708→                      />
+   709→                    </div>
+   710→                    <div className="space-y-2">
+   711→                      <Label>API Calls</Label>
+   712→                      <Input
+   713→                        type="number"
+   714→                        placeholder="-1 for unlimited"
+   715→                        value={newPlan.apiCalls}
+   716→                        onChange={(e) => setNewPlan({ ...newPlan, apiCalls: e.target.value })}
+   717→                      />
+   718→                    </div>
+   719→                  </div>
+   720→                  <Button onClick={handleAddPlan} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
+   721→                    Create Plan
+   722→                  </Button>
+   723→                </div>
+   724→              </DialogContent>
+   725→            </Dialog>
+   726→          </div>
+   727→
+   728→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+   729→            {plans.map((plan) => {
+   730→              const tier = planTierColors[plan.name] || planTierColors.Free;
+   731→              const isPro = plan.name === 'Pro';
+   732→              return (
+   733→                <Card
+   734→                  key={plan.id}
+   735→                  className={`relative overflow-hidden transition-all duration-200 hover:shadow-md ${tier.bg} ${tier.border} border ${tier.glow} ${
+   736→                    !plan.isActive ? 'opacity-60' : ''
+   737→                  }`}
+   738→                >
+   739→                  {isPro && (
+   740→                    <div className="absolute top-0 right-0">
+   741→                      <div className="bg-emerald-500 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-bl-lg">
+   742→                        Most Popular
+   743→                      </div>
+   744→                    </div>
+   745→                  )}
+   746→                  <CardHeader className={`${tier.headerBg} pb-4`}>
+   747→                    <div className="flex items-center gap-3">
+   748→                      <div className={`p-2 rounded-lg ${tier.iconBg}`}>
+   749→                        {plan.icon}
+   750→                      </div>
+   751→                      <div>
+   752→                        <CardTitle className={`text-base ${isPro ? 'text-white' : 'text-gray-900 dark:text-gray-100'}`}>
+   753→                          {plan.name}
+   754→                        </CardTitle>
+   755→                        <CardDescription className={isPro ? 'text-emerald-100' : ''}>
+   756→                          {plan.subscribers.toLocaleString()} subscribers
+   757→                        </CardDescription>
+   758→                      </div>
+   759→                    </div>
+   760→                  </CardHeader>
+   761→                  <CardContent className="pt-4 space-y-4">
+   762→                    {/* Price */}
+   763→                    <div className="text-center py-2">
+   764→                      {plan.price === -1 ? (
+   765→                        <div>
+   766→                          <span className={`text-2xl font-bold ${tier.price}`}>Custom</span>
+   767→                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Contact sales</p>
+   768→                        </div>
+   769→                      ) : (
+   770→                        <div>
+   771→                          <span className={`text-3xl font-bold ${tier.price}`}>
+   772→                            ${plan.price}
+   773→                          </span>
+   774→                          <span className={`text-sm ${isPro ? 'text-emerald-100' : 'text-gray-500 dark:text-gray-400'}`}>
+   775→                            /mo
+   776→                          </span>
+   777→                          {plan.yearlyPrice && (
+   778→                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+   779→                              ${plan.yearlyPrice}/yr (save {Math.round((1 - plan.yearlyPrice / (plan.price * 12)) * 100)}%)
+   780→                            </p>
+   781→                          )}
+   782→                        </div>
+   783→                      )}
+   784→                    </div>
+   785→
+   786→                    {/* Trial */}
+   787→                    {plan.trialDays > 0 && (
+   788→                      <div className="text-center">
+   789→                        <Badge variant="outline" className="text-emerald-700 border-emerald-300 bg-emerald-50 dark:text-emerald-400 dark:border-emerald-700 dark:bg-emerald-900/20">
+   790→                          {plan.trialDays}-day free trial
+   791→                        </Badge>
+   792→                      </div>
+   793→                    )}
+   794→
+   795→                    {/* Status Badge */}
+   796→                    <div className="flex justify-center">
+   797→                      {plan.isActive ? (
+   798→                        <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 hover:bg-emerald-100">
+   799→                          <Check className="h-3 w-3 mr-1" /> Active
+   800→                        </Badge>
+   801→                      ) : (
+   802→                        <Badge variant="secondary" className="bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+   803→                          <X className="h-3 w-3 mr-1" /> Inactive
+   804→                        </Badge>
+   805→                      )}
+   806→                    </div>
+   807→
+   808→                    {/* Limits */}
+   809→                    <div className="grid grid-cols-2 gap-2 text-xs">
+   810→                      <div className="bg-gray-50 dark:bg-gray-800 rounded-md p-2 text-center">
+   811→                        <p className="text-gray-500 dark:text-gray-400">Products</p>
+   812→                        <p className="font-semibold text-gray-900 dark:text-gray-100">{formatLimit(plan.limits.products)}</p>
+   813→                      </div>
+   814→                      <div className="bg-gray-50 dark:bg-gray-800 rounded-md p-2 text-center">
+   815→                        <p className="text-gray-500 dark:text-gray-400">Orders</p>
+   816→                        <p className="font-semibold text-gray-900 dark:text-gray-100">{formatLimit(plan.limits.orders)}</p>
+   817→                      </div>
+   818→                      <div className="bg-gray-50 dark:bg-gray-800 rounded-md p-2 text-center">
+   819→                        <p className="text-gray-500 dark:text-gray-400">Storage</p>
+   820→                        <p className="font-semibold text-gray-900 dark:text-gray-100">{plan.limits.storage === -1 ? '∞' : `${plan.limits.storage}GB`}</p>
+   821→                      </div>
+   822→                      <div className="bg-gray-50 dark:bg-gray-800 rounded-md p-2 text-center">
+   823→                        <p className="text-gray-500 dark:text-gray-400">API Calls</p>
+   824→                        <p className="font-semibold text-gray-900 dark:text-gray-100">{formatLimit(plan.limits.apiCalls)}</p>
+   825→                      </div>
+   826→                    </div>
+   827→
+   828→                    {/* Features */}
+   829→                    <div className="space-y-1.5">
+   830→                      {plan.features.slice(0, 4).map((feature, i) => (
+   831→                        <div key={i} className="flex items-start gap-2 text-xs">
+   832→                          <Check className="h-3.5 w-3.5 text-emerald-500 mt-0.5 shrink-0" />
+   833→                          <span className="text-gray-700 dark:text-gray-300">{feature}</span>
+   834→                        </div>
+   835→                      ))}
+   836→                      {plan.features.length > 4 && (
+   837→                        <p className="text-xs text-emerald-600 dark:text-emerald-400 pl-5">
+   838→                          +{plan.features.length - 4} more features
+   839→                        </p>
+   840→                      )}
+   841→                    </div>
+   842→
+   843→                    {/* Actions */}
+   844→                    <div className="flex gap-2 pt-2">
+   845→                      <Button variant="outline" size="sm" className="flex-1 gap-1.5 h-8 text-xs border-gray-200 dark:border-gray-700">
+   846→                        <Pencil className="h-3 w-3" /> Edit
+   847→                      </Button>
+   848→                      <Button
+   849→                        variant="outline"
+   850→                        size="sm"
+   851→                        className={`flex-1 gap-1.5 h-8 text-xs ${
+   852→                          plan.isActive
+   853→                            ? 'border-amber-200 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-900/20'
+   854→                            : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-900/20'
+   855→                        }`}
+   856→                        onClick={() => handleTogglePlan(plan.id)}
+   857→                      >
+   858→                        {plan.isActive ? (
+   859→                          <><ToggleRight className="h-3 w-3" /> Disable</>
+   860→                        ) : (
+   861→                          <><ToggleLeft className="h-3 w-3" /> Enable</>
+   862→                        )}
+   863→                      </Button>
+   864→                    </div>
+   865→                  </CardContent>
+   866→                </Card>
+   867→              );
+   868→            })}
+   869→          </div>
+   870→        </TabsContent>
+   871→
+   872→        {/* ─── Feature Gates Tab ──────────────────────────────────────────── */}
+   873→        <TabsContent value="features" className="space-y-4">
+   874→          <div className="flex items-center justify-between">
+   875→            <div>
+   876→              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Feature Gates</h2>
+   877→              <p className="text-sm text-gray-500 dark:text-gray-400">
+   878→                Control feature access by plan tier — {featureGates.length} gates configured
+   879→              </p>
+   880→            </div>
+   881→            <Dialog open={addFeatureOpen} onOpenChange={setAddFeatureOpen}>
+   882→              <DialogTrigger asChild>
+   883→                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+   884→                  <Plus className="h-4 w-4" /> Add Feature Gate
+   885→                </Button>
+   886→              </DialogTrigger>
+   887→              <DialogContent className="sm:max-w-lg">
+   888→                <DialogHeader>
+   889→                  <DialogTitle className="flex items-center gap-2">
+   890→                    <Shield className="h-5 w-5 text-emerald-600" /> New Feature Gate
+   891→                  </DialogTitle>
+   892→                </DialogHeader>
+   893→                <div className="space-y-4 pt-2">
+   894→                  <div className="grid grid-cols-2 gap-4">
+   895→                    <div className="space-y-2">
+   896→                      <Label>Feature Key</Label>
+   897→                      <Input
+   898→                        placeholder="e.g. custom_reports"
+   899→                        value={newFeature.featureKey}
+   900→                        onChange={(e) => setNewFeature({ ...newFeature, featureKey: e.target.value })}
+   901→                      />
+   902→                    </div>
+   903→                    <div className="space-y-2">
+   904→                      <Label>Display Name</Label>
+   905→                      <Input
+   906→                        placeholder="e.g. Custom Reports"
+   907→                        value={newFeature.name}
+   908→                        onChange={(e) => setNewFeature({ ...newFeature, name: e.target.value })}
+   909→                      />
+   910→                    </div>
+   911→                  </div>
+   912→                  <div className="grid grid-cols-2 gap-4">
+   913→                    <div className="space-y-2">
+   914→                      <Label>Category</Label>
+   915→                      <Select value={newFeature.category} onValueChange={(v) => setNewFeature({ ...newFeature, category: v })}>
+   916→                        <SelectTrigger><SelectValue /></SelectTrigger>
+   917→                        <SelectContent>
+   918→                          <SelectItem value="Payments">Payments</SelectItem>
+   919→                          <SelectItem value="Marketing">Marketing</SelectItem>
+   920→                          <SelectItem value="Storefront">Storefront</SelectItem>
+   921→                          <SelectItem value="Developer">Developer</SelectItem>
+   922→                          <SelectItem value="Analytics">Analytics</SelectItem>
+   923→                          <SelectItem value="AI">AI</SelectItem>
+   924→                          <SelectItem value="Products">Products</SelectItem>
+   925→                          <SelectItem value="Security">Security</SelectItem>
+   926→                          <SelectItem value="Reliability">Reliability</SelectItem>
+   927→                        </SelectContent>
+   928→                      </Select>
+   929→                    </div>
+   930→                    <div className="space-y-2">
+   931→                      <Label>Minimum Plan</Label>
+   932→                      <Select value={newFeature.minPlan} onValueChange={(v) => setNewFeature({ ...newFeature, minPlan: v })}>
+   933→                        <SelectTrigger><SelectValue /></SelectTrigger>
+   934→                        <SelectContent>
+   935→                          <SelectItem value="Free">Free</SelectItem>
+   936→                          <SelectItem value="Starter">Starter</SelectItem>
+   937→                          <SelectItem value="Growth">Growth</SelectItem>
+   938→                          <SelectItem value="Pro">Pro</SelectItem>
+   939→                          <SelectItem value="Enterprise">Enterprise</SelectItem>
+   940→                        </SelectContent>
+   941→                      </Select>
+   942→                    </div>
+   943→                  </div>
+   944→                  <div className="grid grid-cols-2 gap-4">
+   945→                    <div className="space-y-2">
+   946→                      <Label>Add-on Price ($)</Label>
+   947→                      <Input
+   948→                        type="number"
+   949→                        placeholder="0 if included"
+   950→                        value={newFeature.price}
+   951→                        onChange={(e) => setNewFeature({ ...newFeature, price: e.target.value })}
+   952→                      />
+   953→                    </div>
+   954→                    <div className="flex items-end gap-3 pb-1">
+   955→                      <div className="flex items-center gap-2">
+   956→                        <Switch
+   957→                          checked={newFeature.addonOnly}
+   958→                          onCheckedChange={(v) => setNewFeature({ ...newFeature, addonOnly: v })}
+   959→                        />
+   960→                        <Label className="text-sm">Add-on Only</Label>
+   961→                      </div>
+   962→                    </div>
+   963→                  </div>
+   964→                  <Button onClick={handleAddFeature} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
+   965→                    Create Feature Gate
+   966→                  </Button>
+   967→                </div>
+   968→              </DialogContent>
+   969→            </Dialog>
+   970→          </div>
+   971→
+   972→          <Card className="border-emerald-100 dark:border-emerald-900/40">
+   973→            <CardContent className="p-0">
+   974→              <div className="overflow-x-auto">
+   975→                <Table>
+   976→                  <TableHeader>
+   977→                    <TableRow className="bg-gray-50 dark:bg-gray-800/50">
+   978→                      <TableHead className="w-[180px]">Feature Key</TableHead>
+   979→                      <TableHead>Name</TableHead>
+   980→                      <TableHead>Category</TableHead>
+   981→                      <TableHead>Min Plan</TableHead>
+   982→                      <TableHead className="text-center">Add-on Only</TableHead>
+   983→                      <TableHead className="text-right">Price</TableHead>
+   984→                      <TableHead className="text-center">Active</TableHead>
+   985→                    </TableRow>
+   986→                  </TableHeader>
+   987→                  <TableBody>
+   988→                    {featureGates.map((fg) => {
+   989→                      const planOrder = ['Free', 'Starter', 'Growth', 'Pro', 'Enterprise'];
+   990→                      const planIdx = planOrder.indexOf(fg.minPlan);
+   991→                      const planBadgeColors = [
+   992→                        'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+   993→                        'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+   994→                        'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+   995→                        'bg-emerald-500 text-white',
+   996→                        'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+   997→                      ];
+   998→                      return (
+   999→                        <TableRow key={fg.id} className={!fg.isActive ? 'opacity-50' : ''}>
+  1000→                          <TableCell className="font-mono text-sm text-gray-600 dark:text-gray-400">
+  1001→                            {fg.featureKey}
+  1002→                          </TableCell>
+  1003→                          <TableCell className="font-medium text-gray-900 dark:text-gray-100">
+  1004→                            {fg.name}
+  1005→                          </TableCell>
+  1006→                          <TableCell>
+  1007→                            <Badge variant="outline" className="text-xs">
+  1008→                              {fg.category}
+  1009→                            </Badge>
+  1010→                          </TableCell>
+  1011→                          <TableCell>
+  1012→                            <Badge className={`text-xs ${planBadgeColors[planIdx] || planBadgeColors[0]}`}>
+  1013→                              {fg.minPlan}
+  1014→                            </Badge>
+  1015→                          </TableCell>
+  1016→                          <TableCell className="text-center">
+  1017→                            {fg.addonOnly ? (
+  1018→                              <Badge className="bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
+  1019→                                <DollarSign className="h-3 w-3 mr-0.5" /> ${fg.price}
+  1020→                              </Badge>
+  1021→                            ) : (
+  1022→                              <span className="text-gray-400">—</span>
+  1023→                            )}
+  1024→                          </TableCell>
+  1025→                          <TableCell className="text-right">
+  1026→                            {fg.addonOnly ? (
+  1027→                              <span className="font-semibold text-gray-900 dark:text-gray-100">${fg.price}</span>
+  1028→                            ) : (
+  1029→                              <span className="text-gray-400">Included</span>
+  1030→                            )}
+  1031→                          </TableCell>
+  1032→                          <TableCell className="text-center">
+  1033→                            <Switch
+  1034→                              checked={fg.isActive}
+  1035→                              onCheckedChange={() => handleToggleFeature(fg.id)}
+  1036→                            />
+  1037→                          </TableCell>
+  1038→                        </TableRow>
+  1039→                      );
+  1040→                    })}
+  1041→                  </TableBody>
+  1042→                </Table>
+  1043→              </div>
+  1044→            </CardContent>
+  1045→          </Card>
+  1046→        </TabsContent>
+  1047→
+  1048→        {/* ─── Add-ons Tab ───────────────────────────────────────────────── */}
+  1049→        <TabsContent value="addons" className="space-y-4">
+  1050→          <div className="flex items-center justify-between">
+  1051→            <div>
+  1052→              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Subscription Add-ons</h2>
+  1053→              <p className="text-sm text-gray-500 dark:text-gray-400">
+  1054→                Optional upgrades customers can add to any plan
+  1055→              </p>
+  1056→            </div>
+  1057→            <Dialog open={addOnAddonOpen} onOpenChange={setAddOnAddonOpen}>
+  1058→              <DialogTrigger asChild>
+  1059→                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+  1060→                  <Plus className="h-4 w-4" /> Add Add-on
+  1061→                </Button>
+  1062→              </DialogTrigger>
+  1063→              <DialogContent className="sm:max-w-lg">
+  1064→                <DialogHeader>
+  1065→                  <DialogTitle className="flex items-center gap-2">
+  1066→                    <Package className="h-5 w-5 text-emerald-600" /> New Add-on
+  1067→                  </DialogTitle>
+  1068→                </DialogHeader>
+  1069→                <div className="space-y-4 pt-2">
+  1070→                  <div className="grid grid-cols-2 gap-4">
+  1071→                    <div className="space-y-2">
+  1072→                      <Label>Add-on Name</Label>
+  1073→                      <Input
+  1074→                        placeholder="e.g. Email Marketing"
+  1075→                        value={newAddon.name}
+  1076→                        onChange={(e) => setNewAddon({ ...newAddon, name: e.target.value })}
+  1077→                      />
+  1078→                    </div>
+  1079→                    <div className="space-y-2">
+  1080→                      <Label>Price ($)</Label>
+  1081→                      <Input
+  1082→                        type="number"
+  1083→                        placeholder="e.g. 19"
+  1084→                        value={newAddon.price}
+  1085→                        onChange={(e) => setNewAddon({ ...newAddon, price: e.target.value })}
+  1086→                      />
+  1087→                    </div>
+  1088→                  </div>
+  1089→                  <div className="space-y-2">
+  1090→                    <Label>Description</Label>
+  1091→                    <Input
+  1092→                      placeholder="Brief description of the add-on"
+  1093→                      value={newAddon.description}
+  1094→                      onChange={(e) => setNewAddon({ ...newAddon, description: e.target.value })}
+  1095→                    />
+  1096→                  </div>
+  1097→                  <div className="grid grid-cols-2 gap-4">
+  1098→                    <div className="space-y-2">
+  1099→                      <Label>Unit</Label>
+  1100→                      <Input
+  1101→                        placeholder="e.g. per month"
+  1102→                        value={newAddon.unit}
+  1103→                        onChange={(e) => setNewAddon({ ...newAddon, unit: e.target.value })}
+  1104→                      />
+  1105→                    </div>
+  1106→                    <div className="space-y-2">
+  1107→                      <Label>Category</Label>
+  1108→                      <Select value={newAddon.category} onValueChange={(v) => setNewAddon({ ...newAddon, category: v })}>
+  1109→                        <SelectTrigger><SelectValue /></SelectTrigger>
+  1110→                        <SelectContent>
+  1111→                          <SelectItem value="Communication">Communication</SelectItem>
+  1112→                          <SelectItem value="AI">AI</SelectItem>
+  1113→                          <SelectItem value="Infrastructure">Infrastructure</SelectItem>
+  1114→                          <SelectItem value="Developer">Developer</SelectItem>
+  1115→                          <SelectItem value="Support">Support</SelectItem>
+  1116→                          <SelectItem value="Marketing">Marketing</SelectItem>
+  1117→                        </SelectContent>
+  1118→                      </Select>
+  1119→                    </div>
+  1120→                  </div>
+  1121→                  <Button onClick={handleAddAddon} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
+  1122→                    Create Add-on
+  1123→                  </Button>
+  1124→                </div>
+  1125→              </DialogContent>
+  1126→            </Dialog>
+  1127→          </div>
+  1128→
+  1129→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  1130→            {addons.map((addon) => (
+  1131→              <Card
+  1132→                key={addon.id}
+  1133→                className={`border-emerald-100 dark:border-emerald-900/40 transition-all duration-200 hover:shadow-md ${
+  1134→                  !addon.isActive ? 'opacity-60' : ''
+  1135→                }`}
+  1136→              >
+  1137→                <CardHeader className="pb-3">
+  1138→                  <div className="flex items-start justify-between">
+  1139→                    <div className="flex items-center gap-3">
+  1140→                      <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
+  1141→                        {addon.icon}
+  1142→                      </div>
+  1143→                      <div>
+  1144→                        <CardTitle className="text-base text-gray-900 dark:text-gray-100">{addon.name}</CardTitle>
+  1145→                        <CardDescription>{addon.category}</CardDescription>
+  1146→                      </div>
+  1147→                    </div>
+  1148→                    <Switch
+  1149→                      checked={addon.isActive}
+  1150→                      onCheckedChange={() => handleToggleAddon(addon.id)}
+  1151→                    />
+  1152→                  </div>
+  1153→                </CardHeader>
+  1154→                <CardContent className="space-y-4">
+  1155→                  <p className="text-sm text-gray-600 dark:text-gray-400">{addon.description}</p>
+  1156→                  <div className="flex items-baseline gap-1">
+  1157→                    <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">${addon.price}</span>
+  1158→                    <span className="text-sm text-gray-500 dark:text-gray-400">/{addon.unit}</span>
+  1159→                  </div>
+  1160→                  <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800">
+  1161→                    <div className="flex items-center gap-2">
+  1162→                      <Badge variant="outline" className="text-xs">
+  1163→                        {addon.category}
+  1164→                      </Badge>
+  1165→                    </div>
+  1166→                    <div className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+  1167→                      <CreditCard className="h-3.5 w-3.5" />
+  1168→                      {addon.subscribers} subscribers
+  1169→                    </div>
+  1170→                  </div>
+  1171→                  <div className="flex gap-2">
+  1172→                    <Button variant="outline" size="sm" className="flex-1 gap-1.5 h-8 text-xs border-gray-200 dark:border-gray-700">
+  1173→                      <Pencil className="h-3 w-3" /> Edit
+  1174→                    </Button>
+  1175→                    <Button
+  1176→                      variant="outline"
+  1177→                      size="sm"
+  1178→                      className={`flex-1 gap-1.5 h-8 text-xs ${
+  1179→                        addon.isActive
+  1180→                          ? 'border-amber-200 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-900/20'
+  1181→                          : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-900/20'
+  1182→                      }`}
+  1183→                      onClick={() => handleToggleAddon(addon.id)}
+  1184→                    >
+  1185→                      {addon.isActive ? (
+  1186→                        <><ToggleRight className="h-3 w-3" /> Disable</>
+  1187→                      ) : (
+  1188→                        <><ToggleLeft className="h-3 w-3" /> Enable</>
+  1189→                      )}
+  1190→                    </Button>
+  1191→                  </div>
+  1192→                </CardContent>
+  1193→              </Card>
+  1194→            ))}
+  1195→          </div>
+  1196→        </TabsContent>
+  1197→
+  1198→        {/* ─── Coupons Tab ───────────────────────────────────────────────── */}
+  1199→        <TabsContent value="coupons" className="space-y-4">
+  1200→          <div className="flex items-center justify-between">
+  1201→            <div>
+  1202→              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Subscription Coupons</h2>
+  1203→              <p className="text-sm text-gray-500 dark:text-gray-400">
+  1204→                Manage promotional coupons for subscription signups — {coupons.length} coupons
+  1205→              </p>
+  1206→            </div>
+  1207→            <Dialog open={addCouponOpen} onOpenChange={setAddCouponOpen}>
+  1208→              <DialogTrigger asChild>
+  1209→                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+  1210→                  <Plus className="h-4 w-4" /> Add Coupon
+  1211→                </Button>
+  1212→              </DialogTrigger>
+  1213→              <DialogContent className="sm:max-w-lg">
+  1214→                <DialogHeader>
+  1215→                  <DialogTitle className="flex items-center gap-2">
+  1216→                    <Gift className="h-5 w-5 text-emerald-600" /> New Coupon
+  1217→                  </DialogTitle>
+  1218→                </DialogHeader>
+  1219→                <div className="space-y-4 pt-2">
+  1220→                  <div className="grid grid-cols-2 gap-4">
+  1221→                    <div className="space-y-2">
+  1222→                      <Label>Coupon Code</Label>
+  1223→                      <Input
+  1224→                        placeholder="e.g. SAVE20"
+  1225→                        value={newCoupon.code}
+  1226→                        onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })}
+  1227→                        className="uppercase"
+  1228→                      />
+  1229→                    </div>
+  1230→                    <div className="space-y-2">
+  1231→                      <Label>Discount Type</Label>
+  1232→                      <Select
+  1233→                        value={newCoupon.discountType}
+  1234→                        onValueChange={(v: 'percentage' | 'fixed') =>
+  1235→                          setNewCoupon({ ...newCoupon, discountType: v })
+  1236→                        }
+  1237→                      >
+  1238→                        <SelectTrigger><SelectValue /></SelectTrigger>
+  1239→                        <SelectContent>
+  1240→                          <SelectItem value="percentage">Percentage (%)</SelectItem>
+  1241→                          <SelectItem value="fixed">Fixed Amount ($)</SelectItem>
+  1242→                        </SelectContent>
+  1243→                      </Select>
+  1244→                    </div>
+  1245→                  </div>
+  1246→                  <div className="grid grid-cols-2 gap-4">
+  1247→                    <div className="space-y-2">
+  1248→                      <Label>Discount Value</Label>
+  1249→                      <Input
+  1250→                        type="number"
+  1251→                        placeholder={newCoupon.discountType === 'percentage' ? 'e.g. 20' : 'e.g. 50'}
+  1252→                        value={newCoupon.discountValue}
+  1253→                        onChange={(e) => setNewCoupon({ ...newCoupon, discountValue: e.target.value })}
+  1254→                      />
+  1255→                    </div>
+  1256→                    <div className="space-y-2">
+  1257→                      <Label>Max Redemptions</Label>
+  1258→                      <Input
+  1259→                        type="number"
+  1260→                        placeholder="e.g. 1000"
+  1261→                        value={newCoupon.maxRedemptions}
+  1262→                        onChange={(e) => setNewCoupon({ ...newCoupon, maxRedemptions: e.target.value })}
+  1263→                      />
+  1264→                    </div>
+  1265→                  </div>
+  1266→                  <div className="grid grid-cols-2 gap-4">
+  1267→                    <div className="space-y-2">
+  1268→                      <Label>Valid From</Label>
+  1269→                      <Input
+  1270→                        type="date"
+  1271→                        value={newCoupon.validFrom}
+  1272→                        onChange={(e) => setNewCoupon({ ...newCoupon, validFrom: e.target.value })}
+  1273→                      />
+  1274→                    </div>
+  1275→                    <div className="space-y-2">
+  1276→                      <Label>Valid Until</Label>
+  1277→                      <Input
+  1278→                        type="date"
+  1279→                        value={newCoupon.validUntil}
+  1280→                        onChange={(e) => setNewCoupon({ ...newCoupon, validUntil: e.target.value })}
+  1281→                      />
+  1282→                    </div>
+  1283→                  </div>
+  1284→                  <Button onClick={handleAddCoupon} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
+  1285→                    Create Coupon
+  1286→                  </Button>
+  1287→                </div>
+  1288→              </DialogContent>
+  1289→            </Dialog>
+  1290→          </div>
+  1291→
+  1292→          <Card className="border-emerald-100 dark:border-emerald-900/40">
+  1293→            <CardContent className="p-0">
+  1294→              <div className="overflow-x-auto">
+  1295→                <Table>
+  1296→                  <TableHeader>
+  1297→                    <TableRow className="bg-gray-50 dark:bg-gray-800/50">
+  1298→                      <TableHead className="w-[150px]">Code</TableHead>
+  1299→                      <TableHead>Discount</TableHead>
+  1300→                      <TableHead className="text-center">Redemptions</TableHead>
+  1301→                      <TableHead>Valid Period</TableHead>
+  1302→                      <TableHead className="text-center">Status</TableHead>
+  1303→                      <TableHead className="text-center">Active</TableHead>
+  1304→                    </TableRow>
+  1305→                  </TableHeader>
+  1306→                  <TableBody>
+  1307→                    {coupons.map((coupon) => {
+  1308→                      const isExpired = coupon.redemptions >= coupon.maxRedemptions;
+  1309→                      return (
+  1310→                        <TableRow key={coupon.id} className={!coupon.isActive ? 'opacity-50' : ''}>
+  1311→                          <TableCell>
+  1312→                            <div className="flex items-center gap-2">
+  1313→                              <Tag className="h-4 w-4 text-emerald-500" />
+  1314→                              <span className="font-mono font-semibold text-gray-900 dark:text-gray-100">
+  1315→                                {coupon.code}
+  1316→                              </span>
+  1317→                            </div>
+  1318→                          </TableCell>
+  1319→                          <TableCell>
+  1320→                            {coupon.discountType === 'percentage' ? (
+  1321→                              <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400">
+  1322→                                {coupon.discountValue}% OFF
+  1323→                              </Badge>
+  1324→                            ) : (
+  1325→                              <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400">
+  1326→                                ${coupon.discountValue} OFF
+  1327→                              </Badge>
+  1328→                            )}
+  1329→                          </TableCell>
+  1330→                          <TableCell className="text-center">
+  1331→                            <div className="flex flex-col items-center">
+  1332→                              <span className="font-semibold text-gray-900 dark:text-gray-100">
+  1333→                                {coupon.redemptions.toLocaleString()}
+  1334→                              </span>
+  1335→                              <span className="text-xs text-gray-500 dark:text-gray-400">
+  1336→                                / {coupon.maxRedemptions.toLocaleString()}
+  1337→                              </span>
+  1338→                            </div>
+  1339→                          </TableCell>
+  1340→                          <TableCell>
+  1341→                            <div className="text-xs text-gray-600 dark:text-gray-400">
+  1342→                              <span>{coupon.validFrom}</span>
+  1343→                              <span className="mx-1">→</span>
+  1344→                              <span>{coupon.validUntil}</span>
+  1345→                            </div>
+  1346→                          </TableCell>
+  1347→                          <TableCell className="text-center">
+  1348→                            {isExpired ? (
+  1349→                              <Badge variant="secondary" className="bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400">
+  1350→                                Exhausted
+  1351→                              </Badge>
+  1352→                            ) : coupon.isActive ? (
+  1353→                              <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400">
+  1354→                                <Check className="h-3 w-3 mr-1" /> Active
+  1355→                              </Badge>
+  1356→                            ) : (
+  1357→                              <Badge variant="secondary" className="bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+  1358→                                <X className="h-3 w-3 mr-1" /> Inactive
+  1359→                              </Badge>
+  1360→                            )}
+  1361→                          </TableCell>
+  1362→                          <TableCell className="text-center">
+  1363→                            <Switch
+  1364→                              checked={coupon.isActive}
+  1365→                              onCheckedChange={() => handleToggleCoupon(coupon.id)}
+  1366→                              disabled={isExpired}
+  1367→                            />
+  1368→                          </TableCell>
+  1369→                        </TableRow>
+  1370→                      );
+  1371→                    })}
+  1372→                  </TableBody>
+  1373→                </Table>
+  1374→              </div>
+  1375→            </CardContent>
+  1376→          </Card>
+  1377→        </TabsContent>
+  1378→      </Tabs>
+  1379→    </div>
+  1380→  );
+  1381→}
+  1382→
+  1383→export default AdminPricingEngine;
+  1384→

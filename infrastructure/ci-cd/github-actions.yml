@@ -1,0 +1,529 @@
+# =============================================================================
+# ShopBD CommerceOS - GitHub Actions CI/CD Pipeline
+# =============================================================================
+# Complete workflow with:
+#   1. Lint + Type Check
+#   2. Unit Tests
+#   3. Build
+#   4. Docker Build + Push
+#   5. Deploy to Staging
+#   6. Integration Tests
+#   7. Deploy to Production (with manual approval)
+#   8. Rollback capability
+# =============================================================================
+
+name: CommerceOS CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'release/**'
+  pull_request:
+    branches:
+      - main
+      - develop
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/web
+  NODE_VERSION: "20"
+  HELM_CHART_PATH: infrastructure/helm/commerceos
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# =============================================================================
+# Jobs
+# =============================================================================
+jobs:
+  # ---------------------------------------------------------------------------
+  # Job 1: Lint + Type Check
+  # ---------------------------------------------------------------------------
+  lint-and-typecheck:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Run ESLint
+        run: npm run lint -- --max-warnings=0
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+  # ---------------------------------------------------------------------------
+  # Job 2: Unit Tests
+  # ---------------------------------------------------------------------------
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: lint-and-typecheck
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: commerceos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Push test database schema
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/commerceos_test?schema=public
+        run: npx prisma db push --skip-generate
+
+      - name: Run unit tests
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/commerceos_test?schema=public
+          REDIS_URL: redis://localhost:6379/0
+          NEXTAUTH_SECRET: test-secret-for-ci
+          NODE_ENV: test
+        run: npm test -- --coverage --ci --reporters=default
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # Job 3: Build Next.js Application
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build Application
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Build Next.js
+        env:
+          NEXT_PUBLIC_APP_URL: https://staging.shopbd.example.com
+          NEXT_PUBLIC_API_URL: https://api.staging.shopbd.example.com
+          NEXT_PUBLIC_CDN_URL: https://cdn.staging.shopbd.example.com
+          NEXT_TELEMETRY_DISABLED: 1
+          NODE_ENV: production
+        run: npm run build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextjs-build
+          path: |
+            .next/standalone
+            .next/static
+            public
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # Job 4: Docker Build + Push
+  # ---------------------------------------------------------------------------
+  docker-build-push:
+    name: Docker Build & Push
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tags }}
+      image_digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push Docker image
+        id: build
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: infrastructure/docker/Dockerfile
+          target: production
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_APP_URL=https://shopbd.example.com
+            NEXT_PUBLIC_API_URL=https://api.shopbd.example.com
+            NEXT_PUBLIC_CDN_URL=https://cdn.shopbd.example.com
+            NEXT_PUBLIC_STRIPE_PK=${{ secrets.NEXT_PUBLIC_STRIPE_PK }}
+            NEXT_PUBLIC_GA_ID=${{ secrets.NEXT_PUBLIC_GA_ID }}
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: "sarif"
+          output: "trivy-results.sarif"
+          severity: "CRITICAL,HIGH"
+        continue-on-error: true
+
+      - name: Upload Trivy scan results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: "trivy-results.sarif"
+        continue-on-error: true
+
+  # ---------------------------------------------------------------------------
+  # Job 5: Deploy to Staging
+  # ---------------------------------------------------------------------------
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: docker-build-push
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
+    environment:
+      name: staging
+      url: https://staging.shopbd.example.com
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: "v1.29.0"
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: "v3.14.0"
+
+      - name: Configure kubectl for EKS
+        run: |
+          aws eks update-kubeconfig \
+            --name commerceos-staging \
+            --region us-east-1
+
+      - name: Deploy with Helm
+        run: |
+          helm upgrade --install commerceos ${{ env.HELM_CHART_PATH }} \
+            --namespace commerceos \
+            --create-namespace \
+            --set image.repository=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }} \
+            --set image.tag=${{ github.sha }} \
+            --set global.environment=staging \
+            --set global.domain=staging.shopbd.example.com \
+            --set ingress.hosts[0].host=staging.shopbd.example.com \
+            --set ingress.tls[0].hosts[0]=staging.shopbd.example.com \
+            --set ingress.tls[0].secretName=commerceos-staging-tls \
+            --set replicaCount=2 \
+            --set hpa.minReplicas=2 \
+            --set hpa.maxReplicas=5 \
+            -f infrastructure/helm/commerceos/values.yaml \
+            --wait --timeout=5m
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/commerceos-web \
+            --namespace commerceos \
+            --timeout=3m
+
+          # Wait for pods to be ready
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/name=commerceos-web \
+            --namespace commerceos \
+            --timeout=120s
+
+          # Health check
+          sleep 15
+          kubectl exec -n commerceos deployment/commerceos-web -- \
+            wget --no-verbose --tries=3 --spider http://localhost:3000/api/health
+
+  # ---------------------------------------------------------------------------
+  # Job 6: Integration Tests
+  # ---------------------------------------------------------------------------
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install test dependencies
+        run: |
+          npm install -g playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run smoke tests
+        env:
+          BASE_URL: https://staging.shopbd.example.com
+        run: |
+          # API health check
+          curl -sf ${BASE_URL}/api/health || exit 1
+
+          # Homepage loads
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" ${BASE_URL})
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "Homepage returned $HTTP_STATUS"
+            exit 1
+          fi
+
+          # API endpoint responds
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" ${BASE_URL}/api/products)
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "Products API returned $HTTP_STATUS"
+            exit 1
+          fi
+
+      - name: Run E2E tests
+        env:
+          BASE_URL: https://staging.shopbd.example.com
+        run: |
+          npx playwright test --reporter=html
+        continue-on-error: true
+
+      - name: Upload E2E test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-test-results
+          path: playwright-report/
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # Job 7: Deploy to Production (with manual approval)
+  # ---------------------------------------------------------------------------
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: integration-tests
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
+    environment:
+      name: production
+      url: https://shopbd.example.com
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: "v1.29.0"
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: "v3.14.0"
+
+      - name: Configure kubectl for EKS
+        run: |
+          aws eks update-kubeconfig \
+            --name commerceos-production \
+            --region us-east-1
+
+      - name: Record current deployment state (for rollback)
+        id: current-state
+        run: |
+          CURRENT_REVISION=$(kubectl get deployment commerceos-web \
+            -n commerceos \
+            -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}')
+          echo "current_revision=$CURRENT_REVISION" >> $GITHUB_OUTPUT
+          echo "Current deployment revision: $CURRENT_REVISION"
+
+      - name: Deploy with Helm (Blue-Green)
+        run: |
+          helm upgrade --install commerceos ${{ env.HELM_CHART_PATH }} \
+            --namespace commerceos \
+            --create-namespace \
+            --set image.repository=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }} \
+            --set image.tag=${{ github.sha }} \
+            --set global.environment=production \
+            --set global.domain=shopbd.example.com \
+            --set ingress.hosts[0].host=shopbd.example.com \
+            --set ingress.tls[0].hosts[0]=shopbd.example.com \
+            --set ingress.tls[0].secretName=commerceos-tls \
+            --set replicaCount=3 \
+            --set hpa.minReplicas=3 \
+            --set hpa.maxReplicas=20 \
+            -f infrastructure/helm/commerceos/values.yaml \
+            --wait --timeout=10m
+
+      - name: Verify production deployment
+        run: |
+          kubectl rollout status deployment/commerceos-web \
+            --namespace commerceos \
+            --timeout=5m
+
+          # Wait for all pods to be ready
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/name=commerceos-web \
+            --namespace commerceos \
+            --timeout=180s
+
+          # Health check loop
+          for i in $(seq 1 5); do
+            if curl -sf https://shopbd.example.com/api/health; then
+              echo "Health check passed (attempt $i/5)"
+              break
+            fi
+            echo "Health check failed (attempt $i/5), retrying..."
+            sleep 10
+          done
+
+      - name: Deployment notification
+        if: always()
+        run: |
+          DEPLOY_STATUS="${{ job.status }}"
+          SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-7)
+          echo "Deployment $DEPLOY_STATUS for commit $SHA_SHORT"
+          # Add Slack/Teams notification webhook here
+
+  # ---------------------------------------------------------------------------
+  # Job 8: Rollback (manual trigger)
+  # ---------------------------------------------------------------------------
+  rollback:
+    name: Rollback Production
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    environment:
+      name: production-rollback
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: "v1.29.0"
+
+      - name: Configure kubectl for EKS
+        run: |
+          aws eks update-kubeconfig \
+            --name commerceos-production \
+            --region us-east-1
+
+      - name: Rollback deployment
+        run: |
+          # Rollback to previous revision
+          kubectl rollout undo deployment/commerceos-web \
+            --namespace commerceos
+
+          # Wait for rollback to complete
+          kubectl rollout status deployment/commerceos-web \
+            --namespace commerceos \
+            --timeout=5m
+
+      - name: Verify rollback
+        run: |
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/name=commerceos-web \
+            --namespace commerceos \
+            --timeout=180s
+
+          echo "Rollback completed successfully"

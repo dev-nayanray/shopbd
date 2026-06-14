@@ -1,0 +1,1010 @@
+     1→'use client';
+     2→
+     3→import { useState } from 'react';
+     4→import {
+     5→  Card,
+     6→  CardHeader,
+     7→  CardTitle,
+     8→  CardContent,
+     9→} from '@/components/ui/card';
+    10→import {
+    11→  Tabs,
+    12→  TabsList,
+    13→  TabsTrigger,
+    14→  TabsContent,
+    15→} from '@/components/ui/tabs';
+    16→import { Button } from '@/components/ui/button';
+    17→import { Badge } from '@/components/ui/badge';
+    18→import { Input } from '@/components/ui/input';
+    19→import { Switch } from '@/components/ui/switch';
+    20→import {
+    21→  Table,
+    22→  TableBody,
+    23→  TableCell,
+    24→  TableHead,
+    25→  TableHeader,
+    26→  TableRow,
+    27→} from '@/components/ui/table';
+    28→import {
+    29→  Dialog,
+    30→  DialogContent,
+    31→  DialogHeader,
+    32→  DialogTitle,
+    33→  DialogTrigger,
+    34→} from '@/components/ui/dialog';
+    35→import { Progress } from '@/components/ui/progress';
+    36→import { Separator } from '@/components/ui/separator';
+    37→import { Textarea } from '@/components/ui/textarea';
+    38→import {
+    39→  Alert,
+    40→  AlertDescription,
+    41→} from '@/components/ui/alert';
+    42→import {
+    43→  Shield,
+    44→  Cookie,
+    45→  Download,
+    46→  FileText,
+    47→  Lock,
+    48→  Eye,
+    49→  Trash2,
+    50→  CheckCircle,
+    51→  AlertTriangle,
+    52→  Clock,
+    53→  Plus,
+    54→  History,
+    55→  Scale,
+    56→} from 'lucide-react';
+    57→
+    58→// ── Demo Data ──────────────────────────────────────────────
+    59→
+    60→const gdprMetrics = {
+    61→  score: 87,
+    62→  dataSubjectRequests: 12,
+    63→  consentRecords: 45231,
+    64→  dataProcessingActivities: 23,
+    65→  breachNotifications: 0,
+    66→};
+    67→
+    68→const dataSubjectRequests = [
+    69→  { id: 'DSR-001', type: 'access' as const, requester: 'john.doe@email.com', status: 'pending' as const, date: '2025-02-28', daysRemaining: 18 },
+    70→  { id: 'DSR-002', type: 'erasure' as const, requester: 'sarah.smith@email.com', status: 'pending' as const, date: '2025-03-01', daysRemaining: 17 },
+    71→  { id: 'DSR-003', type: 'rectification' as const, requester: 'mike.jones@email.com', status: 'completed' as const, date: '2025-02-15', daysRemaining: 0 },
+    72→  { id: 'DSR-004', type: 'portability' as const, requester: 'lisa.wong@email.com', status: 'pending' as const, date: '2025-03-02', daysRemaining: 16 },
+    73→  { id: 'DSR-005', type: 'access' as const, requester: 'david.brown@email.com', status: 'completed' as const, date: '2025-02-10', daysRemaining: 0 },
+    74→  { id: 'DSR-006', type: 'erasure' as const, requester: 'anna.kim@email.com', status: 'pending' as const, date: '2025-03-03', daysRemaining: 15 },
+    75→  { id: 'DSR-007', type: 'rectification' as const, requester: 'robert.chen@email.com', status: 'pending' as const, date: '2025-03-04', daysRemaining: 14 },
+    76→  { id: 'DSR-008', type: 'portability' as const, requester: 'emma.wilson@email.com', status: 'completed' as const, date: '2025-02-20', daysRemaining: 0 },
+    77→];
+    78→
+    79→const processingActivities = [
+    80→  { name: 'Customer Order Processing', lawfulBasis: 'Contractual Necessity', dataTypes: 'Name, Address, Payment Info', active: true },
+    81→  { name: 'Marketing Email Campaigns', lawfulBasis: 'Consent', dataTypes: 'Email, Preferences', active: true },
+    82→  { name: 'Website Analytics', lawfulBasis: 'Legitimate Interest', dataTypes: 'IP, Browsing Data', active: true },
+    83→  { name: 'Product Recommendations', lawfulBasis: 'Legitimate Interest', dataTypes: 'Purchase History, Preferences', active: true },
+    84→  { name: 'Customer Support Chat', lawfulBasis: 'Contractual Necessity', dataTypes: 'Chat Logs, Account Info', active: true },
+    85→  { name: 'Fraud Detection', lawfulBasis: 'Legitimate Interest', dataTypes: 'Transaction Data, Device Info', active: true },
+    86→  { name: 'Vendor Payment Processing', lawfulBasis: 'Contractual Necessity', dataTypes: 'Bank Details, Tax ID', active: true },
+    87→  { name: 'AI Training Data', lawfulBasis: 'Consent', dataTypes: 'Anonymized Interactions', active: false },
+    88→  { name: 'Cookie Tracking', lawfulBasis: 'Consent', dataTypes: 'Browser Cookies, Session Data', active: true },
+    89→  { name: 'Employee HR Records', lawfulBasis: 'Legal Obligation', dataTypes: 'Personal ID, Salary Info', active: true },
+    90→  { name: 'Shipping & Logistics', lawfulBasis: 'Contractual Necessity', dataTypes: 'Address, Phone, Order Details', active: true },
+    91→  { name: 'Newsletter Subscription', lawfulBasis: 'Consent', dataTypes: 'Email, Name', active: true },
+    92→];
+    93→
+    94→const cookieCategories = [
+    95→  { id: 'necessary', name: 'Necessary', description: 'Essential cookies for website functionality, security, and authentication. Cannot be disabled.', alwaysOn: true, enabled: true },
+    96→  { id: 'functional', name: 'Functional', description: 'Enable personalized features and remember user preferences like language and region settings.', alwaysOn: false, enabled: true },
+    97→  { id: 'analytics', name: 'Analytics', description: 'Help us understand how visitors interact with our website by collecting and reporting information anonymously.', alwaysOn: false, enabled: true },
+    98→  { id: 'marketing', name: 'Marketing', description: 'Used to track visitors across websites to display relevant advertisements and measure campaign effectiveness.', alwaysOn: false, enabled: false },
+    99→];
+   100→
+   101→const consentRecords = [
+   102→  { id: 'CR-001', user: 'john.doe@email.com', necessary: true, functional: true, analytics: true, marketing: false, date: '2025-03-04 14:23', ip: '192.168.1.***' },
+   103→  { id: 'CR-002', user: 'sarah.smith@email.com', necessary: true, functional: true, analytics: true, marketing: true, date: '2025-03-04 13:45', ip: '10.0.0.***' },
+   104→  { id: 'CR-003', user: 'anonymous_visitor', necessary: true, functional: false, analytics: false, marketing: false, date: '2025-03-04 12:30', ip: '172.16.0.***' },
+   105→  { id: 'CR-004', user: 'mike.jones@email.com', necessary: true, functional: true, analytics: true, marketing: false, date: '2025-03-04 11:15', ip: '203.0.113.***' },
+   106→  { id: 'CR-005', user: 'lisa.wong@email.com', necessary: true, functional: true, analytics: false, marketing: false, date: '2025-03-04 10:02', ip: '198.51.100.***' },
+   107→  { id: 'CR-006', user: 'david.brown@email.com', necessary: true, functional: true, analytics: true, marketing: true, date: '2025-03-03 22:18', ip: '192.0.2.***' },
+   108→];
+   109→
+   110→const exportRequests = [
+   111→  { id: 'EXP-001', user: 'john.doe@email.com', type: 'full' as const, format: 'JSON', status: 'processing' as const, requestedDate: '2025-03-03', size: '~24 MB' },
+   112→  { id: 'EXP-002', user: 'sarah.smith@email.com', type: 'orders' as const, format: 'CSV', status: 'completed' as const, requestedDate: '2025-03-01', size: '~3.2 MB' },
+   113→  { id: 'EXP-003', user: 'vendor:acme-store', type: 'products' as const, format: 'JSON', status: 'completed' as const, requestedDate: '2025-02-28', size: '~8.7 MB' },
+   114→  { id: 'EXP-004', user: 'mike.jones@email.com', type: 'customers' as const, format: 'CSV', status: 'processing' as const, requestedDate: '2025-03-04', size: '~12 MB' },
+   115→  { id: 'EXP-005', user: 'lisa.wong@email.com', type: 'full' as const, format: 'JSON', status: 'queued' as const, requestedDate: '2025-03-04', size: '~18 MB' },
+   116→  { id: 'EXP-006', user: 'vendor:tech-gadgets', type: 'products' as const, format: 'CSV', status: 'failed' as const, requestedDate: '2025-03-02', size: '—' },
+   117→];
+   118→
+   119→const deletionRequests = [
+   120→  { id: 'DEL-001', user: 'anna.kim@email.com', requestDate: '2025-03-01', dataTypes: 'Profile, Orders, Reviews', status: 'pending' as const, gracePeriodEnds: '2025-03-15' },
+   121→  { id: 'DEL-002', user: 'old_user_42@email.com', requestDate: '2025-02-25', dataTypes: 'Full Account', status: 'confirmed' as const, gracePeriodEnds: '2025-03-11' },
+   122→  { id: 'DEL-003', user: 'test.account@email.com', requestDate: '2025-03-03', dataTypes: 'Profile, Addresses', status: 'pending' as const, gracePeriodEnds: '2025-03-17' },
+   123→  { id: 'DEL-004', user: 'spam.user@email.com', requestDate: '2025-02-20', dataTypes: 'Full Account', status: 'processing' as const, gracePeriodEnds: '2025-03-06' },
+   124→];
+   125→
+   126→const privacyPolicy = {
+   127→  currentVersion: '3.2.1',
+   128→  lastUpdated: '2025-02-15',
+   129→  status: 'active' as const,
+   130→  history: [
+   131→    { version: '3.2.1', date: '2025-02-15', author: 'Legal Team', status: 'active' as const, changes: 'Updated cookie policy section, added DPA references' },
+   132→    { version: '3.2.0', date: '2025-01-10', author: 'Legal Team', status: 'archived' as const, changes: 'Added AI data processing disclosure' },
+   133→    { version: '3.1.0', date: '2024-11-20', author: 'Compliance Officer', status: 'archived' as const, changes: 'Updated data retention periods' },
+   134→    { version: '3.0.0', date: '2024-09-01', author: 'Legal Team', status: 'archived' as const, changes: 'Major revision for GDPR compliance overhaul' },
+   135→    { version: '2.5.0', date: '2024-06-15', author: 'Legal Team', status: 'archived' as const, changes: 'Added CCPA compliance section' },
+   136→  ],
+   137→};
+   138→
+   139→const termsOfService = {
+   140→  currentVersion: '4.1.0',
+   141→  lastUpdated: '2025-01-22',
+   142→  status: 'active' as const,
+   143→  history: [
+   144→    { version: '4.1.0', date: '2025-01-22', author: 'Legal Team', status: 'active' as const, changes: 'Updated subscription cancellation terms' },
+   145→    { version: '4.0.2', date: '2024-12-05', author: 'Legal Team', status: 'archived' as const, changes: 'Fixed vendor payout schedule terms' },
+   146→    { version: '4.0.1', date: '2024-10-15', author: 'Compliance Officer', status: 'archived' as const, changes: 'Clarified dispute resolution process' },
+   147→    { version: '4.0.0', date: '2024-08-01', author: 'Legal Team', status: 'archived' as const, changes: 'Major revision with new SaaS terms' },
+   148→    { version: '3.5.0', date: '2024-05-10', author: 'Legal Team', status: 'archived' as const, changes: 'Added SLA guarantees section' },
+   149→  ],
+   150→};
+   151→
+   152→const auditLog = [
+   153→  { date: '2025-03-04 16:30', action: 'Policy Updated', target: 'Privacy Policy v3.2.1 → v3.2.2 (draft)', user: 'sarah.legal@shopbd.com', type: 'update' as const },
+   154→  { date: '2025-03-03 09:15', action: 'Consent Record Exported', target: '45,231 records', user: 'admin@shopbd.com', type: 'export' as const },
+   155→  { date: '2025-03-02 14:45', action: 'DSR Completed', target: 'DSR-005 (access)', user: 'compliance@shopbd.com', type: 'complete' as const },
+   156→  { date: '2025-03-01 11:20', action: 'Deletion Request Confirmed', target: 'DEL-002', user: 'compliance@shopbd.com', type: 'delete' as const },
+   157→  { date: '2025-02-28 16:00', action: 'Cookie Banner Updated', target: 'Marketing category description', user: 'admin@shopbd.com', type: 'update' as const },
+   158→  { date: '2025-02-27 10:30', action: 'Terms of Service Published', target: 'v4.1.0', user: 'sarah.legal@shopbd.com', type: 'publish' as const },
+   159→  { date: '2025-02-26 13:45', action: 'Data Export Completed', target: 'EXP-002 (orders)', user: 'system', type: 'complete' as const },
+   160→  { date: '2025-02-25 09:00', action: 'Breach Assessment', target: 'No breach confirmed', user: 'compliance@shopbd.com', type: 'review' as const },
+   161→  { date: '2025-02-24 15:30', action: 'Processing Activity Added', target: 'AI Training Data', user: 'admin@shopbd.com', type: 'create' as const },
+   162→  { date: '2025-02-23 08:45', action: 'Privacy Policy Published', target: 'v3.2.1', user: 'sarah.legal@shopbd.com', type: 'publish' as const },
+   163→];
+   164→
+   165→// ── Helper: Circular Progress ──────────────────────────────
+   166→
+   167→function CircularProgress({ value, size = 120, strokeWidth = 10 }: { value: number; size?: number; strokeWidth?: number }) {
+   168→  const radius = (size - strokeWidth) / 2;
+   169→  const circumference = radius * 2 * Math.PI;
+   170→  const offset = circumference - (value / 100) * circumference;
+   171→
+   172→  return (
+   173→    <div className="relative inline-flex items-center justify-center">
+   174→      <svg width={size} height={size} className="-rotate-90">
+   175→        <circle
+   176→          cx={size / 2}
+   177→          cy={size / 2}
+   178→          r={radius}
+   179→          fill="none"
+   180→          stroke="currentColor"
+   181→          strokeWidth={strokeWidth}
+   182→          className="text-emerald-100 dark:text-emerald-900/30"
+   183→        />
+   184→        <circle
+   185→          cx={size / 2}
+   186→          cy={size / 2}
+   187→          r={radius}
+   188→          fill="none"
+   189→          stroke="currentColor"
+   190→          strokeWidth={strokeWidth}
+   191→          strokeDasharray={circumference}
+   192→          strokeDashoffset={offset}
+   193→          strokeLinecap="round"
+   194→          className="text-emerald-500 transition-all duration-1000 ease-out"
+   195→        />
+   196→      </svg>
+   197→      <div className="absolute flex flex-col items-center justify-center">
+   198→        <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">{value}</span>
+   199→        <span className="text-xs text-muted-foreground">/100</span>
+   200→      </div>
+   201→    </div>
+   202→  );
+   203→}
+   204→
+   205→// ── Status Badge Helpers ───────────────────────────────────
+   206→
+   207→function DsrStatusBadge({ status }: { status: 'pending' | 'completed' }) {
+   208→  if (status === 'completed') {
+   209→    return <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 hover:bg-emerald-100"><CheckCircle className="mr-1 h-3 w-3" />Completed</Badge>;
+   210→  }
+   211→  return <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400 hover:bg-amber-100"><Clock className="mr-1 h-3 w-3" />Pending</Badge>;
+   212→}
+   213→
+   214→function ExportStatusBadge({ status }: { status: 'queued' | 'processing' | 'completed' | 'failed' }) {
+   215→  const map: Record<string, { className: string; icon: React.ReactNode }> = {
+   216→    queued: { className: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300', icon: <Clock className="mr-1 h-3 w-3" /> },
+   217→    processing: { className: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', icon: <Shield className="mr-1 h-3 w-3" /> },
+   218→    completed: { className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400', icon: <CheckCircle className="mr-1 h-3 w-3" /> },
+   219→    failed: { className: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: <AlertTriangle className="mr-1 h-3 w-3" /> },
+   220→  };
+   221→  const cfg = map[status];
+   222→  return <Badge className={`${cfg.className} hover:${cfg.className}`}><span className="inline-flex items-center">{cfg.icon}{status.charAt(0).toUpperCase() + status.slice(1)}</span></Badge>;
+   223→}
+   224→
+   225→function DeletionStatusBadge({ status }: { status: 'pending' | 'confirmed' | 'processing' }) {
+   226→  const map: Record<string, { className: string; icon: React.ReactNode }> = {
+   227→    pending: { className: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', icon: <Clock className="mr-1 h-3 w-3" /> },
+   228→    confirmed: { className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400', icon: <CheckCircle className="mr-1 h-3 w-3" /> },
+   229→    processing: { className: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400', icon: <Trash2 className="mr-1 h-3 w-3" /> },
+   230→  };
+   231→  const cfg = map[status];
+   232→  return <Badge className={`${cfg.className} hover:${cfg.className}`}><span className="inline-flex items-center">{cfg.icon}{status.charAt(0).toUpperCase() + status.slice(1)}</span></Badge>;
+   233→}
+   234→
+   235→function TypeBadge({ type }: { type: string }) {
+   236→  const colors: Record<string, string> = {
+   237→    access: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
+   238→    rectification: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-400',
+   239→    erasure: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400',
+   240→    portability: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400',
+   241→    full: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
+   242→    orders: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-400',
+   243→    products: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400',
+   244→    customers: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400',
+   245→  };
+   246→  return <Badge className={colors[type] || 'bg-slate-100 text-slate-700'}>{type.charAt(0).toUpperCase() + type.slice(1)}</Badge>;
+   247→}
+   248→
+   249→function PolicyStatusBadge({ status }: { status: 'active' | 'draft' | 'archived' }) {
+   250→  const map: Record<string, { className: string; icon: React.ReactNode }> = {
+   251→    active: { className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400', icon: <CheckCircle className="mr-1 h-3 w-3" /> },
+   252→    draft: { className: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', icon: <Clock className="mr-1 h-3 w-3" /> },
+   253→    archived: { className: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400', icon: <History className="mr-1 h-3 w-3" /> },
+   254→  };
+   255→  const cfg = map[status];
+   256→  return <Badge className={`${cfg.className} hover:${cfg.className}`}><span className="inline-flex items-center">{cfg.icon}{status.charAt(0).toUpperCase() + status.slice(1)}</span></Badge>;
+   257→}
+   258→
+   259→function AuditTypeIcon({ type }: { type: string }) {
+   260→  switch (type) {
+   261→    case 'update': return <Shield className="h-3.5 w-3.5 text-emerald-500" />;
+   262→    case 'export': return <Download className="h-3.5 w-3.5 text-sky-500" />;
+   263→    case 'complete': return <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />;
+   264→    case 'delete': return <Trash2 className="h-3.5 w-3.5 text-red-500" />;
+   265→    case 'publish': return <FileText className="h-3.5 w-3.5 text-emerald-500" />;
+   266→    case 'review': return <Eye className="h-3.5 w-3.5 text-amber-500" />;
+   267→    case 'create': return <Plus className="h-3.5 w-3.5 text-emerald-500" />;
+   268→    default: return <History className="h-3.5 w-3.5 text-slate-500" />;
+   269→  }
+   270→}
+   271→
+   272→// ── Main Component ─────────────────────────────────────────
+   273→
+   274→export function AdminCompliance() {
+   275→  const [cookieToggles, setCookieToggles] = useState<Record<string, boolean>>(
+   276→    Object.fromEntries(cookieCategories.map((c) => [c.id, c.enabled]))
+   277→  );
+   278→  const [activeDeletions, setActiveDeletions] = useState(deletionRequests);
+   279→
+   280→  const confirmDeletion = (id: string) => {
+   281→    setActiveDeletions((prev) =>
+   282→      prev.map((d) => (d.id === id ? { ...d, status: 'confirmed' as const } : d))
+   283→    );
+   284→  };
+   285→
+   286→  const cancelDeletion = (id: string) => {
+   287→    setActiveDeletions((prev) => prev.filter((d) => d.id !== id));
+   288→  };
+   289→
+   290→  // ── GDPR Tab ───────────────────────────────────────────
+   291→
+   292→  const GdprTab = () => (
+   293→    <div className="space-y-6">
+   294→      {/* Score + Metrics Row */}
+   295→      <div className="grid gap-6 md:grid-cols-[280px_1fr]">
+   296→        {/* Compliance Score */}
+   297→        <Card className="border-emerald-200 dark:border-emerald-800">
+   298→          <CardHeader className="pb-2">
+   299→            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+   300→              <Shield className="h-4 w-4 text-emerald-600" />
+   301→              GDPR Compliance Score
+   302→            </CardTitle>
+   303→          </CardHeader>
+   304→          <CardContent className="flex flex-col items-center gap-3 pt-2">
+   305→            <CircularProgress value={gdprMetrics.score} />
+   306→            <div className="text-center">
+   307→              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Good Standing</p>
+   308→              <p className="text-xs text-muted-foreground">Last assessed: 2025-03-04</p>
+   309→            </div>
+   310→          </CardContent>
+   311→        </Card>
+   312→
+   313→        {/* Key Metrics */}
+   314→        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+   315→          <Card>
+   316→            <CardContent className="pt-6">
+   317→              <div className="flex items-center gap-3">
+   318→                <div className="rounded-lg bg-amber-100 p-2 dark:bg-amber-900/30">
+   319→                  <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+   320→                </div>
+   321→                <div>
+   322→                  <p className="text-2xl font-bold">{gdprMetrics.dataSubjectRequests}</p>
+   323→                  <p className="text-xs text-muted-foreground">Pending DSR</p>
+   324→                </div>
+   325→              </div>
+   326→            </CardContent>
+   327→          </Card>
+   328→          <Card>
+   329→            <CardContent className="pt-6">
+   330→              <div className="flex items-center gap-3">
+   331→                <div className="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-900/30">
+   332→                  <CheckCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+   333→                </div>
+   334→                <div>
+   335→                  <p className="text-2xl font-bold">{gdprMetrics.consentRecords.toLocaleString()}</p>
+   336→                  <p className="text-xs text-muted-foreground">Consent Records</p>
+   337→                </div>
+   338→              </div>
+   339→            </CardContent>
+   340→          </Card>
+   341→          <Card>
+   342→            <CardContent className="pt-6">
+   343→              <div className="flex items-center gap-3">
+   344→                <div className="rounded-lg bg-sky-100 p-2 dark:bg-sky-900/30">
+   345→                  <Eye className="h-5 w-5 text-sky-600 dark:text-sky-400" />
+   346→                </div>
+   347→                <div>
+   348→                  <p className="text-2xl font-bold">{gdprMetrics.dataProcessingActivities}</p>
+   349→                  <p className="text-xs text-muted-foreground">Processing Activities</p>
+   350→                </div>
+   351→              </div>
+   352→            </CardContent>
+   353→          </Card>
+   354→          <Card>
+   355→            <CardContent className="pt-6">
+   356→              <div className="flex items-center gap-3">
+   357→                <div className="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-900/30">
+   358→                  <Shield className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+   359→                </div>
+   360→                <div>
+   361→                  <p className="text-2xl font-bold">{gdprMetrics.breachNotifications}</p>
+   362→                  <p className="text-xs text-muted-foreground">Breach Notifications</p>
+   363→                </div>
+   364→              </div>
+   365→            </CardContent>
+   366→          </Card>
+   367→        </div>
+   368→      </div>
+   369→
+   370→      {/* Data Subject Requests Table */}
+   371→      <Card>
+   372→        <CardHeader>
+   373→          <CardTitle className="flex items-center gap-2 text-base">
+   374→            <FileText className="h-5 w-5 text-emerald-600" />
+   375→            Recent Data Subject Requests
+   376→          </CardTitle>
+   377→        </CardHeader>
+   378→        <CardContent>
+   379→          <Table>
+   380→            <TableHeader>
+   381→              <TableRow>
+   382→                <TableHead>ID</TableHead>
+   383→                <TableHead>Type</TableHead>
+   384→                <TableHead>Requester</TableHead>
+   385→                <TableHead>Status</TableHead>
+   386→                <TableHead>Date</TableHead>
+   387→                <TableHead className="text-right">Days Remaining</TableHead>
+   388→              </TableRow>
+   389→            </TableHeader>
+   390→            <TableBody>
+   391→              {dataSubjectRequests.map((req) => (
+   392→                <TableRow key={req.id}>
+   393→                  <TableCell className="font-mono text-xs">{req.id}</TableCell>
+   394→                  <TableCell><TypeBadge type={req.type} /></TableCell>
+   395→                  <TableCell className="text-sm">{req.requester}</TableCell>
+   396→                  <TableCell><DsrStatusBadge status={req.status} /></TableCell>
+   397→                  <TableCell className="text-sm text-muted-foreground">{req.date}</TableCell>
+   398→                  <TableCell className="text-right">
+   399→                    {req.daysRemaining > 0 ? (
+   400→                      <span className={req.daysRemaining <= 7 ? 'font-medium text-red-600 dark:text-red-400' : req.daysRemaining <= 14 ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}>
+   401→                        {req.daysRemaining}d
+   402→                      </span>
+   403→                    ) : (
+   404→                      <span className="text-muted-foreground">—</span>
+   405→                    )}
+   406→                  </TableCell>
+   407→                </TableRow>
+   408→              ))}
+   409→            </TableBody>
+   410→          </Table>
+   411→        </CardContent>
+   412→      </Card>
+   413→
+   414→      {/* Data Processing Activities */}
+   415→      <Card>
+   416→        <CardHeader>
+   417→          <CardTitle className="flex items-center gap-2 text-base">
+   418→            <Lock className="h-5 w-5 text-emerald-600" />
+   419→            Data Processing Activities
+   420→          </CardTitle>
+   421→        </CardHeader>
+   422→        <CardContent>
+   423→          <div className="space-y-3">
+   424→            {processingActivities.map((activity, idx) => (
+   425→              <div
+   426→                key={idx}
+   427→                className={`rounded-lg border p-4 transition-colors ${
+   428→                  activity.active
+   429→                    ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20'
+   430→                    : 'border-slate-200 bg-slate-50/50 dark:border-slate-700 dark:bg-slate-900/20'
+   431→                }`}
+   432→              >
+   433→                <div className="flex flex-wrap items-start justify-between gap-2">
+   434→                  <div className="flex items-center gap-2">
+   435→                    <span className="font-medium text-sm">{activity.name}</span>
+   436→                    {!activity.active && (
+   437→                      <Badge variant="outline" className="text-xs text-slate-500">Inactive</Badge>
+   438→                    )}
+   439→                  </div>
+   440→                  <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 hover:bg-emerald-100 text-xs">
+   441→                    {activity.lawfulBasis}
+   442→                  </Badge>
+   443→                </div>
+   444→                <p className="mt-1 text-xs text-muted-foreground">Data types: {activity.dataTypes}</p>
+   445→              </div>
+   446→            ))}
+   447→          </div>
+   448→        </CardContent>
+   449→      </Card>
+   450→    </div>
+   451→  );
+   452→
+   453→  // ── Cookie Consent Tab ─────────────────────────────────
+   454→
+   455→  const CookieTab = () => {
+   456→    const consentRate = 78;
+   457→    const partialRate = 15;
+   458→    const declinedRate = 7;
+   459→
+   460→    return (
+   461→      <div className="space-y-6">
+   462→        {/* Consent Rate Overview */}
+   463→        <div className="grid gap-6 md:grid-cols-3">
+   464→          <Card className="border-emerald-200 dark:border-emerald-800">
+   465→            <CardContent className="pt-6">
+   466→              <div className="flex items-center gap-3">
+   467→                <div className="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-900/30">
+   468→                  <CheckCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+   469→                </div>
+   470→                <div>
+   471→                  <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">{consentRate}%</p>
+   472→                  <p className="text-xs text-muted-foreground">Fully Consented</p>
+   473→                </div>
+   474→              </div>
+   475→              <Progress value={consentRate} className="mt-3 h-2 [&>[data-slot=progress-indicator]]:bg-emerald-500" />
+   476→            </CardContent>
+   477→          </Card>
+   478→          <Card className="border-amber-200 dark:border-amber-800">
+   479→            <CardContent className="pt-6">
+   480→              <div className="flex items-center gap-3">
+   481→                <div className="rounded-lg bg-amber-100 p-2 dark:bg-amber-900/30">
+   482→                  <Cookie className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+   483→                </div>
+   484→                <div>
+   485→                  <p className="text-2xl font-bold text-amber-700 dark:text-amber-400">{partialRate}%</p>
+   486→                  <p className="text-xs text-muted-foreground">Partial Consent</p>
+   487→                </div>
+   488→              </div>
+   489→              <Progress value={partialRate} className="mt-3 h-2 [&>[data-slot=progress-indicator]]:bg-amber-500" />
+   490→            </CardContent>
+   491→          </Card>
+   492→          <Card className="border-red-200 dark:border-red-800">
+   493→            <CardContent className="pt-6">
+   494→              <div className="flex items-center gap-3">
+   495→                <div className="rounded-lg bg-red-100 p-2 dark:bg-red-900/30">
+   496→                  <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
+   497→                </div>
+   498→                <div>
+   499→                  <p className="text-2xl font-bold text-red-700 dark:text-red-400">{declinedRate}%</p>
+   500→                  <p className="text-xs text-muted-foreground">Declined</p>
+   501→                </div>
+   502→              </div>
+   503→              <Progress value={declinedRate} className="mt-3 h-2 [&>[data-slot=progress-indicator]]:bg-red-500" />
+   504→            </CardContent>
+   505→          </Card>
+   506→        </div>
+   507→
+   508→        {/* Cookie Categories Configuration */}
+   509→        <Card>
+   510→          <CardHeader>
+   511→            <CardTitle className="flex items-center gap-2 text-base">
+   512→              <Cookie className="h-5 w-5 text-emerald-600" />
+   513→              Cookie Categories Configuration
+   514→            </CardTitle>
+   515→          </CardHeader>
+   516→          <CardContent>
+   517→            <div className="space-y-4">
+   518→              {cookieCategories.map((cat) => (
+   519→                <div
+   520→                  key={cat.id}
+   521→                  className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-4"
+   522→                >
+   523→                  <div className="flex-1 min-w-[200px]">
+   524→                    <div className="flex items-center gap-2">
+   525→                      <span className="font-medium text-sm">{cat.name}</span>
+   526→                      {cat.alwaysOn && (
+   527→                        <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 hover:bg-emerald-100 text-xs">
+   528→                          Always On
+   529→                        </Badge>
+   530→                      )}
+   531→                    </div>
+   532→                    <p className="mt-1 text-xs text-muted-foreground">{cat.description}</p>
+   533→                  </div>
+   534→                  <Switch
+   535→                    checked={cookieToggles[cat.id]}
+   536→                    disabled={cat.alwaysOn}
+   537→                    onCheckedChange={(checked) =>
+   538→                      setCookieToggles((prev) => ({ ...prev, [cat.id]: checked }))
+   539→                    }
+   540→                    className="data-[state=checked]:bg-emerald-500"
+   541→                  />
+   542→                </div>
+   543→              ))}
+   544→            </div>
+   545→          </CardContent>
+   546→        </Card>
+   547→
+   548→        {/* Recent Consent Records */}
+   549→        <Card>
+   550→          <CardHeader>
+   551→            <CardTitle className="flex items-center gap-2 text-base">
+   552→              <History className="h-5 w-5 text-emerald-600" />
+   553→              Recent Consent Records
+   554→            </CardTitle>
+   555→          </CardHeader>
+   556→          <CardContent>
+   557→            <Table>
+   558→              <TableHeader>
+   559→                <TableRow>
+   560→                  <TableHead>ID</TableHead>
+   561→                  <TableHead>User</TableHead>
+   562→                  <TableHead className="text-center">Necessary</TableHead>
+   563→                  <TableHead className="text-center">Functional</TableHead>
+   564→                  <TableHead className="text-center">Analytics</TableHead>
+   565→                  <TableHead className="text-center">Marketing</TableHead>
+   566→                  <TableHead>Date</TableHead>
+   567→                  <TableHead>IP</TableHead>
+   568→                </TableRow>
+   569→              </TableHeader>
+   570→              <TableBody>
+   571→                {consentRecords.map((rec) => (
+   572→                  <TableRow key={rec.id}>
+   573→                    <TableCell className="font-mono text-xs">{rec.id}</TableCell>
+   574→                    <TableCell className="text-sm max-w-[160px] truncate">{rec.user}</TableCell>
+   575→                    <TableCell className="text-center">
+   576→                      {rec.necessary ? <CheckCircle className="mx-auto h-4 w-4 text-emerald-500" /> : <span className="text-slate-300">—</span>}
+   577→                    </TableCell>
+   578→                    <TableCell className="text-center">
+   579→                      {rec.functional ? <CheckCircle className="mx-auto h-4 w-4 text-emerald-500" /> : <span className="text-slate-300">—</span>}
+   580→                    </TableCell>
+   581→                    <TableCell className="text-center">
+   582→                      {rec.analytics ? <CheckCircle className="mx-auto h-4 w-4 text-emerald-500" /> : <span className="text-slate-300">—</span>}
+   583→                    </TableCell>
+   584→                    <TableCell className="text-center">
+   585→                      {rec.marketing ? <CheckCircle className="mx-auto h-4 w-4 text-emerald-500" /> : <span className="text-slate-300">—</span>}
+   586→                    </TableCell>
+   587→                    <TableCell className="text-xs text-muted-foreground">{rec.date}</TableCell>
+   588→                    <TableCell className="font-mono text-xs text-muted-foreground">{rec.ip}</TableCell>
+   589→                  </TableRow>
+   590→                ))}
+   591→              </TableBody>
+   592→            </Table>
+   593→          </CardContent>
+   594→        </Card>
+   595→
+   596→        {/* Consent Banner Preview */}
+   597→        <Card>
+   598→          <CardHeader>
+   599→            <CardTitle className="flex items-center gap-2 text-base">
+   600→              <Eye className="h-5 w-5 text-emerald-600" />
+   601→              Consent Banner Preview
+   602→            </CardTitle>
+   603→          </CardHeader>
+   604→          <CardContent>
+   605→            <div className="rounded-lg border border-emerald-200 bg-white p-4 dark:border-emerald-800 dark:bg-slate-950">
+   606→              <div className="flex flex-wrap items-start justify-between gap-4">
+   607→                <div className="flex-1 min-w-[200px]">
+   608→                  <div className="flex items-center gap-2 mb-2">
+   609→                    <Cookie className="h-5 w-5 text-emerald-600" />
+   610→                    <span className="font-semibold text-sm">We value your privacy</span>
+   611→                  </div>
+   612→                  <p className="text-xs text-muted-foreground">
+   613→                    We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic.
+   614→                    By clicking &quot;Accept All&quot;, you consent to our use of cookies.{' '}
+   615→                    <a href="#" className="text-emerald-600 hover:underline">Read our Cookie Policy</a>
+   616→                  </p>
+   617→                </div>
+   618→                <div className="flex gap-2">
+   619→                  <Button size="sm" variant="outline" className="text-xs">Reject All</Button>
+   620→                  <Button size="sm" variant="outline" className="text-xs">Customize</Button>
+   621→                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-xs">Accept All</Button>
+   622→                </div>
+   623→              </div>
+   624→            </div>
+   625→          </CardContent>
+   626→        </Card>
+   627→      </div>
+   628→    );
+   629→  };
+   630→
+   631→  // ── Data Export Tab ────────────────────────────────────
+   632→
+   633→  const ExportTab = () => (
+   634→    <div className="space-y-6">
+   635→      {/* Quick Actions */}
+   636→      <Card>
+   637→        <CardHeader>
+   638→          <CardTitle className="flex items-center gap-2 text-base">
+   639→            <Download className="h-5 w-5 text-emerald-600" />
+   640→            Quick Export Actions
+   641→          </CardTitle>
+   642→        </CardHeader>
+   643→        <CardContent>
+   644→          <div className="flex flex-wrap gap-3">
+   645→            <Button className="bg-emerald-600 hover:bg-emerald-700">
+   646→              <Download className="mr-2 h-4 w-4" />
+   647→              Export All Data
+   648→            </Button>
+   649→            <Button variant="outline" className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950">
+   650→              <Download className="mr-2 h-4 w-4" />
+   651→              Export Orders
+   652→            </Button>
+   653→            <Button variant="outline" className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950">
+   654→              <Download className="mr-2 h-4 w-4" />
+   655→              Export Customers
+   656→            </Button>
+   657→          </div>
+   658→        </CardContent>
+   659→      </Card>
+   660→
+   661→      {/* Active Export Requests */}
+   662→      <Card>
+   663→        <CardHeader>
+   664→          <CardTitle className="flex items-center gap-2 text-base">
+   665→            <FileText className="h-5 w-5 text-emerald-600" />
+   666→            Active Export Requests
+   667→          </CardTitle>
+   668→        </CardHeader>
+   669→        <CardContent>
+   670→          <Table>
+   671→            <TableHeader>
+   672→              <TableRow>
+   673→                <TableHead>ID</TableHead>
+   674→                <TableHead>User</TableHead>
+   675→                <TableHead>Type</TableHead>
+   676→                <TableHead>Format</TableHead>
+   677→                <TableHead>Status</TableHead>
+   678→                <TableHead>Requested Date</TableHead>
+   679→                <TableHead className="text-right">Est. Size</TableHead>
+   680→              </TableRow>
+   681→            </TableHeader>
+   682→            <TableBody>
+   683→              {exportRequests.map((req) => (
+   684→                <TableRow key={req.id}>
+   685→                  <TableCell className="font-mono text-xs">{req.id}</TableCell>
+   686→                  <TableCell className="text-sm max-w-[160px] truncate">{req.user}</TableCell>
+   687→                  <TableCell><TypeBadge type={req.type} /></TableCell>
+   688→                  <TableCell><Badge variant="outline" className="text-xs">{req.format}</Badge></TableCell>
+   689→                  <TableCell><ExportStatusBadge status={req.status} /></TableCell>
+   690→                  <TableCell className="text-sm text-muted-foreground">{req.requestedDate}</TableCell>
+   691→                  <TableCell className="text-right text-sm text-muted-foreground">{req.size}</TableCell>
+   692→                </TableRow>
+   693→              ))}
+   694→            </TableBody>
+   695→          </Table>
+   696→        </CardContent>
+   697→      </Card>
+   698→
+   699→      {/* Deletion Requests Queue */}
+   700→      <Card>
+   701→        <CardHeader>
+   702→          <CardTitle className="flex items-center gap-2 text-base">
+   703→            <Trash2 className="h-5 w-5 text-red-500" />
+   704→            Deletion Requests Queue
+   705→          </CardTitle>
+   706→        </CardHeader>
+   707→        <CardContent>
+   708→          {activeDeletions.length === 0 ? (
+   709→            <p className="py-8 text-center text-sm text-muted-foreground">No pending deletion requests.</p>
+   710→          ) : (
+   711→            <Table>
+   712→              <TableHeader>
+   713→                <TableRow>
+   714→                  <TableHead>ID</TableHead>
+   715→                  <TableHead>User</TableHead>
+   716→                  <TableHead>Data Types</TableHead>
+   717→                  <TableHead>Request Date</TableHead>
+   718→                  <TableHead>Status</TableHead>
+   719→                  <TableHead>Grace Period Ends</TableHead>
+   720→                  <TableHead className="text-right">Actions</TableHead>
+   721→                </TableRow>
+   722→              </TableHeader>
+   723→              <TableBody>
+   724→                {activeDeletions.map((req) => (
+   725→                  <TableRow key={req.id}>
+   726→                    <TableCell className="font-mono text-xs">{req.id}</TableCell>
+   727→                    <TableCell className="text-sm">{req.user}</TableCell>
+   728→                    <TableCell className="text-xs text-muted-foreground max-w-[160px]">{req.dataTypes}</TableCell>
+   729→                    <TableCell className="text-sm text-muted-foreground">{req.requestDate}</TableCell>
+   730→                    <TableCell><DeletionStatusBadge status={req.status} /></TableCell>
+   731→                    <TableCell className="text-sm text-muted-foreground">{req.gracePeriodEnds}</TableCell>
+   732→                    <TableCell className="text-right">
+   733→                      <div className="flex justify-end gap-2">
+   734→                        {req.status === 'pending' && (
+   735→                          <>
+   736→                            <Button
+   737→                              size="sm"
+   738→                              variant="outline"
+   739→                              className="h-7 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950"
+   740→                              onClick={() => confirmDeletion(req.id)}
+   741→                            >
+   742→                              <CheckCircle className="mr-1 h-3 w-3" />
+   743→                              Confirm
+   744→                            </Button>
+   745→                            <Button
+   746→                              size="sm"
+   747→                              variant="outline"
+   748→                              className="h-7 border-red-300 text-xs text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-950"
+   749→                              onClick={() => cancelDeletion(req.id)}
+   750→                            >
+   751→                              Cancel
+   752→                            </Button>
+   753→                          </>
+   754→                        )}
+   755→                        {req.status !== 'pending' && (
+   756→                          <span className="text-xs text-muted-foreground">—</span>
+   757→                        )}
+   758→                      </div>
+   759→                    </TableCell>
+   760→                  </TableRow>
+   761→                ))}
+   762→              </TableBody>
+   763→            </Table>
+   764→          )}
+   765→          <Separator className="my-4" />
+   766→          <Alert className="border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/20">
+   767→            <AlertTriangle className="h-4 w-4 text-amber-600" />
+   768→            <AlertDescription className="text-xs text-amber-700 dark:text-amber-400">
+   769→              Deletion requests have a 14-day grace period before permanent removal. Confirmed deletions cannot be undone.
+   770→            </AlertDescription>
+   771→          </Alert>
+   772→        </CardContent>
+   773→      </Card>
+   774→    </div>
+   775→  );
+   776→
+   777→  // ── Policies Tab ───────────────────────────────────────
+   778→
+   779→  const PoliciesTab = () => (
+   780→    <div className="space-y-6">
+   781→      {/* Privacy Policy */}
+   782→      <Card>
+   783→        <CardHeader>
+   784→          <div className="flex flex-wrap items-center justify-between gap-3">
+   785→            <CardTitle className="flex items-center gap-2 text-base">
+   786→              <Shield className="h-5 w-5 text-emerald-600" />
+   787→              Privacy Policy
+   788→            </CardTitle>
+   789→            <Dialog>
+   790→              <DialogTrigger asChild>
+   791→                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+   792→                  <Plus className="mr-1 h-3.5 w-3.5" />
+   793→                  Generate New Version
+   794→                </Button>
+   795→              </DialogTrigger>
+   796→              <DialogContent>
+   797→                <DialogHeader>
+   798→                  <DialogTitle>Generate New Privacy Policy Version</DialogTitle>
+   799→                </DialogHeader>
+   800→                <div className="space-y-4 pt-2">
+   801→                  <div>
+   802→                    <label className="text-sm font-medium">Version Notes</label>
+   803→                    <Textarea className="mt-1" placeholder="Describe changes for this version..." rows={4} />
+   804→                  </div>
+   805→                  <div className="flex gap-2">
+   806→                    <Button className="bg-emerald-600 hover:bg-emerald-700 flex-1">Create Draft</Button>
+   807→                    <Button variant="outline" className="flex-1">Cancel</Button>
+   808→                  </div>
+   809→                </div>
+   810→              </DialogContent>
+   811→            </Dialog>
+   812→          </div>
+   813→        </CardHeader>
+   814→        <CardContent>
+   815→          <div className="mb-4 flex flex-wrap gap-4 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-800 dark:bg-emerald-950/20">
+   816→            <div>
+   817→              <p className="text-xs text-muted-foreground">Current Version</p>
+   818→              <p className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{privacyPolicy.currentVersion}</p>
+   819→            </div>
+   820→            <Separator orientation="vertical" className="h-10" />
+   821→            <div>
+   822→              <p className="text-xs text-muted-foreground">Last Updated</p>
+   823→              <p className="text-sm font-medium">{privacyPolicy.lastUpdated}</p>
+   824→            </div>
+   825→            <Separator orientation="vertical" className="h-10" />
+   826→            <div>
+   827→              <p className="text-xs text-muted-foreground">Status</p>
+   828→              <PolicyStatusBadge status={privacyPolicy.status} />
+   829→            </div>
+   830→          </div>
+   831→
+   832→          <Table>
+   833→            <TableHeader>
+   834→              <TableRow>
+   835→                <TableHead>Version</TableHead>
+   836→                <TableHead>Date</TableHead>
+   837→                <TableHead>Author</TableHead>
+   838→                <TableHead>Changes</TableHead>
+   839→                <TableHead>Status</TableHead>
+   840→              </TableRow>
+   841→            </TableHeader>
+   842→            <TableBody>
+   843→              {privacyPolicy.history.map((h) => (
+   844→                <TableRow key={h.version}>
+   845→                  <TableCell className="font-mono text-xs font-medium">{h.version}</TableCell>
+   846→                  <TableCell className="text-sm text-muted-foreground">{h.date}</TableCell>
+   847→                  <TableCell className="text-sm">{h.author}</TableCell>
+   848→                  <TableCell className="max-w-[240px] text-xs text-muted-foreground">{h.changes}</TableCell>
+   849→                  <TableCell><PolicyStatusBadge status={h.status} /></TableCell>
+   850→                </TableRow>
+   851→              ))}
+   852→            </TableBody>
+   853→          </Table>
+   854→        </CardContent>
+   855→      </Card>
+   856→
+   857→      {/* Terms of Service */}
+   858→      <Card>
+   859→        <CardHeader>
+   860→          <div className="flex flex-wrap items-center justify-between gap-3">
+   861→            <CardTitle className="flex items-center gap-2 text-base">
+   862→              <Scale className="h-5 w-5 text-emerald-600" />
+   863→              Terms of Service
+   864→            </CardTitle>
+   865→            <Dialog>
+   866→              <DialogTrigger asChild>
+   867→                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+   868→                  <Plus className="mr-1 h-3.5 w-3.5" />
+   869→                  Generate New Version
+   870→                </Button>
+   871→              </DialogTrigger>
+   872→              <DialogContent>
+   873→                <DialogHeader>
+   874→                  <DialogTitle>Generate New Terms of Service Version</DialogTitle>
+   875→                </DialogHeader>
+   876→                <div className="space-y-4 pt-2">
+   877→                  <div>
+   878→                    <label className="text-sm font-medium">Version Notes</label>
+   879→                    <Textarea className="mt-1" placeholder="Describe changes for this version..." rows={4} />
+   880→                  </div>
+   881→                  <div className="flex gap-2">
+   882→                    <Button className="bg-emerald-600 hover:bg-emerald-700 flex-1">Create Draft</Button>
+   883→                    <Button variant="outline" className="flex-1">Cancel</Button>
+   884→                  </div>
+   885→                </div>
+   886→              </DialogContent>
+   887→            </Dialog>
+   888→          </div>
+   889→        </CardHeader>
+   890→        <CardContent>
+   891→          <div className="mb-4 flex flex-wrap gap-4 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-800 dark:bg-emerald-950/20">
+   892→            <div>
+   893→              <p className="text-xs text-muted-foreground">Current Version</p>
+   894→              <p className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{termsOfService.currentVersion}</p>
+   895→            </div>
+   896→            <Separator orientation="vertical" className="h-10" />
+   897→            <div>
+   898→              <p className="text-xs text-muted-foreground">Last Updated</p>
+   899→              <p className="text-sm font-medium">{termsOfService.lastUpdated}</p>
+   900→            </div>
+   901→            <Separator orientation="vertical" className="h-10" />
+   902→            <div>
+   903→              <p className="text-xs text-muted-foreground">Status</p>
+   904→              <PolicyStatusBadge status={termsOfService.status} />
+   905→            </div>
+   906→          </div>
+   907→
+   908→          <Table>
+   909→            <TableHeader>
+   910→              <TableRow>
+   911→                <TableHead>Version</TableHead>
+   912→                <TableHead>Date</TableHead>
+   913→                <TableHead>Author</TableHead>
+   914→                <TableHead>Changes</TableHead>
+   915→                <TableHead>Status</TableHead>
+   916→              </TableRow>
+   917→            </TableHeader>
+   918→            <TableBody>
+   919→              {termsOfService.history.map((h) => (
+   920→                <TableRow key={h.version}>
+   921→                  <TableCell className="font-mono text-xs font-medium">{h.version}</TableCell>
+   922→                  <TableCell className="text-sm text-muted-foreground">{h.date}</TableCell>
+   923→                  <TableCell className="text-sm">{h.author}</TableCell>
+   924→                  <TableCell className="max-w-[240px] text-xs text-muted-foreground">{h.changes}</TableCell>
+   925→                  <TableCell><PolicyStatusBadge status={h.status} /></TableCell>
+   926→                </TableRow>
+   927→              ))}
+   928→            </TableBody>
+   929→          </Table>
+   930→        </CardContent>
+   931→      </Card>
+   932→
+   933→      {/* Audit Log */}
+   934→      <Card>
+   935→        <CardHeader>
+   936→          <CardTitle className="flex items-center gap-2 text-base">
+   937→            <History className="h-5 w-5 text-emerald-600" />
+   938→            Policy Change Audit Log
+   939→          </CardTitle>
+   940→        </CardHeader>
+   941→        <CardContent>
+   942→          <div className="space-y-0">
+   943→            {auditLog.map((entry, idx) => (
+   944→              <div key={idx} className="flex items-start gap-3 py-3 border-b last:border-b-0">
+   945→                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
+   946→                  <AuditTypeIcon type={entry.type} />
+   947→                </div>
+   948→                <div className="flex-1 min-w-0">
+   949→                  <div className="flex flex-wrap items-center gap-2">
+   950→                    <span className="text-sm font-medium">{entry.action}</span>
+   951→                    <Badge variant="outline" className="text-xs">{entry.target}</Badge>
+   952→                  </div>
+   953→                  <div className="mt-0.5 flex flex-wrap gap-3 text-xs text-muted-foreground">
+   954→                    <span>{entry.date}</span>
+   955→                    <span>by {entry.user}</span>
+   956→                  </div>
+   957→                </div>
+   958→              </div>
+   959→            ))}
+   960→          </div>
+   961→        </CardContent>
+   962→      </Card>
+   963→    </div>
+   964→  );
+   965→
+   966→  // ── Render ─────────────────────────────────────────────
+   967→
+   968→  return (
+   969→    <div className="space-y-6">
+   970→      <div className="flex items-center gap-3">
+   971→        <div className="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-900/30">
+   972→          <Shield className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+   973→        </div>
+   974→        <div>
+   975→          <h2 className="text-xl font-bold">Legal &amp; Compliance</h2>
+   976→          <p className="text-sm text-muted-foreground">GDPR compliance, cookie consent, data exports, and policy management</p>
+   977→        </div>
+   978→      </div>
+   979→
+   980→      <Tabs defaultValue="gdpr" className="space-y-6">
+   981→        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+   982→          <TabsTrigger value="gdpr" className="gap-1.5">
+   983→            <Shield className="h-4 w-4" />
+   984→            <span className="hidden sm:inline">GDPR</span>
+   985→          </TabsTrigger>
+   986→          <TabsTrigger value="cookies" className="gap-1.5">
+   987→            <Cookie className="h-4 w-4" />
+   988→            <span className="hidden sm:inline">Cookie Consent</span>
+   989→          </TabsTrigger>
+   990→          <TabsTrigger value="exports" className="gap-1.5">
+   991→            <Download className="h-4 w-4" />
+   992→            <span className="hidden sm:inline">Data Export</span>
+   993→          </TabsTrigger>
+   994→          <TabsTrigger value="policies" className="gap-1.5">
+   995→            <FileText className="h-4 w-4" />
+   996→            <span className="hidden sm:inline">Policies</span>
+   997→          </TabsTrigger>
+   998→        </TabsList>
+   999→
+  1000→        <TabsContent value="gdpr"><GdprTab /></TabsContent>
+  1001→        <TabsContent value="cookies"><CookieTab /></TabsContent>
+  1002→        <TabsContent value="exports"><ExportTab /></TabsContent>
+  1003→        <TabsContent value="policies"><PoliciesTab /></TabsContent>
+  1004→      </Tabs>
+  1005→    </div>
+  1006→  );
+  1007→}
+  1008→
+  1009→export default AdminCompliance;
+  1010→

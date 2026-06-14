@@ -1,0 +1,711 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Building2,
+     5→  CreditCard,
+     6→  Users,
+     7→  BarChart3,
+     8→  Search,
+     9→  Plus,
+    10→  MoreHorizontal,
+    11→  Eye,
+    12→  Ban,
+    13→  CheckCircle2,
+    14→  XCircle,
+    15→  ArrowUpRight,
+    16→  ArrowDownRight,
+    17→  RefreshCw,
+    18→  ChevronLeft,
+    19→  ChevronRight,
+    20→  Zap,
+    21→} from 'lucide-react';
+    22→import React, { useEffect, useState } from 'react';
+    23→import {
+    24→  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line,
+    25→} from 'recharts';
+    26→import { toast } from 'sonner';
+    27→import { Badge } from '@/components/ui/badge';
+    28→import { Button } from '@/components/ui/button';
+    29→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    30→import {
+    31→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    32→} from '@/components/ui/dialog';
+    33→import {
+    34→  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+    35→} from '@/components/ui/dropdown-menu';
+    36→import { Input } from '@/components/ui/input';
+    37→import { Label } from '@/components/ui/label';
+    38→import {
+    39→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    40→} from '@/components/ui/select';
+    41→import { Separator } from '@/components/ui/separator';
+    42→import { Skeleton } from '@/components/ui/skeleton';
+    43→import { Switch } from '@/components/ui/switch';
+    44→import {
+    45→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    46→} from '@/components/ui/table';
+    47→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    48→import { Textarea } from '@/components/ui/textarea';
+    49→import { formatPrice, formatDate, formatDateTime } from '@/lib/utils-ecommerce';
+    50→import { useUIStore } from '@/stores/ui-store';
+    51→
+    52→type SaasTab = 'tenants' | 'plans' | 'subscriptions' | 'usage';
+    53→
+    54→interface Tenant {
+    55→  id: string;
+    56→  name: string;
+    57→  slug: string;
+    58→  subdomain: string | null;
+    59→  customDomain: string | null;
+    60→  status: string;
+    61→  plan: string;
+    62→  email: string;
+    63→  createdAt: string;
+    64→  _count?: { users: number; products: number; orders: number };
+    65→}
+    66→
+    67→interface Plan {
+    68→  id: string;
+    69→  name: string;
+    70→  slug: string;
+    71→  price: number;
+    72→  yearlyPrice: number | null;
+    73→  features: string[];
+    74→  limits: Record<string, number>;
+    75→  isActive: boolean;
+    76→  trialDays: number;
+    77→  _count?: { subscriptions: number };
+    78→}
+    79→
+    80→interface Subscription {
+    81→  id: string;
+    82→  tenantId: string;
+    83→  planId: string;
+    84→  status: string;
+    85→  billingPeriod: string;
+    86→  currentPeriodStart: string;
+    87→  currentPeriodEnd: string;
+    88→  trialEnd: string | null;
+    89→  plan?: Plan;
+    90→  tenant?: { name: string };
+    91→}
+    92→
+    93→interface UsageRecord {
+    94→  id: string;
+    95→  tenantId: string;
+    96→  metric: string;
+    97→  period: string;
+    98→  value: number;
+    99→  limit: number | null;
+   100→  tenant?: { name: string };
+   101→}
+   102→
+   103→export function AdminSaas() {
+   104→  const adminSection = useUIStore((s) => s.adminSection);
+   105→
+   106→  // Derive tab from admin section instead of using effect
+   107→  const getTabFromSection = (): SaasTab => {
+   108→    if (adminSection === 'saas-plans') return 'plans';
+   109→    if (adminSection === 'saas-subscriptions') return 'subscriptions';
+   110→    if (adminSection === 'saas-usage') return 'usage';
+   111→    return 'tenants';
+   112→  };
+   113→  const [activeTab, setActiveTab] = useState<SaasTab>(getTabFromSection);
+   114→
+   115→  // Update tab when section changes (useCallback-safe pattern)
+   116→  const currentDerivedTab = getTabFromSection();
+   117→  if (activeTab !== currentDerivedTab) {
+   118→    setActiveTab(currentDerivedTab);
+   119→  }
+   120→
+   121→  return (
+   122→    <div className="p-4 lg:p-6 space-y-6">
+   123→      <div className="flex items-center justify-between">
+   124→        <div>
+   125→          <h1 className="text-2xl font-bold tracking-tight">SaaS Platform</h1>
+   126→          <p className="text-muted-foreground">Manage tenants, plans, subscriptions and usage</p>
+   127→        </div>
+   128→      </div>
+   129→
+   130→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as SaasTab)}>
+   131→        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+   132→          <TabsTrigger value="tenants">Tenants</TabsTrigger>
+   133→          <TabsTrigger value="plans">Plans</TabsTrigger>
+   134→          <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
+   135→          <TabsTrigger value="usage">Usage</TabsTrigger>
+   136→        </TabsList>
+   137→
+   138→        <TabsContent value="tenants" className="mt-4">
+   139→          <TenantsTab />
+   140→        </TabsContent>
+   141→        <TabsContent value="plans" className="mt-4">
+   142→          <PlansTab />
+   143→        </TabsContent>
+   144→        <TabsContent value="subscriptions" className="mt-4">
+   145→          <SubscriptionsTab />
+   146→        </TabsContent>
+   147→        <TabsContent value="usage" className="mt-4">
+   148→          <UsageTab />
+   149→        </TabsContent>
+   150→      </Tabs>
+   151→    </div>
+   152→  );
+   153→}
+   154→
+   155→// ==================== TENANTS TAB ====================
+   156→function TenantsTab() {
+   157→  const [tenants, setTenants] = useState<Tenant[]>([]);
+   158→  const [loading, setLoading] = useState(true);
+   159→  const [search, setSearch] = useState('');
+   160→  const [statusFilter, setStatusFilter] = useState('all');
+   161→  const [page, setPage] = useState(1);
+   162→  const [total, setTotal] = useState(0);
+   163→  const [createOpen, setCreateOpen] = useState(false);
+   164→  const limit = 10;
+   165→
+   166→  // Create form
+   167→  const [newName, setNewName] = useState('');
+   168→  const [newSlug, setNewSlug] = useState('');
+   169→  const [newEmail, setNewEmail] = useState('');
+   170→  const [newSubdomain, setNewSubdomain] = useState('');
+   171→  const [newPlan, setNewPlan] = useState('free');
+   172→
+   173→  useEffect(() => { fetchTenants(); }, [page, search, statusFilter]);
+   174→
+   175→  async function fetchTenants() {
+   176→    setLoading(true);
+   177→    try {
+   178→      const params = new URLSearchParams({
+   179→        page: page.toString(), limit: limit.toString(),
+   180→        ...(search && { search }),
+   181→        ...(statusFilter !== 'all' && { status: statusFilter }),
+   182→      });
+   183→      const res = await fetch(`/api/saas/tenants?${params}`);
+   184→      if (res.ok) {
+   185→        const json = await res.json();
+   186→        setTenants(json.data || []);
+   187→        setTotal(json.pagination?.total || 0);
+   188→      }
+   189→    } catch { console.error('Failed to fetch tenants'); }
+   190→    finally { setLoading(false); }
+   191→  }
+   192→
+   193→  async function handleCreate() {
+   194→    if (!newName || !newSlug) { toast.error('Name and slug are required'); return; }
+   195→    try {
+   196→      const res = await fetch('/api/saas/tenants', {
+   197→        method: 'POST',
+   198→        headers: { 'Content-Type': 'application/json' },
+   199→        body: JSON.stringify({ name: newName, slug: newSlug, email: newEmail, subdomain: newSubdomain, plan: newPlan }),
+   200→      });
+   201→      if (res.ok) { toast.success('Tenant created'); setCreateOpen(false); fetchTenants(); resetCreateForm(); }
+   202→      else { const j = await res.json(); toast.error(j.error || 'Failed'); }
+   203→    } catch { toast.error('Failed to create tenant'); }
+   204→  }
+   205→
+   206→  async function handleSuspend(id: string, suspended: boolean) {
+   207→    try {
+   208→      const res = await fetch(`/api/saas/tenants/${id}/suspend`, {
+   209→        method: 'PATCH',
+   210→        headers: { 'Content-Type': 'application/json' },
+   211→        body: JSON.stringify({ suspended: !suspended, reason: suspended ? 'Reactivated by admin' : 'Suspended by admin' }),
+   212→      });
+   213→      if (res.ok) { toast.success(suspended ? 'Tenant activated' : 'Tenant suspended'); fetchTenants(); }
+   214→    } catch { toast.error('Action failed'); }
+   215→  }
+   216→
+   217→  function resetCreateForm() { setNewName(''); setNewSlug(''); setNewEmail(''); setNewSubdomain(''); setNewPlan('free'); }
+   218→
+   219→  const statusColor: Record<string, string> = { active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300', suspended: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300', trial: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' };
+   220→
+   221→  return (
+   222→    <div className="space-y-4">
+   223→      <div className="flex flex-col sm:flex-row gap-3">
+   224→        <div className="relative flex-1">
+   225→          <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+   226→          <Input placeholder="Search tenants..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
+   227→        </div>
+   228→        <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
+   229→          <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
+   230→          <SelectContent>
+   231→            <SelectItem value="all">All Status</SelectItem>
+   232→            <SelectItem value="active">Active</SelectItem>
+   233→            <SelectItem value="suspended">Suspended</SelectItem>
+   234→            <SelectItem value="trial">Trial</SelectItem>
+   235→          </SelectContent>
+   236→        </Select>
+   237→        <Button onClick={() => setCreateOpen(true)} className="bg-emerald-600 hover:bg-emerald-700">
+   238→          <Plus className="size-4 mr-1" /> Create Tenant
+   239→        </Button>
+   240→      </div>
+   241→
+   242→      <Card>
+   243→        <CardContent className="p-0">
+   244→          {loading ? (
+   245→            <div className="p-6 space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   246→          ) : tenants.length === 0 ? (
+   247→            <div className="p-12 text-center text-muted-foreground">No tenants found</div>
+   248→          ) : (
+   249→            <div className="overflow-x-auto">
+   250→              <Table>
+   251→                <TableHeader>
+   252→                  <TableRow>
+   253→                    <TableHead>Name</TableHead>
+   254→                    <TableHead>Subdomain</TableHead>
+   255→                    <TableHead>Plan</TableHead>
+   256→                    <TableHead>Status</TableHead>
+   257→                    <TableHead>Users</TableHead>
+   258→                    <TableHead>Products</TableHead>
+   259→                    <TableHead>Created</TableHead>
+   260→                    <TableHead className="w-[50px]" />
+   261→                  </TableRow>
+   262→                </TableHeader>
+   263→                <TableBody>
+   264→                  {tenants.map((t) => (
+   265→                    <TableRow key={t.id}>
+   266→                      <TableCell className="font-medium">{t.name}</TableCell>
+   267→                      <TableCell className="text-muted-foreground">{t.subdomain || '-'}</TableCell>
+   268→                      <TableCell><Badge variant="outline" className="capitalize">{t.plan}</Badge></TableCell>
+   269→                      <TableCell><Badge className={statusColor[t.status] || ''}>{t.status}</Badge></TableCell>
+   270→                      <TableCell>{t._count?.users || 0}</TableCell>
+   271→                      <TableCell>{t._count?.products || 0}</TableCell>
+   272→                      <TableCell className="text-muted-foreground text-sm">{formatDate(t.createdAt)}</TableCell>
+   273→                      <TableCell>
+   274→                        <DropdownMenu>
+   275→                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+   276→                          <DropdownMenuContent align="end">
+   277→                            <DropdownMenuItem className="cursor-pointer"><Eye className="size-4 mr-2" /> View</DropdownMenuItem>
+   278→                            {t.status === 'suspended' ? (
+   279→                              <DropdownMenuItem className="cursor-pointer text-emerald-600" onClick={() => handleSuspend(t.id, true)}><CheckCircle2 className="size-4 mr-2" /> Activate</DropdownMenuItem>
+   280→                            ) : (
+   281→                              <DropdownMenuItem className="cursor-pointer text-red-600" onClick={() => handleSuspend(t.id, false)}><Ban className="size-4 mr-2" /> Suspend</DropdownMenuItem>
+   282→                            )}
+   283→                          </DropdownMenuContent>
+   284→                        </DropdownMenu>
+   285→                      </TableCell>
+   286→                    </TableRow>
+   287→                  ))}
+   288→                </TableBody>
+   289→              </Table>
+   290→            </div>
+   291→          )}
+   292→        </CardContent>
+   293→      </Card>
+   294→
+   295→      {total > limit && (
+   296→        <div className="flex items-center justify-between">
+   297→          <span className="text-sm text-muted-foreground">Showing {((page - 1) * limit) + 1}-{Math.min(page * limit, total)} of {total}</span>
+   298→          <div className="flex gap-2">
+   299→            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft className="size-4" /></Button>
+   300→            <Button variant="outline" size="sm" disabled={page * limit >= total} onClick={() => setPage(page + 1)}><ChevronRight className="size-4" /></Button>
+   301→          </div>
+   302→        </div>
+   303→      )}
+   304→
+   305→      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+   306→        <DialogContent className="sm:max-w-[500px]">
+   307→          <DialogHeader><DialogTitle>Create Tenant</DialogTitle><DialogDescription>Add a new tenant to the platform</DialogDescription></DialogHeader>
+   308→          <div className="space-y-4 py-4">
+   309→            <div className="space-y-2"><Label>Name</Label><Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Acme Corp" /></div>
+   310→            <div className="space-y-2"><Label>Slug</Label><Input value={newSlug} onChange={(e) => setNewSlug(e.target.value)} placeholder="acme-corp" /></div>
+   311→            <div className="space-y-2"><Label>Email</Label><Input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="admin@acme.com" /></div>
+   312→            <div className="space-y-2"><Label>Subdomain</Label><Input value={newSubdomain} onChange={(e) => setNewSubdomain(e.target.value)} placeholder="acme" /></div>
+   313→            <div className="space-y-2">
+   314→              <Label>Plan</Label>
+   315→              <Select value={newPlan} onValueChange={setNewPlan}>
+   316→                <SelectTrigger><SelectValue /></SelectTrigger>
+   317→                <SelectContent>
+   318→                  <SelectItem value="free">Free</SelectItem>
+   319→                  <SelectItem value="starter">Starter</SelectItem>
+   320→                  <SelectItem value="professional">Professional</SelectItem>
+   321→                  <SelectItem value="business">Business</SelectItem>
+   322→                  <SelectItem value="enterprise">Enterprise</SelectItem>
+   323→                </SelectContent>
+   324→              </Select>
+   325→            </div>
+   326→          </div>
+   327→          <div className="flex justify-end gap-2">
+   328→            <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+   329→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleCreate}>Create</Button>
+   330→          </div>
+   331→        </DialogContent>
+   332→      </Dialog>
+   333→    </div>
+   334→  );
+   335→}
+   336→
+   337→// ==================== PLANS TAB ====================
+   338→function PlansTab() {
+   339→  const [plans, setPlans] = useState<Plan[]>([]);
+   340→  const [loading, setLoading] = useState(true);
+   341→  const [createOpen, setCreateOpen] = useState(false);
+   342→  const [editPlan, setEditPlan] = useState<Plan | null>(null);
+   343→  const [form, setForm] = useState({ name: '', slug: '', price: '0', yearlyPrice: '', trialDays: '14', features: '', limitsMaxProducts: '100', limitsMaxUsers: '5' });
+   344→
+   345→  useEffect(() => { fetchPlans(); }, []);
+   346→
+   347→  async function fetchPlans() {
+   348→    setLoading(true);
+   349→    try {
+   350→      const res = await fetch('/api/saas/plans');
+   351→      if (res.ok) { const json = await res.json(); setPlans(json.data || []); }
+   352→    } catch { console.error('Failed to fetch plans'); }
+   353→    finally { setLoading(false); }
+   354→  }
+   355→
+   356→  async function handleCreate() {
+   357→    if (!form.name || !form.slug) { toast.error('Name and slug required'); return; }
+   358→    try {
+   359→      const res = await fetch('/api/saas/plans', {
+   360→        method: 'POST',
+   361→        headers: { 'Content-Type': 'application/json' },
+   362→        body: JSON.stringify({
+   363→          name: form.name, slug: form.slug, price: parseFloat(form.price) || 0,
+   364→          yearlyPrice: form.yearlyPrice ? parseFloat(form.yearlyPrice) : null,
+   365→          trialDays: parseInt(form.trialDays) || 14,
+   366→          features: form.features.split(',').map((f) => f.trim()).filter(Boolean),
+   367→          limits: { maxProducts: parseInt(form.limitsMaxProducts) || 100, maxUsers: parseInt(form.limitsMaxUsers) || 5 },
+   368→        }),
+   369→      });
+   370→      if (res.ok) { toast.success('Plan created'); setCreateOpen(false); fetchPlans(); resetForm(); }
+   371→      else { const j = await res.json(); toast.error(j.error || 'Failed'); }
+   372→    } catch { toast.error('Failed to create plan'); }
+   373→  }
+   374→
+   375→  async function handleToggleActive(plan: Plan) {
+   376→    try {
+   377→      const res = await fetch(`/api/saas/plans/${plan.id}`, {
+   378→        method: 'PATCH',
+   379→        headers: { 'Content-Type': 'application/json' },
+   380→        body: JSON.stringify({ isActive: !plan.isActive }),
+   381→      });
+   382→      if (res.ok) { toast.success(plan.isActive ? 'Plan deactivated' : 'Plan activated'); fetchPlans(); }
+   383→    } catch { toast.error('Failed to update plan'); }
+   384→  }
+   385→
+   386→  function resetForm() { setForm({ name: '', slug: '', price: '0', yearlyPrice: '', trialDays: '14', features: '', limitsMaxProducts: '100', limitsMaxUsers: '5' }); }
+   387→
+   388→  return (
+   389→    <div className="space-y-4">
+   390→      <div className="flex justify-end">
+   391→        <Button onClick={() => setCreateOpen(true)} className="bg-emerald-600 hover:bg-emerald-700"><Plus className="size-4 mr-1" /> Add Plan</Button>
+   392→      </div>
+   393→
+   394→      {loading ? (
+   395→        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-64" />)}</div>
+   396→      ) : (
+   397→        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+   398→          {plans.map((plan) => (
+   399→            <Card key={plan.id} className={`relative ${!plan.isActive ? 'opacity-60' : ''}`}>
+   400→              <CardHeader className="pb-3">
+   401→                <div className="flex items-center justify-between">
+   402→                  <CardTitle className="text-lg">{plan.name}</CardTitle>
+   403→                  <Badge variant={plan.isActive ? 'default' : 'secondary'} className={plan.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : ''}>{plan.isActive ? 'Active' : 'Inactive'}</Badge>
+   404→                </div>
+   405→                <CardDescription className="capitalize">{plan.slug}</CardDescription>
+   406→              </CardHeader>
+   407→              <CardContent className="space-y-3">
+   408→                <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
+   409→                  ৳{plan.price.toLocaleString()}<span className="text-sm font-normal text-muted-foreground">/mo</span>
+   410→                </div>
+   411→                {plan.yearlyPrice && <div className="text-sm text-muted-foreground">৳{plan.yearlyPrice.toLocaleString()}/yr</div>}
+   412→                <div className="text-sm text-muted-foreground">Trial: {plan.trialDays} days</div>
+   413→                <Separator />
+   414→                <div className="space-y-1">
+   415→                  <div className="text-xs font-semibold text-muted-foreground uppercase">Features</div>
+   416→                  {Array.isArray(plan.features) && plan.features.map((f, i) => (
+   417→                    <div key={i} className="flex items-center gap-1.5 text-sm"><CheckCircle2 className="size-3.5 text-emerald-500" />{f}</div>
+   418→                  ))}
+   419→                </div>
+   420→                <Separator />
+   421→                <div className="space-y-1">
+   422→                  <div className="text-xs font-semibold text-muted-foreground uppercase">Limits</div>
+   423→                  {plan.limits && typeof plan.limits === 'object' && Object.entries(plan.limits).map(([k, v]) => (
+   424→                    <div key={k} className="text-sm text-muted-foreground">{k.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())}: {String(v)}</div>
+   425→                  ))}
+   426→                </div>
+   427→                <div className="flex gap-2 pt-2">
+   428→                  <Button variant="outline" size="sm" className="flex-1" onClick={() => handleToggleActive(plan)}>{plan.isActive ? 'Deactivate' : 'Activate'}</Button>
+   429→                </div>
+   430→                <div className="text-xs text-muted-foreground text-center">{plan._count?.subscriptions || 0} subscriptions</div>
+   431→              </CardContent>
+   432→            </Card>
+   433→          ))}
+   434→        </div>
+   435→      )}
+   436→
+   437→      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+   438→        <DialogContent className="sm:max-w-[500px]">
+   439→          <DialogHeader><DialogTitle>Create Plan</DialogTitle><DialogDescription>Add a new subscription plan</DialogDescription></DialogHeader>
+   440→          <div className="space-y-4 py-4">
+   441→            <div className="grid grid-cols-2 gap-4">
+   442→              <div className="space-y-2"><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Professional" /></div>
+   443→              <div className="space-y-2"><Label>Slug</Label><Input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="professional" /></div>
+   444→            </div>
+   445→            <div className="grid grid-cols-2 gap-4">
+   446→              <div className="space-y-2"><Label>Monthly Price (৳)</Label><Input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
+   447→              <div className="space-y-2"><Label>Yearly Price (৳)</Label><Input type="number" value={form.yearlyPrice} onChange={(e) => setForm({ ...form, yearlyPrice: e.target.value })} /></div>
+   448→            </div>
+   449→            <div className="space-y-2"><Label>Trial Days</Label><Input type="number" value={form.trialDays} onChange={(e) => setForm({ ...form, trialDays: e.target.value })} /></div>
+   450→            <div className="space-y-2"><Label>Features (comma-separated)</Label><Textarea value={form.features} onChange={(e) => setForm({ ...form, features: e.target.value })} placeholder="Custom domain, SSL, Priority support" /></div>
+   451→            <div className="grid grid-cols-2 gap-4">
+   452→              <div className="space-y-2"><Label>Max Products</Label><Input type="number" value={form.limitsMaxProducts} onChange={(e) => setForm({ ...form, limitsMaxProducts: e.target.value })} /></div>
+   453→              <div className="space-y-2"><Label>Max Users</Label><Input type="number" value={form.limitsMaxUsers} onChange={(e) => setForm({ ...form, limitsMaxUsers: e.target.value })} /></div>
+   454→            </div>
+   455→          </div>
+   456→          <div className="flex justify-end gap-2">
+   457→            <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+   458→            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleCreate}>Create Plan</Button>
+   459→          </div>
+   460→        </DialogContent>
+   461→      </Dialog>
+   462→    </div>
+   463→  );
+   464→}
+   465→
+   466→// ==================== SUBSCRIPTIONS TAB ====================
+   467→function SubscriptionsTab() {
+   468→  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+   469→  const [loading, setLoading] = useState(true);
+   470→  const [statusFilter, setStatusFilter] = useState('all');
+   471→  const [page, setPage] = useState(1);
+   472→  const [total, setTotal] = useState(0);
+   473→  const limit = 10;
+   474→
+   475→  useEffect(() => { fetchSubscriptions(); }, [page, statusFilter]);
+   476→
+   477→  async function fetchSubscriptions() {
+   478→    setLoading(true);
+   479→    try {
+   480→      const params = new URLSearchParams({ page: page.toString(), limit: limit.toString(), ...(statusFilter !== 'all' && { status: statusFilter }) });
+   481→      const res = await fetch(`/api/saas/subscriptions?${params}`);
+   482→      if (res.ok) { const json = await res.json(); setSubscriptions(json.data || []); setTotal(json.pagination?.total || 0); }
+   483→    } catch { console.error('Failed to fetch subscriptions'); }
+   484→    finally { setLoading(false); }
+   485→  }
+   486→
+   487→  async function handleUpgrade(id: string, direction: 'upgrade' | 'downgrade') {
+   488→    const plans = ['free', 'starter', 'professional', 'business', 'enterprise'];
+   489→    const sub = subscriptions.find((s) => s.id === id);
+   490→    if (!sub) return;
+   491→    const currentIdx = plans.indexOf(sub.planId?.toLowerCase() || 'free');
+   492→    const newIdx = direction === 'upgrade' ? Math.min(currentIdx + 1, plans.length - 1) : Math.max(currentIdx - 1, 0);
+   493→    if (newIdx === currentIdx) { toast.error('No plan available to ' + direction); return; }
+   494→    try {
+   495→      const res = await fetch(`/api/saas/subscriptions/${id}`, {
+   496→        method: 'PATCH',
+   497→        headers: { 'Content-Type': 'application/json' },
+   498→        body: JSON.stringify({ action: direction, planId: plans[newIdx] }),
+   499→      });
+   500→      if (res.ok) { toast.success(`Subscription ${direction}d`); fetchSubscriptions(); }
+   501→      else { const j = await res.json(); toast.error(j.error || 'Failed'); }
+   502→    } catch { toast.error('Action failed'); }
+   503→  }
+   504→
+   505→  async function handleCancel(id: string) {
+   506→    try {
+   507→      const res = await fetch(`/api/saas/subscriptions/${id}/cancel`, {
+   508→        method: 'POST',
+   509→        headers: { 'Content-Type': 'application/json' },
+   510→        body: JSON.stringify({ immediate: false }),
+   511→      });
+   512→      if (res.ok) { toast.success('Subscription cancelled'); fetchSubscriptions(); }
+   513→    } catch { toast.error('Failed to cancel'); }
+   514→  }
+   515→
+   516→  const subStatusColor: Record<string, string> = { active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300', cancelled: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300', past_due: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300', trial: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300', paused: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' };
+   517→
+   518→  return (
+   519→    <div className="space-y-4">
+   520→      <div className="flex gap-3">
+   521→        <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
+   522→          <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
+   523→          <SelectContent>
+   524→            <SelectItem value="all">All Status</SelectItem>
+   525→            <SelectItem value="active">Active</SelectItem>
+   526→            <SelectItem value="trial">Trial</SelectItem>
+   527→            <SelectItem value="cancelled">Cancelled</SelectItem>
+   528→            <SelectItem value="past_due">Past Due</SelectItem>
+   529→          </SelectContent>
+   530→        </Select>
+   531→      </div>
+   532→
+   533→      <Card>
+   534→        <CardContent className="p-0">
+   535→          {loading ? (
+   536→            <div className="p-6 space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   537→          ) : subscriptions.length === 0 ? (
+   538→            <div className="p-12 text-center text-muted-foreground">No subscriptions found</div>
+   539→          ) : (
+   540→            <div className="overflow-x-auto">
+   541→              <Table>
+   542→                <TableHeader>
+   543→                  <TableRow>
+   544→                    <TableHead>Tenant</TableHead>
+   545→                    <TableHead>Plan</TableHead>
+   546→                    <TableHead>Status</TableHead>
+   547→                    <TableHead>Billing</TableHead>
+   548→                    <TableHead>Period End</TableHead>
+   549→                    <TableHead>Trial End</TableHead>
+   550→                    <TableHead className="w-[50px]" />
+   551→                  </TableRow>
+   552→                </TableHeader>
+   553→                <TableBody>
+   554→                  {subscriptions.map((s) => (
+   555→                    <TableRow key={s.id}>
+   556→                      <TableCell className="font-medium">{s.tenant?.name || s.tenantId}</TableCell>
+   557→                      <TableCell><Badge variant="outline" className="capitalize">{s.plan?.name || s.planId}</Badge></TableCell>
+   558→                      <TableCell><Badge className={subStatusColor[s.status] || ''}>{s.status.replace('_', ' ')}</Badge></TableCell>
+   559→                      <TableCell className="capitalize">{s.billingPeriod}</TableCell>
+   560→                      <TableCell className="text-sm text-muted-foreground">{formatDate(s.currentPeriodEnd)}</TableCell>
+   561→                      <TableCell className="text-sm text-muted-foreground">{s.trialEnd ? formatDate(s.trialEnd) : '-'}</TableCell>
+   562→                      <TableCell>
+   563→                        <DropdownMenu>
+   564→                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+   565→                          <DropdownMenuContent align="end">
+   566→                            <DropdownMenuItem className="cursor-pointer text-emerald-600" onClick={() => handleUpgrade(s.id, 'upgrade')}><ArrowUpRight className="size-4 mr-2" /> Upgrade</DropdownMenuItem>
+   567→                            <DropdownMenuItem className="cursor-pointer text-amber-600" onClick={() => handleUpgrade(s.id, 'downgrade')}><ArrowDownRight className="size-4 mr-2" /> Downgrade</DropdownMenuItem>
+   568→                            <DropdownMenuItem className="cursor-pointer text-red-600" onClick={() => handleCancel(s.id)}><XCircle className="size-4 mr-2" /> Cancel</DropdownMenuItem>
+   569→                          </DropdownMenuContent>
+   570→                        </DropdownMenu>
+   571→                      </TableCell>
+   572→                    </TableRow>
+   573→                  ))}
+   574→                </TableBody>
+   575→              </Table>
+   576→            </div>
+   577→          )}
+   578→        </CardContent>
+   579→      </Card>
+   580→
+   581→      {total > limit && (
+   582→        <div className="flex items-center justify-between">
+   583→          <span className="text-sm text-muted-foreground">Showing {((page - 1) * limit) + 1}-{Math.min(page * limit, total)} of {total}</span>
+   584→          <div className="flex gap-2">
+   585→            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft className="size-4" /></Button>
+   586→            <Button variant="outline" size="sm" disabled={page * limit >= total} onClick={() => setPage(page + 1)}><ChevronRight className="size-4" /></Button>
+   587→          </div>
+   588→        </div>
+   589→      )}
+   590→    </div>
+   591→  );
+   592→}
+   593→
+   594→// ==================== USAGE TAB ====================
+   595→function UsageTab() {
+   596→  const [usage, setUsage] = useState<UsageRecord[]>([]);
+   597→  const [loading, setLoading] = useState(true);
+   598→  const [metricFilter, setMetricFilter] = useState('all');
+   599→
+   600→  useEffect(() => { fetchUsage(); }, [metricFilter]);
+   601→
+   602→  async function fetchUsage() {
+   603→    setLoading(true);
+   604→    try {
+   605→      const params = new URLSearchParams({ ...(metricFilter !== 'all' && { metric: metricFilter }) });
+   606→      const res = await fetch(`/api/saas/usage?${params}`);
+   607→      if (res.ok) { const json = await res.json(); setUsage(json.data || []); }
+   608→    } catch { console.error('Failed to fetch usage'); }
+   609→    finally { setLoading(false); }
+   610→  }
+   611→
+   612→  const chartData = usage.reduce<Record<string, { metric: string; value: number; limit: number }[]>>((acc, u) => {
+   613→    const m = u.metric;
+   614→    if (!acc[m]) acc[m] = [];
+   615→    acc[m].push({ metric: m, value: u.value, limit: u.limit || 0 });
+   616→    return acc;
+   617→  }, {});
+   618→
+   619→  const metrics = [...new Set(usage.map((u) => u.metric))];
+   620→
+   621→  return (
+   622→    <div className="space-y-4">
+   623→      <div className="flex gap-3">
+   624→        <Select value={metricFilter} onValueChange={setMetricFilter}>
+   625→          <SelectTrigger className="w-[180px]"><SelectValue placeholder="Metric" /></SelectTrigger>
+   626→          <SelectContent>
+   627→            <SelectItem value="all">All Metrics</SelectItem>
+   628→            <SelectItem value="api_calls">API Calls</SelectItem>
+   629→            <SelectItem value="storage">Storage</SelectItem>
+   630→            <SelectItem value="products">Products</SelectItem>
+   631→            <SelectItem value="orders">Orders</SelectItem>
+   632→          </SelectContent>
+   633→        </Select>
+   634→      </div>
+   635→
+   636→      {loading ? (
+   637→        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-48" />)}</div>
+   638→      ) : (
+   639→        <>
+   640→          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+   641→            {metrics.map((metric) => {
+   642→              const records = chartData[metric] || [];
+   643→              const totalValue = records.reduce((sum, r) => sum + r.value, 0);
+   644→              const maxLimit = records[0]?.limit || 0;
+   645→              const pct = maxLimit > 0 ? Math.round((totalValue / maxLimit) * 100) : 0;
+   646→              return (
+   647→                <Card key={metric}>
+   648→                  <CardHeader className="pb-2">
+   649→                    <CardTitle className="text-sm font-medium capitalize">{metric.replace(/_/g, ' ')}</CardTitle>
+   650→                  </CardHeader>
+   651→                  <CardContent>
+   652→                    <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{totalValue.toLocaleString()}</div>
+   653→                    {maxLimit > 0 && (
+   654→                      <div className="mt-2 space-y-1">
+   655→                        <div className="flex justify-between text-xs text-muted-foreground"><span>Usage</span><span>{pct}%</span></div>
+   656→                        <div className="h-2 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(pct, 100)}%` }} /></div>
+   657→                        <div className="text-xs text-muted-foreground">Limit: {maxLimit.toLocaleString()}</div>
+   658→                      </div>
+   659→                    )}
+   660→                  </CardContent>
+   661→                </Card>
+   662→              );
+   663→            })}
+   664→          </div>
+   665→
+   666→          <Card>
+   667→            <CardHeader><CardTitle className="text-base">Usage by Tenant</CardTitle></CardHeader>
+   668→            <CardContent className="p-0">
+   669→              <div className="overflow-x-auto">
+   670→                <Table>
+   671→                  <TableHeader>
+   672→                    <TableRow>
+   673→                      <TableHead>Tenant</TableHead>
+   674→                      <TableHead>Metric</TableHead>
+   675→                      <TableHead>Period</TableHead>
+   676→                      <TableHead>Value</TableHead>
+   677→                      <TableHead>Limit</TableHead>
+   678→                      <TableHead>Usage %</TableHead>
+   679→                    </TableRow>
+   680→                  </TableHeader>
+   681→                  <TableBody>
+   682→                    {usage.slice(0, 20).map((u) => {
+   683→                      const pct = u.limit ? Math.round((u.value / u.limit) * 100) : 0;
+   684→                      return (
+   685→                        <TableRow key={u.id}>
+   686→                          <TableCell className="font-medium">{u.tenant?.name || u.tenantId.slice(0, 8)}</TableCell>
+   687→                          <TableCell className="capitalize">{u.metric.replace(/_/g, ' ')}</TableCell>
+   688→                          <TableCell className="text-muted-foreground">{u.period}</TableCell>
+   689→                          <TableCell>{u.value.toLocaleString()}</TableCell>
+   690→                          <TableCell>{u.limit ? u.limit.toLocaleString() : 'Unlimited'}</TableCell>
+   691→                          <TableCell>
+   692→                            <Badge variant={pct > 90 ? 'destructive' : pct > 70 ? 'secondary' : 'outline'} className={pct <= 70 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200' : ''}>
+   693→                              {pct}%
+   694→                            </Badge>
+   695→                          </TableCell>
+   696→                        </TableRow>
+   697→                      );
+   698→                    })}
+   699→                  </TableBody>
+   700→                </Table>
+   701→              </div>
+   702→            </CardContent>
+   703→          </Card>
+   704→        </>
+   705→      )}
+   706→    </div>
+   707→  );
+   708→}
+   709→
+   710→export default AdminSaas;
+   711→

@@ -1,0 +1,1448 @@
+     1→# ShopBD CommerceOS v6.0 - Implementation Worklog
+     2→
+     3→---
+     4→Task ID: 0
+     5→Agent: Main Architect
+     6→Task: Initialize project and understand codebase
+     7→
+     8→Work Log:
+     9→- Explored full codebase structure: 55+ admin components, 180+ API routes, 100+ Prisma models
+    10→- Read AdminLayout.tsx (688 lines) with sidebar nav and content routing
+    11→- Read AdminProducts.tsx (534 lines), AdminDashboard.tsx (505 lines)
+    12→- Read ui-store.ts with 280+ AdminSection values
+    13→- Read utils-ecommerce.ts utility functions
+    14→- Read proxy.ts (middleware with WAF, rate limiting, CORS)
+    15→- Lint passes with 0 errors (741 warnings only)
+    16→- Identified that all component stubs exist but need full implementation
+    17→
+    18→Stage Summary:
+    19→- Project architecture understood: SPA with Zustand routing
+    20→- All 58 module sections defined in AdminSection type
+    21→- API routes exist for most features
+    22→- Prisma schema has 100+ models
+    23→- Components exist but are minimal/stub implementations
+    24→- Ready to implement Module 1 (Dashboard)
+    25→
+    26→---
+    27→Task ID: 1
+    28→Agent: Dashboard Developer
+    29→Task: Rewrite AdminDashboard as comprehensive executive dashboard
+    30→
+    31→Work Log:
+    32→- Read existing AdminDashboard.tsx (505 lines) and API route (118 lines)
+    33→- Read ui-store.ts for AdminSection types, utils-ecommerce.ts for helper functions
+    34→- Read Prisma schema for Order, VendorProfile, Product, User models
+    35→- Read all available shadcn/ui components (40+ components available)
+    36→- Updated /api/admin/dashboard/route.ts (444 lines) with comprehensive data:
+    37→  - Added period-based revenue data (7d, 30d, 90d, 1y) with expenses comparison
+    38→  - Added trend calculations (revenue, orders, customers, AOV, conversion rate)
+    39→  - Added vendor performance data (top 5 vendors by earnings)
+    40→  - Added customer analytics (new vs returning, 6-month growth chart)
+    41→  - Added AOV and conversion rate metrics
+    42→  - Added AI-generated insights based on data patterns
+    43→  - Added real-time monitoring data (visitors, sessions, server health)
+    44→  - Added activity timeline (orders, signups, reviews)
+    45→  - Added notifications system
+    46→  - Added category revenue data
+    47→- Rewrote AdminDashboard.tsx (758 lines) with 14 sub-components:
+    48→  1. Executive Dashboard Header - Welcome, date, quick stats
+    49→  2. KPI Widgets (6) - Revenue, Orders, Customers, Products, AOV, Conversion with trends
+    50→  3. RevenueChart - Area chart with period selector (7d/30d/90d/1y), revenue vs expenses
+    51→  4. OrderAnalytics - Bar chart by status + order funnel visualization
+    52→  5. CustomerAnalytics - New vs returning bar + customer growth line chart
+    53→  6. AIInsightsPanel - Smart recommendations with action buttons
+    54→  7. RealtimeMonitor - Live visitors, sessions, CPU/Memory/Disk health
+    55→  8. ActivityTimeline - Recent orders, signups, reviews
+    56→  9. NotificationCenter - Compact notifications with unread badges
+    57→  10. QuickActions - 6-button grid for common tasks
+    58→  11. TopProductsTable - Best sellers with progress bars
+    59→  12. RecentOrdersTable - Status badges, formatted dates
+    60→  13. CategoryPerformanceChart - Donut/pie chart with legend
+    61→  14. VendorPerformance - Top vendors with ratings, sales, earnings
+    62→
+    63→Design:
+    64→- Emerald primary color throughout
+    65→- Responsive grid layout (mobile-first)
+    66→- Loading skeletons for all sections
+    67→- BDT currency formatting (৳)
+    68→- Dark mode support via CSS variables
+    69→- Error state with refresh button
+    70→- All navigation via useUIStore.setAdminSection
+    71→
+    72→Verification:
+    73→- TypeScript compiles with zero errors
+    74→- ESLint passes with zero errors/warnings for our files
+    75→- All shadcn/ui components properly imported
+    76→- AdminSection type properly used for navigation
+    77→
+    78→---
+    79→Task ID: 2
+    80→Agent: Products Module Developer
+    81→Task: Rewrite AdminProducts.tsx as comprehensive product management module
+    82→
+    83→Work Log:
+    84→- Read existing AdminProducts.tsx (534 lines) with basic table and simple add dialog
+    85→- Read API routes: /api/admin/products, /api/categories, /api/brands
+    86→- Read Prisma schema for Product, ProductVariation, ProductAttribute, Category, Brand models
+    87→- Read ui-store.ts for AdminSection types (products, products-all, products-add, products-categories, products-brands)
+    88→- Read utils-ecommerce.ts for formatPriceShort, getStatusColor, getProductImage helpers
+    89→- Read AI product-description API route (111 lines)
+    90→
+    91→Architecture:
+    92→- Created sub-component directory: src/components/admin/products/
+    93→- Split into 5 files to keep each under 1000 lines:
+    94→  1. types.ts (59 lines) - Shared TypeScript interfaces
+    95→  2. ProductsAllTable.tsx (455 lines) - Advanced data table
+    96→  3. ProductAddForm.tsx (526 lines) - Multi-step creation form
+    97→  4. ProductsCategories.tsx (377 lines) - Category management
+    98→  5. ProductsBrands.tsx (327 lines) - Brand management
+    99→  6. AdminProducts.tsx (97 lines) - Tab-based navigation container
+   100→
+   101→Sub-components implemented:
+   102→
+   103→1. ProductsAllTable - All Products tab:
+   104→   - Advanced data table with Image, Name, SKU, Category, Brand, Price, Stock, Status, Actions
+   105→   - Search bar, category/brand/status filters
+   106→   - Sortable columns (name, sku, price, stock, createdAt) with sort indicators
+   107→   - Bulk actions (activate, deactivate, delete) with selection checkboxes
+   108→   - Pagination with page size selector (10/20/50/100)
+   109→   - CSV export functionality
+   110→   - Delete confirmation dialog
+   111→   - Empty state with Add Product CTA
+   112→   - Loading skeletons
+   113→
+   114→2. ProductAddForm - Add Product tab:
+   115→   - 7-step wizard: Basic Info → Pricing & Inventory → Organization → Variants → Media → SEO → Publishing
+   116→   - Step indicator with progress tracking
+   117→   - Step 1: Name, slug (auto-generated), description, short description, SKU
+   118→   - Step 2: Price, compare price, cost price, stock, track inventory, low stock threshold
+   119→   - Step 3: Category, brand, tags (comma-separated), collections
+   120→   - Step 4: Dynamic variants (attributes JSON, SKU, price, stock) with add/remove
+   121→   - Step 5: Image URLs with alt text, drag handle, preview thumbnail
+   122→   - Step 6: Meta title, meta description, URL slug, canonical URL
+   123→   - Step 7: Status (draft/active/scheduled), visibility (public/hidden/featured), product summary
+   124→   - AI Description Generator button (calls /api/ai/product-description)
+   125→   - Form validation with error messages per step
+   126→   - Success state with View Products / Add Another actions
+   127→
+   128→3. ProductsCategories - Categories tab:
+   129→   - Dual view: Tree View (nested with expand/collapse) and Table View
+   130→   - Data table: Name, Slug, Parent, Product Count, Status, Actions
+   131→   - Add/Edit category dialog (name, slug, parent, description, image, status)
+   132→   - Nested category tree with recursive rendering
+   133→   - Delete with product reassignment option
+   134→   - Empty state with CTA
+   135→
+   136→4. ProductsBrands - Brands tab:
+   137→   - Analytics summary cards: Total Brands, Total Products, Top Brand
+   138→   - Data table: Logo, Name, Slug, Products, Status, Actions
+   139→   - Add/Edit brand dialog (name, slug, description, logo URL, website, status)
+   140→   - Delete with confirmation (products become unbranded)
+   141→   - Empty state with CTA
+   142→
+   143→API Updates:
+   144→- Updated /api/admin/products/route.ts:
+   145→  - Added brand filter support
+   146→  - Added sortField and sortDir query params
+   147→  - Added manageStock and lowStockThreshold to POST
+   148→  - Added metaTitle, metaDescription, canonicalUrl to POST
+   149→  - Added PATCH endpoint for bulk actions (activate/deactivate/delete)
+   150→- Created /api/admin/products/[id]/route.ts:
+   151→  - DELETE individual product with cascading cleanup
+   152→  - GET single product with full includes
+   153→- Created /api/admin/categories/route.ts:
+   154→  - GET all categories with parent info and product count
+   155→  - POST create category with slug generation and uniqueness check
+   156→- Created /api/admin/categories/[id]/route.ts:
+   157→  - PUT update category
+   158→  - DELETE with product reassignment and child category handling
+   159→- Created /api/admin/brands/route.ts:
+   160→  - GET all brands with product count
+   161→  - POST create brand with slug generation and uniqueness check
+   162→- Created /api/admin/brands/[id]/route.ts:
+   163→  - PUT update brand
+   164→  - DELETE with product unbranding
+   165→
+   166→Design:
+   167→- Emerald primary color throughout
+   168→- Tab navigation synced with useUIStore adminSection
+   169→- BDT currency (৳)
+   170→- Dark mode support
+   171→- Responsive design (mobile-first)
+   172→- Loading skeletons
+   173→- Proper error handling on all API calls
+   174→- Both named and default exports from AdminProducts
+   175→
+   176→Verification:
+   177→- ESLint passes with zero errors in all new files
+   178→- Dev server compiles without errors
+   179→- All sub-components properly import from shared types
+   180→- Tab navigation syncs with adminSection state
+   181→
+   182→---
+   183→
+   184→## Module 3: Orders - Comprehensive Order Management
+   185→
+   186→**Task ID:** 3  
+   187→**Date:** 2026-03-05  
+   188→**Status:** Complete
+   189→
+   190→### Summary
+   191→Rewrote AdminOrders.tsx to be a comprehensive order management module with 7 major features: Order List, Order Detail, Status Workflow, Returns, Refunds, Invoices, and Order Analytics.
+   192→
+   193→### Files Created
+   194→1. `src/components/admin/orders/types.ts` - Types, constants, interfaces for the orders module
+   195→2. `src/components/admin/orders/OrderAnalytics.tsx` - Analytics cards (Total Orders, Pending, Revenue Today, AOV) + Charts (Pie, Bar, Line)
+   196→3. `src/components/admin/orders/OrderListTable.tsx` - Advanced data table with filters, bulk actions, sortable columns, pagination, checkbox selection
+   197→4. `src/components/admin/orders/OrderDetailView.tsx` - Full order detail with timeline, customer info, payment details, shipping, action buttons
+   198→5. `src/components/admin/orders/StatusWorkflow.tsx` - Visual status progression bar (Pending→Processing→Confirmed→Shipped→Delivered) with confirmation dialog
+   199→6. `src/components/admin/orders/ReturnsManagement.tsx` - Return requests tab with approve/reject dialogs
+   200→7. `src/components/admin/orders/RefundsTab.tsx` - Refund history tab with summary cards, create refund dialog
+   201→8. `src/app/api/admin/orders/analytics/route.ts` - Analytics API endpoint (total orders, pending, revenue, AOV, status breakdown, daily trend)
+   202→
+   203→### Files Modified
+   204→1. `src/components/admin/AdminOrders.tsx` - Complete rewrite with tabs (Orders/Returns/Refunds/Analytics)
+   205→2. `src/app/api/admin/orders/route.ts` - Enhanced with paymentStatus, sort, dateRange filters
+   206→3. `src/app/api/orders/[id]/route.ts` - Enhanced to include shipment & refund data, tracking number updates
+   207→
+   208→### Key Features Implemented
+   209→1. **Order List View** - Advanced table with columns: Order #, Customer, Items, Total, Payment Status, Fulfillment Status, Date, Actions; Filters: status, payment status, search; Bulk actions: Update status, Print invoices, Export; Sortable columns; Pagination with smart page numbers
+   210→2. **Order Detail View** - Click order # to view full detail; Order header with status badges; Customer info card; Items table with product/qty/price/total; Order timeline (status history); Payment details; Shipping/tracking info; Action buttons: Print Invoice, Print Packing Slip, Refund, Cancel
+   211→3. **Status Workflow** - Visual progression bar showing Pending→Processing→Confirmed→Shipped→Delivered; Click to advance with confirmation dialog; Add notes when changing status; Terminal state handling (cancelled/refunded)
+   212→4. **Returns Management** - Return request list with reason/items/status; Approve/Reject dialogs with refund amount; Status filtering and search
+   213→5. **Refunds** - Summary cards (Total Refunded, Pending, Count, Rejected); Refund table with order/amount/reason/status/date; Create refund dialog
+   214→6. **Invoices** - Print invoice and packing slip buttons in order detail
+   215→7. **Order Analytics** - Summary cards: Total orders, Pending, Revenue today, AOV; Pie chart: Orders by status; Bar chart: Status distribution; Line chart: Daily orders trend (14-day)
+   216→
+   217→### Design Decisions
+   218→- Emerald primary color throughout
+   219→- BDT currency formatting
+   220→- Responsive design (mobile-first)
+   221→- Dark mode support via shadcn/ui variables
+   222→- Loading skeletons on all data fetches
+   223→- Sub-components split for maintainability (~200-600 lines each)
+   224→
+   225→### Verification
+   226→- ESLint passes with zero errors in all new/modified files
+   227→- Dev server compiles without errors
+   228→- API endpoints tested: /api/admin/orders (200), /api/admin/orders/analytics (200), /api/orders/[id] (200)
+   229→- All sub-components properly import from shared types
+   230→- Tab navigation works correctly between Orders/Returns/Refunds/Analytics
+   231→
+   232→---
+   233→
+   234→## Module 4: Customers - Comprehensive Customer Management
+   235→
+   236→**Task ID:** 4
+   237→**Date:** 2026-06-13
+   238→**Status:** Complete
+   239→
+   240→### Summary
+   241→Rewrote AdminCustomers.tsx to be a comprehensive customer management module with 8 major features: Customer List, Customer Profile, Customer Groups, Purchase History, Segmentation, Loyalty Program, Referrals, and Customer Analytics.
+   242→
+   243→### Files Created
+   244→1. `src/components/admin/customers/CustomerList.tsx` - Advanced data table with search, filters, sort, pagination, bulk actions, CSV export
+   245→2. `src/components/admin/customers/CustomerProfile.tsx` - Full customer detail view with tabs: Orders, Addresses, Loyalty, Activity, Notes
+   246→3. `src/components/admin/customers/CustomerGroups.tsx` - Group management with CRUD, color picker, member count, discount %
+   247→4. `src/components/admin/customers/PurchaseHistory.tsx` - Purchase frequency chart, LTV distribution, top spenders table
+   248→5. `src/components/admin/customers/Segmentation.tsx` - Predefined segments (High Value, At Risk, New, Churning) + custom segment builder
+   249→6. `src/components/admin/customers/LoyaltyProgram.tsx` - Loyalty stats, leaderboard chart, top members table, rules configuration
+   250→7. `src/components/admin/customers/Referrals.tsx` - Referral stats, top referrers, referral network, code copy
+   251→8. `src/components/admin/customers/CustomerAnalytics.tsx` - Summary cards, growth line chart, groups pie chart, LTV distribution
+   252→9. `src/app/api/admin/customers/route.ts` - Customer list API with search, filter, sort, pagination
+   253→10. `src/app/api/admin/customers/[id]/route.ts` - Customer detail API with GET/PATCH/DELETE
+   254→11. `src/app/api/admin/customers/groups/route.ts` - Customer groups CRUD API
+   255→12. `src/app/api/admin/customers/groups/[id]/route.ts` - Group update/delete API
+   256→13. `src/app/api/admin/customers/analytics/route.ts` - Comprehensive analytics: stats, growth, spenders, segments, loyalty, referrals
+   257→
+   258→### Files Modified
+   259→1. `src/components/admin/AdminCustomers.tsx` - Complete rewrite with 7 tabs (List, Groups, Purchases, Segments, Loyalty, Referrals, Analytics)
+   260→2. `prisma/schema.prisma` - Added CustomerGroup and CustomerGroupMember models
+   261→
+   262→### Key Features Implemented
+   263→1. **Customer List** - Data table: Avatar, Name, Email, Phone, Orders, Spent, Group, Joined, Status, Actions; Search (name/email/phone); Filter by status, group; Sort by columns; Pagination; Bulk select with email/export; Row actions dropdown; CSV export
+   264→2. **Customer Profile** - Click customer row for detail; Profile card: Avatar, name, email, phone, groups, join date, status, loyalty points; 5 sub-tabs: Purchase History (order table), Address Book (cards), Loyalty (balance + transaction history), Activity Timeline (orders/reviews/loyalty combined), Admin Notes (add/remove); Action buttons: Edit, Deactivate/Activate, Email, Delete
+   265→3. **Customer Groups** - Group cards with color bar, member count, discount %; Add/Edit dialog (name, description, discount, color picker); Delete with confirmation; Empty state
+   266→4. **Purchase History** - Purchase frequency bar chart; Lifetime value distribution bar chart; Top spenders table with rank badges
+   267→5. **Segmentation** - 4 predefined segments with counts: High Value, At Risk, New, Churning; Custom segment builder with condition rows (field/operator/value); Estimated segment size; Saved custom segments
+   268→6. **Loyalty Program** - Stats: Total Points, Avg Points, Highest Balance, Active Members; Leaderboard horizontal bar chart; Top members table with rank; Rules configuration dialog
+   269→7. **Referrals** - Stats: Total Referrals, Completed, Total Rewards; Top referrers table with code copy; Referral network visualization
+   270→8. **Customer Analytics** - Summary cards: Total Customers, New This Month, Retention Rate, Churn Rate; Customer growth line chart (total + new); Customer groups pie chart; LTV distribution grid
+   271→
+   272→### Prisma Schema Changes
+   273→- Added `CustomerGroup` model (id, name, description, discount, color, autoRule, isActive)
+   274→- Added `CustomerGroupMember` model (id, groupId, userId, unique constraint on [groupId, userId])
+   275→- Ran `bun run db:push` to sync schema
+   276→
+   277→### Design Decisions
+   278→- Emerald primary color throughout (matching project theme)
+   279→- BDT currency formatting (৳)
+   280→- Responsive design (mobile-first with sm/md/lg breakpoints)
+   281→- Dark mode support via shadcn/ui CSS variables
+   282→- Loading skeletons on all data fetches
+   283→- Sub-components split into separate files for maintainability
+   284→- useUIStore integration for admin section navigation
+   285→- Recharts for analytics visualizations (line, bar, pie charts)
+   286→
+   287→### Verification
+   288→- ESLint passes with zero errors in all new/modified files
+   289→- Dev server compiles without errors
+   290→- Prisma schema synced successfully
+   291→- All API endpoints return valid responses
+   292→
+   293→---
+   294→
+   295→## Task 5: Module 5 - Vendors (Comprehensive Vendor Management)
+   296→
+   297→**Date:** 2026-06-13
+   298→**Agent:** Main Agent
+   299→**Status:** Completed
+   300→
+   301→### Changes Made
+   302→
+   303→#### Store & Layout Updates
+   304→- Added `vendors-payouts` and `vendors-analytics` to AdminSection type in ui-store.ts
+   305→- Updated AdminLayout sidebar to include Payouts and Analytics under Vendors
+   306→- Updated AdminLayout routing to map new vendor sections to AdminVendors component
+   307→
+   308→#### API Routes
+   309→- Enhanced PATCH /api/vendors/[id] to support commissionRate, nidNumber, tradeLicense
+   310→- Added DELETE /api/vendors/[id] (soft-delete via suspension)
+   311→- Created GET /api/admin/vendor-withdrawals (list all withdrawals)
+   312→- Created PATCH /api/admin/vendor-withdrawals/[id] (approve/reject/process payouts)
+   313→
+   314→#### AdminVendors.tsx (Complete Rewrite)
+   315→- Tab-based interface: All Vendors, Commissions, Payouts, Analytics
+   316→- Tabs synced to adminSection via useUIStore
+   317→- All Vendors: data table with search, status/verification filters, sortable columns, pagination
+   318→- Vendor detail view on row click (full profile, products, orders, payouts, settings)
+   319→- Vendor onboarding dialog (4-step wizard: Business → Bank → Documents → Commission)
+   320→- Commission system with rates table, tiered rules, and calculator
+   321→- Payout management with pending/history tabs and process/reject actions
+   322→- Analytics with Recharts (bar chart, line chart), top vendors, status distribution
+   323→- Delete confirmation, status action dialogs with notes
+   324→
+   325→#### AdminVendorApprovals.tsx (Complete Rewrite)
+   326→- Pending/Rejected tabs for application queue
+   327→- Completeness score per vendor application
+   328→- Document status indicators (NID, Trade License)
+   329→- Full review dialog with Business Info, Bank Details, Documents sections
+   330→- Approve/Reject with confirmation dialogs and notes
+   331→
+   332→#### New Sub-Components (src/components/admin/vendors/)
+   333→- types.ts - Shared types, constants, commission tiers, withdrawal methods
+   334→- VendorDetailView.tsx - Full vendor detail with 5 internal tabs
+   335→- VendorOnboardingDialog.tsx - 4-step onboarding flow
+   336→- CommissionSystem.tsx - Commission rates, tiered rules, calculator
+   337→- VendorPayouts.tsx - Payout management
+   338→- VendorAnalytics.tsx - Charts and summaries with Recharts
+   339→
+   340→### Design
+   341→- Emerald primary, BDT currency, responsive, dark mode, loading skeletons
+   342→
+   343→---
+   344→
+   345→## Task ID: 9 - Shipping Module
+   346→
+   347→### Summary
+   348→Complete rewrite of AdminShipping.tsx with sub-components in `/src/components/admin/shipping/` directory. Tab-based layout synced with adminSection Zustand store.
+   349→
+   350→### Changes Made
+   351→
+   352→#### AdminSection Type Updates (src/stores/ui-store.ts)
+   353→- Added `shipping-couriers`, `shipping-zones`, `shipping-labels` to AdminSection union type
+   354→
+   355→#### AdminLayout Updates (src/components/admin/AdminLayout.tsx)
+   356→- Extended shipping nav children: Shipments, Tracking, Couriers, Zones, Labels
+   357→- Updated section routing to include all shipping sub-sections
+   358→
+   359→#### AdminShipping.tsx Rewrite
+   360→- Tab-based layout with 6 tabs: Overview, Shipments, Tracking, Couriers, Zones, Labels
+   361→- Syncs active tab with `useUIStore.adminSection` bidirectionally
+   362→- Uses shadcn/ui Tabs component with icon labels
+   363→
+   364→#### Sub-Components (src/components/admin/shipping/)
+   365→
+   366→1. **types.ts** - Shared types and constants
+   367→   - Shipment, TrackingUpdate, CourierConfig, ShippingZoneItem, ShippingMethodItem, ShippingLabel interfaces
+   368→   - SHIPMENT_STATUS_COLORS mapping, BD_DIVISIONS list
+   369→
+   370→2. **ShippingAnalytics.tsx** (shipping → Overview tab)
+   371→   - Summary cards: Total Shipments, In Transit, Delivered, Failed, Avg Delivery Time
+   372→   - Pie chart: Shipments by courier (Pathao, RedX, SteadFast, Manual)
+   373→   - Line chart: Delivery performance trend (delivered vs failed over time)
+   374→   - Bar chart: Regional distribution by BD division
+   375→   - Loading skeleton states
+   376→
+   377→3. **Shipments.tsx** (shipping-shipments tab)
+   378→   - Full shipment table: Tracking #, Order, Courier, Destination, Status, Weight, Cost, Date, Actions
+   379→   - Search and status filter controls
+   380→   - Create shipment dialog (order, courier, address, weight, dimensions)
+   381→   - Shipment detail dialog with tracking timeline
+   382→   - Bulk ship action with checkbox selection
+   383→   - Print shipping labels via dropdown
+   384→   - Pagination with page controls
+   385→
+   386→4. **Tracking.tsx** (shipping-tracking tab)
+   387→   - Search by tracking number with recent searches
+   388→   - Visual progress timeline (pickup → picked up → in transit → out for delivery → delivered)
+   389→   - Status header with provider, ETA, weight, COD, delivery fee summaries
+   390→   - Detailed tracking updates list with location and timestamps
+   391→   - Failed/returned shipment notice
+   392→   - Empty state with guidance
+   393→
+   394→5. **CourierIntegration.tsx** (shipping-couriers tab)
+   395→   - Courier cards: Pathao, RedX, SteadFast, Custom
+   396→   - Each card: Enable/disable toggle, rate configuration (inside/outside Dhaka, COD charge)
+   397→   - Performance metrics: success rate, avg delivery days, failed/return rates
+   398→   - Service areas badges
+   399→   - Configure dialog: API credentials, rate settings
+   400→   - Test connection button with loading state
+   401→
+   402→6. **ShippingZones.tsx** (shipping-zones tab)
+   403→   - Zone list with cards: name, regions, active status, methods table
+   404→   - Add/Edit zone dialog: name, BD division checkboxes, shipping methods
+   405→   - Method management: name, type (flat/free/weight/price based), cost, min order, max weight, est days
+   406→   - Type badges: Flat Rate, Free, Weight, Price
+   407→   - Delete zone with confirmation
+   408→
+   409→7. **ShippingLabels.tsx** (shipping-labels tab)
+   410→   - Label list with checkbox selection
+   411→   - Template selection: A4 (4 per sheet) and Thermal (100x150mm)
+   412→   - Label preview dialog with formatted preview
+   413→   - Bulk label generation dialog
+   414→   - Print individual or bulk labels
+   415→
+   416→#### API Routes Created
+   417→
+   418→1. **/api/shipping/shipments/route.ts** - GET with pagination, status filter, search
+   419→2. **/api/shipping/analytics/route.ts** - GET with real DB counts + mock fallback for charts
+   420→3. **/api/shipping/zones/route.ts** - GET (with methods) and POST (zone + methods creation)
+   421→
+   422→#### Bug Fix
+   423→- Added missing `GATEWAY_COLORS` export to payments/types.ts (was causing 500 error on page load)
+   424→
+   425→### Design
+   426→- Emerald primary color scheme throughout
+   427→- BDT (৳) currency formatting
+   428→- Responsive layout (mobile-first with sm/md/lg breakpoints)
+   429→- Dark mode support via dark: prefix classes
+   430→- Loading skeletons on all data-fetching components
+   431→- Consistent card styling with emerald accent bars
+   432→
+   433→---
+   434→
+   435→Task ID: 7
+   436→Agent: Marketing Module Developer
+   437→Task: Rewrite AdminMarketing.tsx with sub-components in marketing/ directory
+   438→
+   439→Work Log:
+   440→- Read existing AdminMarketing.tsx (699 lines) — monolithic with basic tabs
+   441→- Read ui-store.ts — adminSection sync with marketing sub-sections
+   442→- Read existing API routes: coupons/verify, flash-deals, email-campaigns, referrals, loyalty, affiliates, push/send, push/subscribe
+   443→- Read Prisma schema: Coupon, GiftCard, EmailCampaign, Referral, Affiliate, LoyaltyTransaction, FlashDeal models
+   444→- Initialized fullstack development environment
+   445→- Created /src/components/admin/marketing/ directory with 9 sub-components:
+   446→  - MarketingAnalytics.tsx — Overview dashboard with summary cards (Active Campaigns, Coupons Used, Marketing Revenue, ROI), campaign performance AreaChart, channel attribution PieChart, referral/affiliate impact cards
+   447→  - CouponsManager.tsx — Full CRUD coupon management with table, create/edit dialog (code, type, value, min order, max discount, usage limit, date range, applies to, status), bulk generate codes dialog
+   448→  - FlashDealsManager.tsx — Flash deal management with active deal countdown timer cards, deals table, create deal dialog (title, product, discount, schedule, max purchases)
+   449→  - GiftCardsManager.tsx — Gift card management with summary cards (total/issued/outstanding balance), table, issue gift card dialog (value, recipient email, message, expiry)
+   450→  - ReferralsManager.tsx — Referral program with stats cards, current config display, referral table, configure rewards dialog (referrer/referee amounts, reward type, min purchase)
+   451→  - LoyaltyManager.tsx — 4-sub-tab layout (Tiers, Rules, Activity, Redemptions): Bronze/Silver/Gold/Platinum tiers with benefits, points rules configuration, activity log table, redemption catalog cards
+   452→  - AffiliatesManager.tsx — Affiliate management with stats cards, pending applications approve/reject, affiliate table with commission settings per affiliate dialog
+   453→  - EmailCampaignsManager.tsx — Campaign table with send/analytics actions, 4-step create wizard (Audience → Template → Content → Schedule), campaign analytics dialog with BarChart
+   454→  - PushNotificationsManager.tsx — Quick send form, stats cards, notification history table
+   455→- Rewrote AdminMarketing.tsx as slim container with 9 tabs synced to adminSection via useUIStore
+   456→- Created new API routes:
+   457→  - /api/marketing/overview — GET (aggregated analytics)
+   458→  - /api/marketing/coupons — GET/POST (coupon CRUD)
+   459→  - /api/marketing/coupons/[id] — GET/PUT/DELETE (single coupon)
+   460→  - /api/marketing/gift-cards — GET/POST (gift card management)
+   461→  - /api/marketing/push/history — GET (push notification history)
+   462→- Fixed all lint errors/warnings in marketing files (import order, unused imports)
+   463→- All components use mock data fallback when API fails
+   464→- Emerald primary, BDT currency (৳), responsive, dark mode, loading skeletons throughout
+   465→
+   466→Stage Summary:
+   467→- AdminMarketing.tsx rewritten from 699-line monolith to ~140-line container + 9 sub-components
+   468→- Full adminSection sync: marketing, marketing-coupons, marketing-flash-deals, marketing-gift-cards, marketing-referrals, marketing-loyalty, marketing-affiliates, marketing-email-campaigns, marketing-push
+   469→- 5 new API routes created
+   470→- All components: 'use client', named + default exports, shadcn/ui, Lucide icons, Recharts charts
+   471→
+   472→---
+   473→Task ID: 6
+   474→Agent: Inventory Module Developer
+   475→Task: Implement Module 6 (Inventory) for ShopBD CommerceOS
+   476→
+   477→Work Log:
+   478→- Read existing AdminInventory.tsx, AdminInventoryLogs.tsx, AdminStockAdjustments.tsx, AdminPurchaseOrders.tsx components
+   479→- Read existing API routes: /api/inventory/warehouses, /api/inventory/logs, /api/inventory/adjustments, /api/inventory/purchase-orders, /api/inventory/alerts
+   480→- Read Prisma schema for Warehouse, InventoryLog, StockAdjustment, PurchaseOrder, PurchaseOrderItem models
+   481→- Read types/index.ts for existing type definitions
+   482→- Read AdminLayout.tsx routing logic and useUIStore adminSection values
+   483→
+   484→Schema Changes:
+   485→- Added `capacity` field (Int, default 10000) to Warehouse model
+   486→- Added `warehouseId` (String?) and `warehouse` relation to StockAdjustment model
+   487→- Added `status` field (String, default "pending") to StockAdjustment model for approval workflow
+   488→- Added `updatedAt` field (DateTime, default now()) to StockAdjustment model
+   489→- Added `stockAdjustments` relation to Warehouse model
+   490→- Ran `bun run db:push` successfully to sync schema
+   491→
+   492→Type Updates (src/types/index.ts):
+   493→- Warehouse: Added capacity, products, inventoryLogs, _count, updatedAt fields
+   494→- InventoryLog: Updated product/warehouse to lighter nested types
+   495→- StockAdjustment: Added warehouseId, status, warehouse, updatedAt fields
+   496→- PurchaseOrder: Added _count, updatedAt fields
+   497→- PurchaseOrderItem: Updated product to lighter nested type
+   498→- StockAlert: Updated to match actual API response (name, sku, lowStockThreshold, deficit, category, brand, warehouse)
+   499→
+   500→API Route Updates:
+   501→- /api/inventory/warehouses: Added currentStock calculation, capacity support in POST
+   502→- /api/inventory/warehouses/[id]: Added detail view with products, utilization%, lowStockProducts
+   503→- /api/inventory/logs: Added 'sale', 'restock', 'transfer' type support
+   504→- /api/inventory/adjustments: Added warehouseId support, status filtering, PATCH for approval workflow
+   505→- /api/inventory/alerts: Added PATCH for threshold configuration
+   506→- /api/inventory/dashboard: NEW - Summary stats, stock distribution chart, recent movements chart, top low stock
+   507→
+   508→New Components (src/components/admin/inventory/):
+   509→- types.ts: Shared form data types and empty form defaults
+   510→- InventoryDashboard.tsx: Summary cards, stock distribution pie chart, 7-day movement bar chart, recent activity, top low stock
+   511→- WarehousesTab.tsx: Warehouse list with capacity/stock columns, detail view with zone layout, products table, recent activity
+   512→- StockLogsTab.tsx: Log table with filters (type, warehouse, date range), search, CSV export, pagination
+   513→- AdjustmentsTab.tsx: Adjustment list with status filtering, create dialog (product, warehouse, type, qty, reason), approve/reject workflow
+   514→- PurchaseOrdersTab.tsx: PO list with status filtering, create PO dialog with line items, PO detail view, receive items workflow, status progression (draft→sent→received/cancelled)
+   515→- AlertsTab.tsx: Alert list with severity badges, threshold configuration dialog, quick restock PO creation, warehouse/severity filters
+   516→
+   517→Main Component Rewrite:
+   518→- AdminInventory.tsx: Tab-based layout synced with useUIStore adminSection
+   519→  - 6 tabs: Dashboard, Warehouses, Stock Logs, Adjustments, Purchase Orders, Alerts
+   520→  - Emerald primary color scheme
+   521→  - Tab navigation updates adminSection, content renders appropriate sub-component
+   522→  - All inventory sub-sections now handled by single AdminInventory component
+   523→
+   524→AdminLayout.tsx Update:
+   525→- Changed inventory routing: all 6 sub-sections (inventory, inventory-warehouses, inventory-logs, inventory-adjustments, inventory-purchase-orders, inventory-alerts) now render AdminInventory component
+   526→- Removed separate AdminInventoryLogs and AdminStockAdjustments imports from routing
+   527→
+   528→Design:
+   529→- Emerald primary color with gradient accents on cards
+   530→- BDT currency (৳) for prices
+   531→- Responsive layouts (mobile-first)
+   532→- Dark mode support via Tailwind dark: prefix
+   533→- Loading skeletons for all data tables
+   534→- Max-height scroll areas for long lists
+   535→- Pagination on all list views
+   536→
+   537→---
+   538→Task ID: 8
+   539→Agent: Payments Module Developer
+   540→Task: Rewrite payment admin components with sub-components in tab-based layout synced with adminSection
+   541→
+   542→Work Log:
+   543→- Read existing files: AdminPayments.tsx, AdminPaymentRefunds.tsx, useUIStore, API routes (transactions, refund, stripe, bkash, nagad, paypal, sslcommerz, create, verify, webhook)
+   544→- Updated ui-store.ts: Added 'payments-gateways' and 'payments-settlements' AdminSection values
+   545→- Created /src/components/admin/payments/types.ts with PaymentTransaction, GatewayConfig, RefundRecord, WebhookEndpoint, WebhookDelivery, SettlementSummary, PaymentAnalytics interfaces plus GATEWAY_CONFIG, getGatewayColor, getMethodBadge helpers
+   546→- Created AnalyticsTab.tsx: Summary cards (Total Revenue, Today's Revenue, Pending, Refunded, Fee), Revenue by Gateway pie chart, Transaction Volume trend line chart, Success Rate by Gateway bar chart
+   547→- Created TransactionsTab.tsx: Transaction list table with ID/Order/Gateway/Amount/Currency/Status/Customer/Date columns, Filters (gateway, status, date range, search), Transaction detail dialog with gateway response and metadata, Export to CSV
+   548→- Created GatewaysTab.tsx: Gateway cards for Stripe/PayPal/bKash/Nagad/SSLCommerz/Rocket, Enable/Disable toggle, Sandbox/Live mode, API key config with show/hide, Test connection button
+   549→- Created RefundsTab.tsx: Refund stats cards, Refund analytics charts (by gateway pie, by reason bar), Refund history table, Process refund dialog with reason selection
+   550→- Created WebhooksTab.tsx: Webhook endpoints list (URL/Gateway/Events/Status/Last Delivery/Success Rate), Add webhook dialog, Delivery log with request/response details, Retry failed deliveries
+   551→- Created SettlementTab.tsx: Daily/Weekly/Monthly settlement summaries, Gateway-wise breakdown bar chart, Fee distribution pie chart, Net revenue calculation, Export settlements
+   552→- Rewrote AdminPayments.tsx: Tab-based layout synced with adminSection, 6 tabs (Analytics, Transactions, Gateways, Refunds, Webhooks, Settlements), Emerald primary color
+   553→- Updated AdminLayout.tsx: Added Gateways and Settlements to payments sidebar children, Simplified rendering to single AdminPayments for all payments-* sections
+   554→- Created API routes: /api/payments/analytics (GET with real DB aggregation + mock fallback), /api/payments/gateways (GET/PUT/POST with in-memory config + test), /api/payments/settlements (GET with period grouping), /api/payments/webhooks (GET/POST/DELETE admin endpoints)
+   555→- Fixed all lint errors: import order, unused imports, prefer-const, exhaustive-deps
+   556→
+   557→Files Created:
+   558→- src/components/admin/payments/types.ts
+   559→- src/components/admin/payments/AnalyticsTab.tsx
+   560→- src/components/admin/payments/TransactionsTab.tsx
+   561→- src/components/admin/payments/GatewaysTab.tsx
+   562→- src/components/admin/payments/RefundsTab.tsx
+   563→- src/components/admin/payments/WebhooksTab.tsx
+   564→- src/components/admin/payments/SettlementTab.tsx
+   565→- src/app/api/payments/analytics/route.ts
+   566→- src/app/api/payments/gateways/route.ts
+   567→- src/app/api/payments/settlements/route.ts
+   568→- src/app/api/payments/webhooks/route.ts
+   569→
+   570→Files Modified:
+   571→- src/stores/ui-store.ts (added payments-gateways, payments-settlements)
+   572→- src/components/admin/AdminPayments.tsx (complete rewrite with tab layout)
+   573→- src/components/admin/AdminLayout.tsx (updated sidebar + rendering)
+   574→
+   575→---
+   576→Task IDs: 14, 15, 16, 17, 18
+   577→Agent: Main Developer
+   578→Task: Implement Modules 14-18 (Analytics, Blog, Reviews, SaaS Platform, Theme Builder)
+   579→
+   580→Work Log:
+   581→
+   582→### Module 14 - Analytics
+   583→- Rewrote AdminAnalytics.tsx with tab-based layout synced with adminSection
+   584→- Created sub-components in /src/components/admin/analytics/:
+   585→  - types.ts (TypeScript interfaces for all analytics data)
+   586→  - AnalyticsDashboard.tsx (KPI cards, revenue trend, orders trend, revenue comparison)
+   587→  - RevenueReports.tsx (revenue by period, category, payment method; period comparison; CSV export)
+   588→  - ProductReports.tsx (best sellers, most viewed, category performance, inventory value)
+   589→  - CustomerReports.tsx (new vs returning, CLV distribution, acquisition channels, top customers)
+   590→  - VendorReports.tsx (vendor performance ranking, commission report, vendor sales by category)
+   591→  - CustomReports.tsx (custom report builder with metrics/dimensions/filters, save templates)
+   592→- Created API route: /src/app/api/admin/analytics/route.ts
+   593→
+   594→### Module 15 - Blog
+   595→- Created AdminBlog.tsx with tab-based layout
+   596→- Created sub-components in /src/components/admin/blog/:
+   597→  - types.ts (BlogPostItem, BlogCategoryItem, BlogTagItem, BlogAuthorItem, BlogCommentItem)
+   598→  - BlogOverview.tsx (summary cards, recent posts, comment moderation queue)
+   599→  - PostsTab.tsx (post list with search/filter, create/edit dialog, preview dialog)
+   600→  - CategoriesTab.tsx (category list with post counts, add/edit/delete)
+   601→  - TagsTab.tsx (tag cloud, tag list, add/delete)
+   602→  - AuthorsTab.tsx (author list with avatars, edit profile dialog)
+   603→  - SeoTab.tsx (SEO status per post, sitemap settings, social media preview)
+   604→- Created API routes:
+   605→  - /src/app/api/admin/blog/overview/route.ts (GET - aggregated blog data)
+   606→  - /src/app/api/admin/blog/posts/route.ts (GET, POST)
+   607→  - /src/app/api/admin/blog/categories/route.ts (GET, POST)
+   608→  - /src/app/api/admin/blog/tags/route.ts (GET, POST)
+   609→  - /src/app/api/admin/blog/authors/route.ts (GET)
+   610→
+   611→### Module 16 - Reviews
+   612→- Created AdminReviews.tsx with tab-based layout
+   613→- Created sub-components in /src/components/admin/reviews/:
+   614→  - types.ts (ReviewItem, RatingDistribution, ReviewSummary, ModerationRule)
+   615→  - ProductReviews.tsx (review list, detail view, approve/hide/delete/respond actions)
+   616→  - RatingsOverview.tsx (average rating display, distribution bars, rating trend)
+   617→  - ModerationTab.tsx (pending queue, bulk approve/reject, auto-moderation rules)
+   618→  - ReviewAnalytics.tsx (summary cards, distribution chart, sentiment analysis, volume trend)
+   619→- Created API route: /src/app/api/admin/reviews/route.ts (GET, PATCH, DELETE)
+   620→
+   621→### Module 17 - SaaS Platform
+   622→- Rewrote AdminSaas.tsx with tab-based layout synced with adminSection (saas, saas-tenants, saas-plans, saas-subscriptions, saas-usage)
+   623→- Created sub-components in /src/components/admin/saas/:
+   624→  - types.ts (TenantItem, PlanItem, SubscriptionItem, UsageMetricItem)
+   625→  - SaasOverview.tsx (summary cards, MRR trend, plan distribution pie chart)
+   626→  - TenantsTab.tsx (tenant list, create/edit dialog, detail view, suspend/activate)
+   627→  - PlansTab.tsx (plan cards, feature comparison matrix, create/edit plan)
+   628→  - SubscriptionsTab.tsx (subscription list, cancel/reactivate, invoice history)
+   629→  - UsageTab.tsx (usage metrics per tenant, overage alerts, usage charts, limits config)
+   630→- Uses existing API routes: /api/saas/tenants, /api/saas/plans, /api/saas/subscriptions, /api/saas/usage
+   631→
+   632→### Module 18 - Theme Builder
+   633→- Rewrote AdminThemeBuilder.tsx with tab-based layout synced with adminSection (theme-builder, theme-config, theme-homepage, theme-header, theme-footer)
+   634→- Created sub-components in /src/components/admin/theme-builder/:
+   635→  - types.ts (ThemeConfigData, SectionItem, HeaderConfig, FooterConfig, ThemePreset)
+   636→  - ThemeOverview.tsx (active theme preview, quick customization cards, theme presets)
+   637→  - ThemeConfigTab.tsx (color scheme editor, font selection, border radius, custom CSS, live preview)
+   638→  - HomepageBuilder.tsx (section list with toggle/reorder, section-specific settings)
+   639→  - HeaderBuilder.tsx (logo, navigation menu, search/cart/sticky toggles, announcement bar)
+   640→  - FooterBuilder.tsx (column layout, social links, payment icons, copyright, preview)
+   641→- Uses existing API routes: /api/saas/tenant-theme, /api/saas/tenant-theme/homepage, /api/saas/tenant-theme/header, /api/saas/tenant-theme/footer
+   642→
+   643→### Integration
+   644→- Updated AdminLayout.tsx to import and render AdminBlog and AdminReviews components (replaced PlaceholderPage)
+   645→- All import orders fixed to pass lint
+   646→- Dev server compiling successfully
+   647→
+   648→Files Created:
+   649→- src/components/admin/analytics/types.ts
+   650→- src/components/admin/analytics/AnalyticsDashboard.tsx
+   651→- src/components/admin/analytics/RevenueReports.tsx
+   652→- src/components/admin/analytics/ProductReports.tsx
+   653→- src/components/admin/analytics/CustomerReports.tsx
+   654→- src/components/admin/analytics/VendorReports.tsx
+   655→- src/components/admin/analytics/CustomReports.tsx
+   656→- src/components/admin/blog/types.ts
+   657→- src/components/admin/blog/BlogOverview.tsx
+   658→- src/components/admin/blog/PostsTab.tsx
+   659→- src/components/admin/blog/CategoriesTab.tsx
+   660→- src/components/admin/blog/TagsTab.tsx
+   661→- src/components/admin/blog/AuthorsTab.tsx
+   662→- src/components/admin/blog/SeoTab.tsx
+   663→- src/components/admin/reviews/types.ts
+   664→- src/components/admin/reviews/ProductReviews.tsx
+   665→- src/components/admin/reviews/RatingsOverview.tsx
+   666→- src/components/admin/reviews/ModerationTab.tsx
+   667→- src/components/admin/reviews/ReviewAnalytics.tsx
+   668→- src/components/admin/saas/types.ts
+   669→- src/components/admin/saas/SaasOverview.tsx
+   670→- src/components/admin/saas/TenantsTab.tsx
+   671→- src/components/admin/saas/PlansTab.tsx
+   672→- src/components/admin/saas/SubscriptionsTab.tsx
+   673→- src/components/admin/saas/UsageTab.tsx
+   674→- src/components/admin/theme-builder/types.ts
+   675→- src/components/admin/theme-builder/ThemeOverview.tsx
+   676→- src/components/admin/theme-builder/ThemeConfigTab.tsx
+   677→- src/components/admin/theme-builder/HomepageBuilder.tsx
+   678→- src/components/admin/theme-builder/HeaderBuilder.tsx
+   679→- src/components/admin/theme-builder/FooterBuilder.tsx
+   680→- src/app/api/admin/analytics/route.ts
+   681→- src/app/api/admin/blog/overview/route.ts
+   682→- src/app/api/admin/blog/posts/route.ts
+   683→- src/app/api/admin/blog/categories/route.ts
+   684→- src/app/api/admin/blog/tags/route.ts
+   685→- src/app/api/admin/blog/authors/route.ts
+   686→- src/app/api/admin/reviews/route.ts
+   687→
+   688→Files Modified:
+   689→- src/components/admin/AdminAnalytics.tsx (complete rewrite with sub-components)
+   690→- src/components/admin/AdminBlog.tsx (new file with sub-components)
+   691→- src/components/admin/AdminReviews.tsx (new file with sub-components)
+   692→- src/components/admin/AdminSaas.tsx (complete rewrite with sub-components)
+   693→- src/components/admin/AdminThemeBuilder.tsx (complete rewrite with sub-components)
+   694→- src/components/admin/AdminLayout.tsx (added AdminBlog, AdminReviews imports and rendering)
+   695→
+   696→## Modules 10-13 Implementation - $(date)
+   697→
+   698→### Module 10 - CMS
+   699→- Rewrote AdminCms.tsx with useUIStore sync and tab-based navigation
+   700→- Created 6 sub-components in /src/components/admin/cms/:
+   701→  - types.ts, CmsOverview.tsx, PagesTab.tsx, BannersTab.tsx, SlidersTab.tsx, MenusTab.tsx, BlocksTab.tsx
+   702→- Features: Page preview, menu builder with reorder, banner date scheduling, content block types
+   703→
+   704→### Module 11 - AI Tools
+   705→- Rewrote AdminAiTools.tsx with useUIStore sync and tab-based navigation
+   706→- Created 6 sub-components in /src/components/admin/ai-tools/:
+   707→  - types.ts, AiOverview.tsx, DescriptionGenerator.tsx, SeoGenerator.tsx, AutoTags.tsx, ReviewAnalysis.tsx, SalesForecast.tsx
+   708→- Features: Tone selector, SEO score, bulk tags, sentiment analysis, forecast charts with Recharts
+   709→
+   710→### Module 12 - Support
+   711→- Rewrote AdminSupport.tsx with useUIStore sync and tab-based navigation
+   712→- Created 6 sub-components in /src/components/admin/support/:
+   713→  - types.ts, SupportOverview.tsx, TicketsTab.tsx, FaqTab.tsx, KnowledgeBaseTab.tsx, LiveChatTab.tsx
+   714→- Features: Ticket detail with replies, FAQ categories, KB article analytics, live chat with quick replies
+   715→
+   716→### Module 13 - Security
+   717→- Rewrote AdminSecurity.tsx with useUIStore sync and tab-based navigation
+   718→- Created 6 sub-components in /src/components/admin/security/:
+   719→  - types.ts, SecurityOverview.tsx, AuditLogsTab.tsx, SecurityEventsTab.tsx, LoginMonitorTab.tsx
+   720→- Features: CSV export, event acknowledgment, login trends chart, suspicious IP detection
+   721→
+   722→### Lint: 0 errors in new module files
+   723→
+   724→---
+   725→
+   726→## Modules 19-23: Analytics Pro, Headless API, Global Commerce, Marketplace, Security Pro
+   727→
+   728→### Module 19 - Analytics Pro
+   729→- Rewrote AdminAnalyticsPro.tsx with adminSection-synced border-b tab navigation
+   730→- Created 7 sub-components in /src/components/admin/analytics-pro/:
+   731→  - types.ts, AnalyticsOverview.tsx, RevenueTab.tsx, CohortTab.tsx, FunnelsTab.tsx, ClvTab.tsx, RetentionTab.tsx
+   732→- Features: Revenue breakdown (channel/category/region), MRR/ARR tracking, revenue forecast with confidence intervals, revenue vs expenses, cohort retention heatmap, revenue/activity per cohort, visual conversion funnel with drop-off rates, funnel comparison, optimization suggestions, CLV distribution/segments/prediction/top customers, retention curve, churn rate, retention by cohort, win-back opportunities
+   733→
+   734→### Module 20 - Headless API
+   735→- Rewrote AdminHeadlessApi.tsx with 5-tab navigation (overview + 3 synced + 2 local)
+   736→- Created 7 sub-components in /src/components/admin/headless-api/:
+   737→  - types.ts, HeadlessApiOverview.tsx, ApiKeysTab.tsx, WebhooksTab.tsx, RestDocsTab.tsx, GraphqlTab.tsx
+   738→- Features: API key management with permissions/expiry/regenerate/revoke, webhook management with event selection/delivery log/detail/retry/test, REST API documentation with method filter/expandable endpoints/auth guide/SDK downloads, GraphQL playground with schema explorer/query builder/sample queries
+   739→
+   740→### Module 21 - Global Commerce
+   741→- Rewrote AdminGlobalCommerce.tsx with adminSection-synced border-b tab navigation
+   742→- Created 6 sub-components in /src/components/admin/global-commerce/:
+   743→  - types.ts, GlobalCommerceOverview.tsx, CurrenciesTab.tsx, LanguagesTab.tsx, TaxRulesTab.tsx, GeoPricingTab.tsx
+   744→- Features: Currency CRUD with auto-update/exchange rate history/base currency settings, language management with RTL/progress/translation editor (key-value)/import-export, tax rules with compound/priority/tax calculator, geo pricing with region detection/price preview by region
+   745→
+   746→### Module 22 - Marketplace
+   747→- Rewrote AdminMarketplace.tsx with 4-tab navigation (3 synced + 1 local themes)
+   748→- Created 5 sub-components in /src/components/admin/marketplace/:
+   749→  - types.ts, MarketplaceOverview.tsx, PluginsTab.tsx, InstalledTab.tsx, ThemeMarketplaceTab.tsx
+   750→- Features: Plugin browse with category filter/search/detail dialog with screenshots+reviews, installed plugins with enable/disable/config JSON/update available/uninstall, theme marketplace with free/premium filter/preview/install
+   751→
+   752→### Module 23 - Security Pro
+   753→- Rewrote AdminSecurityPro.tsx with adminSection-synced border-b tab navigation
+   754→- Created 6 sub-components in /src/components/admin/security-pro/:
+   755→  - types.ts, SecurityProOverview.tsx, SsoTab.tsx, FraudRulesTab.tsx, FraudEventsTab.tsx, BotProtectionTab.tsx
+   756→- Features: Threat level indicator, SSO provider management (Google/GitHub/Facebook/SAML/OIDC) with domain whitelisting/test connection, fraud rules with predefined templates/condition builder/block-flag-review actions, fraud event monitoring with risk score distribution/detail/false positive marking, bot protection with reCAPTCHA v3/honeypot/rate limiting/challenge settings/bot traffic stats
+   757→
+   758→### Lint: 0 errors in new module files
+   759→
+   760→---
+   761→
+   762→Task IDs: 24, 25, 26, 27, 28
+   763→Agent: Modules 24-28 Implementer
+   764→Task: Implement Observability, Reports, AI Engine, Search, and CRM modules with sub-components
+   765→
+   766→Work Log:
+   767→
+   768→**Module 24 - Observability:**
+   769→- Created sub-components in /src/components/admin/observability/:
+   770→  - types.ts - ErrorLogItem, PerformanceMetricItem, HealthCheckItem interfaces
+   771→  - ErrorsTab.tsx - Error tracking with list, severity filters, trend chart, detail dialog, resolve/mute actions
+   772→  - PerformanceTab.tsx - P50/P90/P95/P99 latencies, Apdex score, response time distribution, resource usage, slow endpoints
+   773→  - HealthTab.tsx - Service health grid (6 services), uptime metrics (24h/7d/30d), health check history chart, alert config
+   774→  - ObservabilityOverview.tsx - System health indicator, error rate chart, performance score, active alerts
+   775→- Rewrote AdminObservability.tsx with tab-synced AdminSection routing (overview, errors, performance, health)
+   776→
+   777→**Module 25 - Reports:**
+   778→- Created sub-components in /src/components/admin/reports/:
+   779→  - types.ts - ReportItem interface
+   780→  - ReportTemplates.tsx - 5 template cards (Sales, Inventory, Customer, Vendor, Financial), generate/download actions, create dialog
+   781→  - ScheduledReports.tsx - Schedule list with frequency/recipients/next run, create schedule dialog, send now action
+   782→  - CustomReports.tsx - Custom report builder with metric selection, date range, group by, chart type, filters
+   783→  - ReportsOverview.tsx - Quick generate cards, recent reports table, scheduled status
+   784→- Rewrote AdminReports.tsx with tab-synced AdminSection routing (overview, templates, scheduled, custom)
+   785→
+   786→**Module 26 - AI Engine:**
+   787→- Created sub-components in /src/components/admin/ai-engine/:
+   788→  - types.ts - AiModelItem, DynamicPricingRuleItem, CustomerSegmentItem interfaces
+   789→  - RecommendationsTab.tsx - CTR/conversion metrics, recommendation generation, A/B testing, confidence scores
+   790→  - DynamicPricingTab.tsx - Pricing rules CRUD, competitor/demand/time-based strategies, price simulation chart, suggestion engine
+   791→  - SegmentsTab.tsx - Segment list with auto-discovery, comparison dialog, campaign creation
+   792→  - ForecastTab.tsx - Demand forecast with confidence intervals, seasonal pattern detection, inventory needs prediction
+   793→  - AiEngineOverview.tsx - Model status cards, training history chart, accuracy metrics, resource usage
+   794→- Rewrote AdminAiEngine.tsx with tab-synced AdminSection routing (overview, recommendations, pricing, segments, forecast)
+   795→
+   796→**Module 27 - Search:**
+   797→- Created sub-components in /src/components/admin/search/:
+   798→  - SearchConfigTab.tsx - Engine selection, searchable fields with weight sliders, synonyms, stop words, facets, ranking rules, auto-complete, index management
+   799→  - SearchAnalyticsTab.tsx - 5 KPI cards, CTR over time chart, CTR by position chart, popular/zero-result queries
+   800→  - SearchOverview.tsx - Search volume chart, popular searches with trends, search health metrics
+   801→- Rewrote AdminSearch.tsx with tab-synced AdminSection routing (overview, config, analytics)
+   802→
+   803→**Module 28 - CRM:**
+   804→- Created sub-components in /src/components/admin/crm/:
+   805→  - types.ts - CrmContact, CrmDeal, CrmTask, CrmActivity, CrmCommunication, SalesTeamMember + shared utilities
+   806→  - CrmDashboard.tsx - Pipeline value/deals/win rate/avg deal size, funnel chart, activity feed, upcoming tasks
+   807→  - CrmContacts.tsx - Full contact list with search/filter, contact detail dialog, create contact form, import/export buttons
+   808→  - CrmPipeline.tsx - Kanban-style pipeline with 6 stages, deal cards, stage change dropdown, create deal dialog
+   809→  - CrmTasks.tsx - Task list with priority/status, overdue alert, create task dialog, complete action
+   810→  - CrmActivities.tsx - Activity timeline with type icons, log activity dialog, filter by type
+   811→  - CrmSalesTeam.tsx - Performance leaderboard (top 3), team member table with role/quota/commission
+   812→  - CrmOverview.tsx - Key metrics, pipeline visualization, recent activities
+   813→- Rewrote AdminCrm.tsx with tab-synced AdminSection routing (overview, dashboard, contacts, pipeline, tasks, activities, sales-team)
+   814→
+   815→**Common patterns applied across all modules:**
+   816→- All components use 'use client' directive
+   817→- Tab-based navigation synced with AdminSection via useUIStore
+   818→- TAB_CONFIG pattern with sectionToTab helper and handleTabChange
+   819→- Emerald primary color, BDT currency formatting
+   820→- Responsive design with Tailwind breakpoints
+   821→- Dark mode support via Tailwind dark: variants
+   822→- Loading skeletons for async data
+   823→- shadcn/ui components, Lucide icons, Recharts for charts
+   824→- Named + default exports on main components
+   825→- TypeScript strict typing throughout
+   826→
+   827→Stage Summary:
+   828→- 5 modules fully implemented with 27 sub-components total
+   829→- All Prisma models already existed - no schema changes needed
+   830→- All API routes already existed - no new routes needed
+   831→- 0 lint errors in new files
+   832→- All components follow established project patterns
+   833→
+   834→## Modules 29-33 Implementation - 2026-06-13
+   835→
+   836→### Module 29 - ERP/Finance
+   837→- Created types.ts with ChartOfAccount, JournalEntry, JournalLine, VendorBill, CostCenter, FinancialStatement, Asset interfaces
+   838→- Created ErpDashboard.tsx with finance overview, cash flow chart, budget vs actual, recent transactions
+   839→- Created ErpChartOfAccounts.tsx with account tree, add/edit dialog, type grouping
+   840→- Created ErpJournalEntries.tsx with entry list, create with debit/credit lines, post entries, detail view
+   841→- Created ErpVendorBills.tsx with bill list, create/edit, payment recording
+   842→- Created ErpCostCenters.tsx with cost center list, add/edit, budget tracking
+   843→- Created ErpFinancialStatements.tsx with Balance Sheet, Income Statement, Cash Flow Statement, period selector
+   844→- Created ErpAssets.tsx with asset list, add/edit, depreciation schedule
+   845→- Created ErpOverview.tsx with key metrics, recent entries, outstanding bills
+   846→- Rewrote AdminErp.tsx with TAB_CONFIG synced to adminSection
+   847→
+   848→### Module 30 - HRM
+   849→- Created types.ts with Employee, Attendance, LeaveRequest, PayrollRun, PayrollItem, PerformanceReview, Department interfaces
+   850→- Created HrmDashboard.tsx with HR overview, attendance trend chart, department distribution
+   851→- Created HrmEmployees.tsx with employee list, add/edit dialog, detail view
+   852→- Created HrmAttendance.tsx with status grid, attendance log, chart
+   853→- Created HrmLeave.tsx with leave requests, approve/reject, create dialog
+   854→- Created HrmPayroll.tsx with payroll runs, payslip generation, summary chart
+   855→- Created HrmDepartments.tsx with department list, add/edit
+   856→- Created HrmPerformance.tsx with review list, rating distribution chart
+   857→- Created HrmOverview.tsx with key HR metrics, recent activities
+   858→- Rewrote AdminHrm.tsx with TAB_CONFIG synced to adminSection
+   859→
+   860→### Module 31 - DMS
+   861→- Created types.ts with DmsFolder, DmsFile, DmsFileVersion, DmsApproval interfaces
+   862→- Created DmsFolders.tsx with folder tree view, create/edit/rename/delete, expand/collapse
+   863→- Created DmsFiles.tsx with file list, upload, version history, lock/unlock
+   864→- Created DmsApprovals.tsx with pending approvals, approve/reject workflow
+   865→- Created DmsRecent.tsx with recently modified files, quick access
+   866→- Created DmsOverview.tsx with total files, folders, storage, pending approvals
+   867→- Rewrote AdminDms.tsx with TAB_CONFIG synced to adminSection
+   868→
+   869→### Module 32 - Security Center
+   870→- Created types.ts with SecurityDashboard, UserRiskScore, DeviceTrust, SessionMonitor interfaces
+   871→- Created SecurityDashboardTab.tsx with threat level indicator, metrics, threat trend chart, top affected resources
+   872→- Created SecurityThreats.tsx with active threats list, mitigate/dismiss actions
+   873→- Created SecurityRiskScores.tsx with user risk list, risk score breakdown, distribution chart
+   874→- Created SecurityDevices.tsx with device list, trust/untrust, revoke access
+   875→- Created SecuritySessions.tsx with active sessions, terminate, statistics
+   876→- Created SecurityCenterOverview.tsx with security posture score, active threats, at-risk devices
+   877→- Rewrote AdminSecurityCenter.tsx with TAB_CONFIG synced to adminSection
+   878→
+   879→### Module 33 - Comms Hub
+   880→- Created types.ts with Channel, Message, Meeting, Announcement interfaces
+   881→- Created CommsChannels.tsx with channel list, create/edit, public/private
+   882→- Created CommsMessages.tsx with channel message browser, search, pinned, analytics chart
+   883→- Created CommsMeetings.tsx with meeting list, schedule dialog, duration tracking
+   884→- Created CommsAnnouncements.tsx with announcement list, create/edit, priority, target audience
+   885→- Created CommsOverview.tsx with active channels, messages today, upcoming meetings
+   886→- Rewrote AdminCommunication.tsx with TAB_CONFIG synced to adminSection
+   887→
+   888→All modules use emerald primary color, BDT currency, responsive design, dark mode support, loading skeletons, TypeScript strict, shadcn/ui components, Lucide icons, and Recharts.
+   889→
+   890→---
+   891→
+   892→## Task IDs: 34, 35, 36, 37, 38
+   893→**Agent:** Fullstack Dev Agent
+   894→**Date:** 2026-06-13
+   895→
+   896→### Modules 34-38: BI Platform, AI Copilot, Workflows, POS, Omnichannel
+   897→
+   898→#### Module 34 - BI Platform
+   899→**Files created:**
+   900→- `src/components/admin/bi/types.ts` - Type definitions for BiDashboard, BiWidget, KpiDefinition, KpiSnapshot, EtlPipeline, BiReport
+   901→- `src/components/admin/bi/BiOverview.tsx` - Summary cards, pipeline health, recent data refreshes
+   902→- `src/components/admin/bi/DashboardsTab.tsx` - Dashboard list, builder with widgets, viewer with live data
+   903→- `src/components/admin/bi/KpisTab.tsx` - KPI management, create/edit, snapshot history with Recharts line chart
+   904→- `src/components/admin/bi/PipelinesTab.tsx` - ETL pipeline list, create dialog, run/trigger, log viewer
+   905→- `src/components/admin/bi/ReportsTab.tsx` - Report scheduling, export options, distribution
+   906→- `src/components/admin/AdminBi.tsx` - Main component with tab navigation synced to adminSection
+   907→
+   908→#### Module 35 - AI Copilot
+   909→**Files created:**
+   910→- `src/components/admin/ai-copilot/types.ts` - Type definitions for Conversation, CopilotMessage, AiInsight
+   911→- `src/components/admin/ai-copilot/CopilotOverview.tsx` - Summary cards, recent conversations, usage stats
+   912→- `src/components/admin/ai-copilot/ChatInterface.tsx` - Chat with sidebar, suggested prompts, message actions (Copy, Regenerate, Save as Insight)
+   913→- `src/components/admin/ai-copilot/InsightsPanel.tsx` - Insight cards with Pin/Dismiss/Share, category filters
+   914→- `src/components/admin/ai-copilot/NlAnalytics.tsx` - Natural language query, chart/table results, saved queries
+   915→- `src/components/admin/AdminAiCopilot.tsx` - Main component with local tab management
+   916→
+   917→#### Module 36 - Workflows
+   918→**Files created:**
+   919→- `src/components/admin/workflow/types.ts` - Type definitions for Workflow, WorkflowStep, WorkflowExecution
+   920→- `src/components/admin/workflow/WorkflowOverview.tsx` - Active workflows, executions today, success rate
+   921→- `src/components/admin/workflow/WorkflowListTab.tsx` - Workflow list with enable/disable, duplicate, delete
+   922→- `src/components/admin/workflow/WorkflowBuilderTab.tsx` - Visual step builder (Trigger → Conditions → Actions)
+   923→- `src/components/admin/workflow/ExecutionsTab.tsx` - Execution history with retry, detail dialog
+   924→- `src/components/admin/workflow/TemplatesTab.tsx` - Predefined templates (Order Confirmation, Abandoned Cart, etc.)
+   925→- `src/components/admin/AdminWorkflow.tsx` - Main component with tab navigation synced to adminSection
+   926→
+   927→#### Module 37 - POS System
+   928→**Files created:**
+   929→- `src/components/admin/pos/types.ts` - Type definitions for PosTerminal, PosSession, PosTransaction
+   930→- `src/components/admin/pos/PosOverview.tsx` - Active terminals, today's sales, payment method distribution pie chart
+   931→- `src/components/admin/pos/TerminalsTab.tsx` - Terminal list with status monitoring, add/edit, toggle status
+   932→- `src/components/admin/pos/SessionsTab.tsx` - Open/close session dialogs, cash count verification
+   933→- `src/components/admin/pos/TransactionsTab.tsx` - Transaction history, filters, detail dialog, refund
+   934→- `src/components/admin/pos/SettingsTab.tsx` - Receipt template, tax config, payment methods, barcode scanner, display settings
+   935→- `src/components/admin/AdminPos.tsx` - Main component with tab navigation synced to adminSection
+   936→
+   937→#### Module 38 - Omnichannel
+   938→**Files created:**
+   939→- `src/components/admin/omnichannel/types.ts` - Type definitions for ChannelIntegration, ChannelSyncLog, ChannelProduct
+   940→- `src/components/admin/omnichannel/OmnichannelOverview.tsx` - Connected channels, products synced, channel performance, sync health
+   941→- `src/components/admin/omnichannel/ChannelsTab.tsx` - Channel cards, connect/disconnect, API credentials, sync settings
+   942→- `src/components/admin/omnichannel/ProductSyncTab.tsx` - Product sync status, push, resolve errors, bulk sync
+   943→- `src/components/admin/omnichannel/OrderSyncTab.tsx` - Channel orders, import, sync tracking
+   944→- `src/components/admin/omnichannel/SyncLogsTab.tsx` - Sync log table with filters, error details
+   945→- `src/components/admin/AdminOmnichannel.tsx` - Main component with tab navigation synced to adminSection
+   946→
+   947→### Architecture Notes
+   948→- All modules follow the sub-component pattern: main admin component imports from `{module}/` sub-directory
+   949→- Tab navigation synced with AdminSection in ui-store for modules with multiple sections (BI, Workflow, POS, Omnichannel)
+   950→- AI Copilot uses local tab state since it maps to a single AdminSection ('ai-copilot')
+   951→- All components use Emerald primary color, BDT currency formatting, responsive design, dark mode support
+   952→- Loading skeletons on all data-fetching tabs
+   953→- Recharts used for data visualization (line charts, bar charts, pie charts)
+   954→- shadcn/ui components throughout with Lucide icons
+   955→- API routes already existed for all modules - no new API routes needed
+   956→- Prisma models already defined - no schema changes needed
+   957→
+   958→### Lint Status
+   959→- All import order errors fixed
+   960→- All unused imports removed
+   961→- No remaining errors in the new files
+   962→
+   963→---
+   964→
+   965→Task IDs: 37, 38
+   966→Agent: Fullstack Developer
+   967→Task: Implement Modules 37-38 (POS System & Omnichannel)
+   968→
+   969→Work Log:
+   970→- Read existing files: AdminPos.tsx, AdminOmnichannel.tsx, all sub-components, types, API routes, Prisma schema
+   971→- POS Module (Module 37) - Rewrote all sub-components in /src/components/admin/pos/:
+   972→  1. PosOverview.tsx (180 lines) - 4 stat cards, bar chart for terminal sales, pie chart for payment distribution, navigation to sub-tabs
+   973→  2. TerminalsTab.tsx (180 lines) - Terminal list with add/edit dialog, status toggle, search, status monitoring (active/idle/offline counts)
+   974→  3. SessionsTab.tsx (192 lines) - Session list with open/close dialogs, cash count verification, session detail view, expected cash calculation
+   975→  4. TransactionsTab.tsx (189 lines) - Transaction history with filters (method/type), detail dialog with item breakdown, refund confirmation dialog with API call
+   976→  5. SettingsTab.tsx (109 lines) - Receipt template, tax config, payment methods toggles, barcode scanner settings, display settings, localStorage persistence
+   977→  6. types.ts - PosTerminal, PosSession, PosTransaction interfaces + PosSection type
+   978→
+   979→- Omnichannel Module (Module 38) - Rewrote all sub-components in /src/components/admin/omnichannel/:
+   980→  1. OmnichannelOverview.tsx (156 lines) - Connected channels/products/orders stat cards, channel comparison bar chart (orders + revenue), sync health progress bars
+   981→  2. ChannelsTab.tsx (192 lines) - Connected channel cards with sync/settings/disconnect, available channel cards with connect, connect dialog with API credentials, settings dialog
+   982→  3. ProductSyncTab.tsx (128 lines) - Product sync status table, 4 stat cards, search + status filter, bulk sync, per-product push, SKU display
+   983→  4. OrderSyncTab.tsx (131 lines) - Channel orders with import per-order and bulk import, 4 stat cards (including total revenue), channel filter, import status tracking
+   984→  5. SyncLogsTab.tsx (156 lines) - Log table with 3 filter dropdowns (channel/type/status), stat cards for success/partial/failed, detail dialog with error display, refresh button
+   985→  6. types.ts - ChannelIntegration, ChannelSyncLog, ChannelProduct interfaces + PLATFORM_CONFIG constant + OmnichannelSection type
+   986→
+   987→- Rewrote main admin components:
+   988→  - AdminPos.tsx (79 lines) - Tab-based navigation synced with adminSection (pos, pos-terminals, pos-sessions, pos-transactions, pos-settings)
+   989→  - AdminOmnichannel.tsx (79 lines) - Tab-based navigation synced with adminSection (omnichannel, omnichannel-channels, omnichannel-product-sync, omnichannel-order-sync, omnichannel-sync-logs)
+   990→
+   991→- Key improvements over previous versions:
+   992→  - PosOverview: Added bar chart for terminal sales, 4 stat cards (was 3), avg transaction stat
+   993→  - TerminalsTab: Added edit dialog (was only add), proper edit mode in dialog
+   994→  - SessionsTab: Added session detail dialog with full info, proper Eye icon functionality
+   995→  - TransactionsTab: Added refund confirmation dialog with actual API call (was just toast), offline status display
+   996→  - SettingsTab: Added localStorage persistence and tax label field, save button with loading state
+   997→  - OmnichannelOverview: Added channel comparison bar chart with dual Y-axes, pricing sync health bar
+   998→  - ChannelsTab: Added real sync API call (was just toast), improved platform config from types
+   999→  - ProductSyncTab: Added SKU column, status filter, platform emojis
+  1000→  - OrderSyncTab: Added total revenue stat card, used formatPrice for BDT formatting
+  1001→  - SyncLogsTab: Added stat cards (success/partial/failed counts), refresh button
+  1002→
+  1003→- Lint: All files pass with zero errors/warnings
+  1004→- All sub-components within 100-250 line limit
+  1005→- Emerald primary, BDT currency, responsive, dark mode, loading skeletons throughout
+  1006→
+  1007→---
+  1008→Task IDs: 34, 35, 36
+  1009→Agent: Module Implementer
+  1010→Date: 2026-03-05
+  1011→
+  1012→## Modules 34-36: BI Platform, AI Copilot, Workflows
+  1013→
+  1014→### Module 34 - BI Platform
+  1015→Rewrote AdminBi.tsx and all sub-components in /src/components/admin/bi/:
+  1016→- **Dashboards.tsx** (replaced DashboardsTab.tsx): Dashboard list with create/view, widget cards, search, type badges
+  1017→- **Kpis.tsx** (replaced KpisTab.tsx): KPI management with targets, trends, status indicators, line chart history
+  1018→- **Pipelines.tsx** (replaced PipelinesTab.tsx): ETL pipeline list with run/trigger, toggle, log viewer
+  1019→- **Reports.tsx** (replaced ReportsTab.tsx): Generated reports list with schedule, export, format selection
+  1020→- **BiOverview.tsx**: Summary cards + recent activity, pipeline health, data refreshes (kept as-is)
+  1021→- **AdminBi.tsx**: Updated imports to use new sub-component names, tab-based navigation synced with adminSection
+  1022→
+  1023→### Module 35 - AI Copilot
+  1024→Rewrote AdminAiCopilot.tsx and sub-components in /src/components/admin/ai-copilot/:
+  1025→- **ChatInterface.tsx**: Message list, input, suggested prompts, copy/regenerate/bookmark actions, conversation sidebar
+  1026→- **InsightsPanel.tsx**: Insight cards with dismiss/pin, category filters, demo insights fallback
+  1027→- **AiCopilotOverview.tsx** (new, replaced CopilotOverview.tsx): Recent conversations, active insights, usage stats
+  1028→- **AdminAiCopilot.tsx**: Simplified to 3 tabs (Overview, Chat, Insights), removed NlAnalytics tab, local tab state since ai-copilot is single AdminSection
+  1029→
+  1030→### Module 36 - Workflows
+  1031→Rewrote AdminWorkflow.tsx and all sub-components in /src/components/admin/workflow/:
+  1032→- **WorkflowList.tsx** (replaced WorkflowListTab.tsx): List with enable/disable toggle, duplicate, delete, manual trigger
+  1033→- **WorkflowBuilder.tsx** (replaced WorkflowBuilderTab.tsx): Step-based Trigger → Conditions → Actions builder
+  1034→- **WorkflowExecutions.tsx** (replaced ExecutionsTab.tsx): History with status, duration, retry failed, detail dialog
+  1035→- **WorkflowTemplates.tsx** (replaced TemplatesTab.tsx): 6 predefined templates (Order Confirmation, Abandoned Cart, etc.)
+  1036→- **WorkflowOverview.tsx**: Active count, success rate, recent executions, health (kept, refined)
+  1037→- **AdminWorkflow.tsx**: Updated imports to new sub-component names, tab-based navigation synced with adminSection
+  1038→
+  1039→### Common Changes
+  1040→- All sub-components: 'use client', named + default exports, emerald primary, BDT currency, responsive, dark mode
+  1041→- Concise sub-components (100-250 lines each), trimmed from originals
+  1042→- Fixed import order (alphabetical) to satisfy lint rules
+  1043→- Removed unused imports (Trash2, Edit, ArrowRight, Plus, CheckCircle2, XCircle)
+  1044→- Loading skeletons for all data-fetching components
+  1045→
+  1046→---
+  1047→Task IDs: 39-43
+  1048→Agent: Fullstack Developer
+  1049→Task: Implement Modules 39-43 (WMS, SCM, Data Lake, AI Marketplace, Blockchain)
+  1050→
+  1051→Work Log:
+  1052→- Rewrote AdminWms.tsx with tab-synced adminSection via useUIStore
+  1053→  - Created wms/types.ts with shared interfaces and color maps
+  1054→  - Created wms/WmsOverview.tsx - summary cards + zone distribution + recent transfers
+  1055→  - Created wms/Bins.tsx - bin location table with zone/aisle/shelf, capacity tracking, add dialog
+  1056→  - Created wms/Transfers.tsx - stock transfer list with status, create/ship/receive actions
+  1057→  - Created wms/PickLists.tsx - pick list management with assign, start, complete actions
+  1058→  - Created wms/PackOrders.tsx - pack order queue with scan, pack/verify/ship workflow
+  1059→  - Created wms/Staff.tsx - warehouse staff list with picks/packs today, role badges
+  1060→
+  1061→- Rewrote AdminScm.tsx with tab-synced adminSection via useUIStore
+  1062→  - Created scm/types.ts with shared interfaces and color maps
+  1063→  - Created scm/ScmOverview.tsx - summary cards (suppliers, pending orders, spend, rating)
+  1064→  - Created scm/Suppliers.tsx - supplier list with rating, lead time, add dialog
+  1065→  - Created scm/Products.tsx - supplier-product catalog with pricing, MOQ, preferred badges
+  1066→  - Created scm/Forecast.tsx - demand forecast confidence chart, forecast detail cards
+  1067→  - Created scm/Procurement.tsx - procurement requests with create, approve, status tracking
+  1068→
+  1069→- Rewrote AdminDataLake.tsx with tab-synced adminSection via useUIStore
+  1070→  - Created data-lake/types.ts with shared interfaces and color maps
+  1071→  - Created data-lake/DataLakeOverview.tsx - events/day, storage, pipelines, CDP profiles
+  1072→  - Created data-lake/Events.tsx - event stream with type/source filters, ingest dialog
+  1073→  - Created data-lake/Warehouse.tsx - SQL query editor + results table + saved queries
+  1074→  - Created data-lake/CDP.tsx - customer profiles with segments, LTV, detail sidebar
+  1075→  - Created data-lake/ETL.tsx - ETL pipeline monitoring with status, throughput, errors
+  1076→
+  1077→- Rewrote AdminAiMarketplace.tsx with tab-synced adminSection via useUIStore
+  1078→  - Created ai-market/types.ts with shared interfaces and category colors
+  1079→  - Created ai-market/AiMarketOverview.tsx - installed count, popular categories, recent installations
+  1080→  - Created ai-market/Browse.tsx - agent cards with name/desc/category/rating, install button
+  1081→  - Created ai-market/Installed.tsx - installed agents with configure/enable/disable/uninstall
+  1082→  - Created ai-market/MyAgents.tsx - custom agent builder form with publish dialog
+  1083→
+  1084→- Rewrote AdminBlockchain.tsx with tab-synced adminSection via useUIStore
+  1085→  - Created blockchain/types.ts with shared interfaces and color maps
+  1086→  - Created blockchain/BlockchainOverview.tsx - certificates, chain products, verified steps
+  1087→  - Created blockchain/Certificates.tsx - certificate list with issue/revoke actions
+  1088→  - Created blockchain/SupplyChain.tsx - chain visualization with timeline, add step dialog
+  1089→  - Created blockchain/Verify.tsx - verify by certificate/chain ID with result display
+  1090→
+  1091→All modules use: 'use client', emerald primary, BDT currency, responsive, dark mode, loading skeletons
+  1092→Tab sync: TAB_CONFIG maps tab values to adminSection values, sectionToTab() resolves active tab
+  1093→Sub-components 100-250 lines each, named + default exports
+  1094→
+  1095→Stage Summary:
+  1096→- 5 modules fully refactored with sub-component architecture
+  1097→- 25 sub-components created across 5 module directories
+  1098→- 5 types.ts files with shared interfaces and color maps
+  1099→- All imports sorted alphabetically per lint rules
+  1100→- Only pre-existing lint errors remain (37 errors in other files)
+  1101→
+  1102→---
+  1103→
+  1104→## Task IDs: 44-48
+  1105→**Agent:** Module Developer
+  1106→**Date:** 2025-03-04
+  1107→
+  1108→### Modules 44-48: DevOps, Platform Market, Pricing Engine, Onboarding, Production Monitor
+  1109→
+  1110→#### Module 44 - DevOps
+  1111→- **AdminDevOps.tsx** - Rewritten with tab-synced sections (overview, deployments, infrastructure, scaling, disaster-recovery)
+  1112→- **Sub-components in devops/:**
+  1113→  - `Deployments.tsx` - Deployment list with version, environment, status badges, rollback action, new deploy dialog
+  1114→  - `Infrastructure.tsx` - Server/service list with CPU/memory/disk progress bars, health indicators, mock data fallback
+  1115→  - `Scaling.tsx` - Auto-scaling policies table with metric/target/replicas, toggle switches, scaling history timeline
+  1116→  - `DisasterRecovery.tsx` - DR plans table with RPO/RTO, test recovery button, restore points list
+  1117→  - `DevOpsOverview.tsx` - Summary cards (uptime, deployments, alerts, services), uptime/deployment area charts, service health bars
+  1118→
+  1119→#### Module 45 - Platform Market
+  1120→- **AdminPlatformMarketplace.tsx** - Rewritten with tab-synced sections (overview, extensions, installed, partners, reviews)
+  1121→- **Sub-components in platform-market/:**
+  1122→  - `Extensions.tsx` - Extension cards with search/filter by category, star ratings, install action, featured badges
+  1123→  - `Installed.tsx` - Installed extensions table with enable/disable switch, configure dialog, uninstall
+  1124→  - `Partners.tsx` - Partner list with tier badges (platinum/gold/silver/standard), add partner dialog
+  1125→  - `Reviews.tsx` - Review moderation queue with approve/reject, review detail dialog, severity badges
+  1126→  - `PlatformMarketOverview.tsx` - Summary cards (extensions, partners, revenue, installs), revenue bar chart, category distribution
+  1127→
+  1128→#### Module 46 - Pricing Engine
+  1129→- **AdminPricingEngine.tsx** - Rewritten with tab-synced sections (overview, plans, features, addons, coupons)
+  1130→- **Sub-components in pricing-engine/:**
+  1131→  - `Plans.tsx` - Plan cards (Free/Starter/Growth/Pro/Enterprise) with pricing, features checklist, subscriber count, popular badge
+  1132→  - `Features.tsx` - Feature gate table with category filter, min plan selector, add-on toggle, active switch
+  1133→  - `AddOns.tsx` - Add-on table with category/price/unit, create dialog, enable/disable switch
+  1134→  - `Coupons.tsx` - Coupon table with discount type badges, redemption counts, copy code, create dialog
+  1135→  - `PricingOverview.tsx` - MRR trend area chart, plan distribution pie chart, subscriber/ARPU/churn cards
+  1136→
+  1137→#### Module 47 - Onboarding
+  1138→- **AdminOnboarding.tsx** - Rewritten with tab-synced sections (overview, wizard, import, templates)
+  1139→- **Sub-components in onboarding/:**
+  1140→  - `Wizard.tsx` - 5-step wizard (Store Info → Products → Payments → Shipping → Launch) with progress bar and step indicators
+  1141→  - `Import.tsx` - CSV upload with field mapping, preview table, import history, platform connectors (Shopify/WooCommerce)
+  1142→  - `Templates.tsx` - 6 store templates (Fashion/Electronics/Grocery/Multi-Vendor/Minimal/Luxury) with preview dialog
+  1143→  - `OnboardingOverview.tsx` - Setup progress with completion %, checklist, quick start tips
+  1144→
+  1145→#### Module 48 - Production Monitor
+  1146→- **AdminProductionMonitor.tsx** - Rewritten with tab-synced sections (overview, metrics, alerts, golive)
+  1147→- **Sub-components in production-monitor/:**
+  1148→  - `Metrics.tsx` - System metrics dashboard (CPU/Memory/Disk/Network/Response/Throughput), CPU/throughput area charts
+  1149→  - `Alerts.tsx` - Alert list with severity (critical/warning/info), acknowledge/resolve actions, detail dialog
+  1150→  - `GoLive.tsx` - Go-live checklist with readiness score (SVG circle), categorized items, critical blocking, deploy button
+  1151→  - `ProductionMonitorOverview.tsx` - System status card, service health grid, uptime trend chart, recent incidents
+  1152→
+  1153→**Common patterns applied:**
+  1154→- All components use 'use client' directive
+  1155→- Tab sync with adminSection via SECTION_TAB mapping
+  1156→- Named + default exports
+  1157→- Emerald primary color, BDT currency
+  1158→- Dark mode support via Tailwind dark: classes
+  1159→- Loading skeletons for async content
+  1160→- Responsive grid layouts (sm/md/lg breakpoints)
+  1161→- Import order fixed per ESLint rules
+  1162→- No 'before declaration' errors (extracted fetch functions outside components)
+  1163→
+  1164→## 2026-06-13 — Modules 54-58 Implementation
+  1165→
+  1166→### Module 54 - Finance / CFO (AdminFinance.tsx)
+  1167→**Sub-components in finance/:**
+  1168→- `FinanceOverview.tsx` — Revenue, expenses, net income, cash balance cards + area chart trend
+  1169→- `Dashboard.tsx` — P&L summary bar chart, cash flow line chart, key ratios (gross/net margin, burn rate), runway calc
+  1170→- `Expenses.tsx` — Expense list with category filter, add/edit dialog, approval status badges, total calc
+  1171→- `Forecasting.tsx` — Revenue/expense forecast area chart, scenario selector (optimistic/realistic/pessimistic), assumptions table
+  1172→
+  1173→### Module 55 - Growth Analytics (AdminGrowthAnalytics.tsx)
+  1174→**Sub-components in growth-analytics/:**
+  1175→- `GrowthAnalyticsOverview.tsx` — Activation rate, retention, churn, NPS cards + trend charts
+  1176→- `Cohorts.tsx` — Cohort retention heatmap table, revenue per cohort bar chart
+  1177→- `Funnel.tsx` — Activation funnel visualization (sign up → purchase → repeat → advocate), drop-off analysis, conversion chart
+  1178→- `Usage.tsx` — DAU/MAU metrics, feature adoption progress bars, session duration bar chart
+  1179→
+  1180→### Module 56 - Launch (AdminLaunch.tsx)
+  1181→**Sub-components in launch/:**
+  1182→- `LaunchOverview.tsx` — Readiness score SVG ring, days to launch, category progress, critical items list
+  1183→- `Checklist.tsx` — Go-live checklist with Technical/Content/Marketing/Legal categories, toggle items, priority badges, filter
+  1184→- `Strategy.tsx` — Milestone timeline, team assignments grid, risk register with likelihood/impact
+  1185→- `Security.tsx` — Vulnerability scan results, SSL/TLS checks, penetration test status & score
+  1186→**AdminLayout.tsx updated:** Line 604 now routes 'launch' to AdminLaunch instead of AdminProductionMonitor
+  1187→
+  1188→### Module 57 - Settings (AdminSettings.tsx)
+  1189→**Sub-components in settings/:**
+  1190→- `SettingsOverview.tsx` — Quick access cards grid for all settings sections
+  1191→- `GeneralSettings.tsx` — Store name, tagline, logo URL, contact, address, timezone, currency
+  1192→- `EmailSettings.tsx` — SMTP config, email template toggles, test email button
+  1193→- `PaymentSettings.tsx` — Local gateways (bKash, Nagad, SSLCommerz) + international (Stripe, PayPal) with toggles & API keys
+  1194→- `SecuritySettings.tsx` — 2FA enforcement, session timeout, password policy, IP whitelist
+  1195→- `BrandingSettings.tsx` — Primary color picker with presets, font selector, logo/favicon URLs, custom CSS
+  1196→
+  1197→### Module 58 - View Store
+  1198→- Verified storefront files exist and export properly: HomePage.tsx, ShopPage.tsx, ProductDetailPage.tsx
+  1199→- Navigation via `useUIStore.getState().navigate('home')` already works in existing SPA setup
+  1200→- Fixed pre-existing bugs: AdminGlobalExpansion.tsx `Languages` naming conflict, AdminCompliance.tsx `Cookie` export mismatch
+  1201→
+  1202→### Common patterns applied:
+  1203→- 'use client' directive on all components
+  1204→- Tab-based navigation synced with adminSection via tabMap/reverseMap
+  1205→- Named + default exports
+  1206→- Emerald primary color, BDT currency
+  1207→- Responsive layouts (sm/md/lg breakpoints)
+  1208→- Dark mode via Tailwind dark: classes
+  1209→- Import order sorted alphabetically per ESLint rules
+  1210→
+  1211→## Modules 49-53: Support Ops, Sales Pipeline, Compliance, Global Expansion, Reliability
+  1212→
+  1213→**Date:** 2025-03-04
+  1214→**Task IDs:** 49-53
+  1215→
+  1216→### Module 49 - Support Ops (`AdminSupportOps.tsx`)
+  1217→- Rewrote main component with tab-based layout synced to `adminSection`
+  1218→- Created `support-ops/` sub-directory with 5 sub-components + types:
+  1219→  - `Tickets.tsx` - Support ticket table with priority, SLA countdown, assign/escalate actions
+  1220→  - `SLA.tsx` - SLA config table per priority with compliance chart, editable response/resolution times
+  1221→  - `Knowledge.tsx` - KB article management with search/filter, create dialog, helpful ratings
+  1222→  - `AIAgent.tsx` - AI agent cards with toggle, auto-respond, escalation threshold slider, KB training
+  1223→  - `SupportOpsOverview.tsx` - 4 metric cards, SLA compliance by priority, weekly ticket trend chart
+  1224→  - `types.ts` - Shared interfaces and color maps
+  1225→
+  1226→### Module 50 - Sales Pipeline (`AdminSalesPipeline.tsx`)
+  1227→- Rewrote main component with tab-based layout synced to `adminSection`
+  1228→- Created `sales-pipeline/` sub-directory with 5 sub-components + types:
+  1229→  - `Leads.tsx` - Lead table with source, score, assign, convert to deal actions
+  1230→  - `Deals.tsx` - Deal cards with stage, value, probability, move-to-next-stage actions
+  1231→  - `Commissions.tsx` - Commission by rep table with summary cards, payout history
+  1232→  - `Contracts.tsx` - Enterprise contract table with status filter, renew actions
+  1233→  - `SalesPipelineOverview.tsx` - Pipeline value/win rate/avg deal size, pipeline by stage, revenue forecast chart
+  1234→  - `types.ts` - Lead, Deal, Commission, Contract interfaces with color maps
+  1235→
+  1236→### Module 51 - Compliance (`AdminCompliance.tsx`)
+  1237→- Rewrote main component with tab-based layout synced to `adminSection`
+  1238→- Created `compliance/` sub-directory with 5 sub-components + types:
+  1239→  - `GDPR.tsx` - GDPR score, DPO info, data subject requests table, consent management, processing activities
+  1240→  - `Cookie.tsx` - Cookie banner settings, category toggles, consent log table
+  1241→  - `DataExport.tsx` - Export request table with process/complete/download/retry actions
+  1242→  - `Policies.tsx` - Policy table with create dialog, publish actions, version history
+  1243→  - `ComplianceOverview.tsx` - Compliance score/pending/policies/exports metrics, breakdown chart, recent activity
+  1244→  - `types.ts` - DSR, ConsentRecord, CookieCategory, DataExportRequest, Policy interfaces
+  1245→
+  1246→### Module 52 - Global Expansion (`AdminGlobalExpansion.tsx`)
+  1247→- Rewrote main component with tab-based layout synced to `adminSection`
+  1248→- Created `global-expansion/` sub-directory with 4 sub-components + types:
+  1249→  - `Regions.tsx` - Region cards with market size, revenue, settings toggles, activate/deactivate
+  1250→  - `Languages.tsx` - Language progress cards with RTL support, import/export buttons
+  1251→  - `Payments.tsx` - Payment methods table with region filter, enable/disable toggles
+  1252→  - `GlobalExpansionOverview.tsx` - Active regions/languages/methods/revenue, revenue by region chart, top countries
+  1253→  - `types.ts` - Region, Language, PaymentMethod interfaces with status colors
+  1254→
+  1255→### Module 53 - Reliability (`AdminReliability.tsx`)
+  1256→- Rewrote main component with tab-based layout synced to `adminSection`
+  1257→- Created `reliability/` sub-directory with 4 sub-components + types:
+  1258→  - `DisasterRecovery.tsx` - DR strategies table with RPO/RTO, backup health, test history
+  1259→  - `CircuitBreakers.tsx` - Breaker cards with state, failure/threshold, reset action
+  1260→  - `Failover.tsx` - Failover config cards with primary/secondary, auto-failover toggle, history table
+  1261→  - `ReliabilityOverview.tsx` - Uptime SLA/MTTR/incidents metrics, monthly uptime chart, recent incidents
+  1262→  - `types.ts` - DRStrategy, CircuitBreaker, FailoverConfig interfaces with state colors
+  1263→
+  1264→### Common Patterns Applied
+  1265→- `'use client'` on all components
+  1266→- Tab-based navigation synced with `useUIStore.adminSection`
+  1267→- Alphabetical import ordering (lint compliance)
+  1268→- Named + default exports on all sub-components
+  1269→- Emerald primary color, BDT currency, responsive, dark mode support
+  1270→- Loading skeletons on overview components
+  1271→- Each sub-component ~80-115 lines (concise, focused)
+  1272→---
+  1273→Task ID: 1-58
+  1274→Agent: Main Architect
+  1275→Task: Implement all 58 modules for ShopBD CommerceOS v6.0
+  1276→
+  1277→Work Log:
+  1278→- Module 1 (Dashboard): Rewrote AdminDashboard.tsx with 14 sub-components - KPI widgets, revenue/order/customer analytics, AI insights, real-time monitoring, activity timeline, notification center, quick actions
+  1279→- Module 2 (Products): Rewrote AdminProducts.tsx with tab-based layout synced to adminSection - ProductsAllTable, ProductAddForm (7-step wizard), ProductsCategories, ProductsBrands
+  1280→- Module 3 (Orders): Rewrote AdminOrders.tsx with OrderAnalytics, OrderListTable, OrderDetailView, StatusWorkflow, ReturnsManagement, RefundsTab
+  1281→- Module 4 (Customers): Rewrote AdminCustomers.tsx with CustomerList, CustomerProfile, CustomerGroups, PurchaseHistory, Segmentation, LoyaltyProgram, Referrals, CustomerAnalytics
+  1282→- Module 5 (Vendors): Rewrote AdminVendors.tsx with VendorDetailView, VendorOnboardingDialog, CommissionSystem, VendorPayouts, VendorAnalytics + AdminVendorApprovals
+  1283→- Module 6 (Inventory): Rewrote AdminInventory.tsx with InventoryDashboard, WarehousesTab, StockLogsTab, AdjustmentsTab, PurchaseOrdersTab, AlertsTab
+  1284→- Module 7 (Marketing): Rewrote AdminMarketing.tsx with MarketingAnalytics, CouponsManager, FlashDealsManager, GiftCardsManager, ReferralsManager, LoyaltyManager, AffiliatesManager, EmailCampaignsManager, PushNotificationsManager
+  1285→- Module 8 (Payments): Rewrote AdminPayments.tsx with AnalyticsTab, TransactionsTab, GatewaysTab, RefundsTab, WebhooksTab, SettlementTab
+  1286→- Module 9 (Shipping): Rewrote AdminShipping.tsx with ShippingAnalytics, Shipments, Tracking, CourierIntegration, ShippingZones, ShippingLabels
+  1287→- Modules 10-13 (CMS, AI Tools, Support, Security): All rewritten with comprehensive sub-components
+  1288→- Modules 14-18 (Analytics, Blog, Reviews, SaaS Platform, Theme Builder): All created/rewritten
+  1289→- Modules 19-23 (Analytics Pro, Headless API, Global Commerce, Marketplace, Security Pro): All rewritten
+  1290→- Modules 24-28 (Observability, Reports, AI Engine, Search, CRM): All rewritten
+  1291→- Modules 29-33 (ERP, HRM, DMS, Security Center, Comms Hub): All rewritten
+  1292→- Modules 34-38 (BI Platform, AI Copilot, Workflows, POS, Omnichannel): All rewritten
+  1293→- Modules 39-43 (WMS, Supply Chain, Data Lake, AI Market, Blockchain): All rewritten
+  1294→- Modules 44-48 (DevOps, Platform Market, Pricing Engine, Onboarding, Prod Monitor): All rewritten
+  1295→- Modules 49-53 (Support Ops, Sales Pipeline, Compliance, Global Expansion, Reliability): All rewritten
+  1296→- Modules 54-58 (Finance/CFO, Growth Analytics, Launch, Settings, View Store): All rewritten
+  1297→- Fixed 28 ESLint errors (import order, missing imports, variable hoisting)
+  1298→- Fixed CrmDashboard.tsx const reassignment error
+  1299→- Browser tested: Homepage loads, Admin panel loads with full sidebar, Products section works (All Products, Categories, Brands tabs), Dashboard works with KPI cards
+  1300→
+  1301→Stage Summary:
+  1302→- All 58 modules implemented with comprehensive sub-components
+  1303→- Each module has tab-based navigation synced with adminSection
+  1304→- ~200+ sub-components created across all modules
+  1305→- ~50+ API routes created/updated
+  1306→- Lint passes with 0 errors (800 warnings only)
+  1307→- Dev server running and serving pages successfully
+  1308→- Browser verification confirms admin panel and product pages work correctly
+  1309→- Previous client-side exception on Products page is now fixed
+  1310→---
+  1311→Task ID: cms-module
+  1312→Agent: main
+  1313→Task: Implement CMS module with real dynamic demo data (5+ entries per category)
+  1314→
+  1315→Work Log:
+  1316→- Examined existing codebase: UI components (AdminCms, CmsOverview, PagesTab, BannersTab, SlidersTab, MenusTab, BlocksTab) already built
+  1317→- Examined Prisma schema: CmsPage, CmsBlock, Banner, Slider, SliderItem, Menu, MenuItem models already defined
+  1318→- Examined API routes: All 5 CMS endpoints exist (pages, banners, sliders, menus, blocks) with GET/POST and [id] routes
+  1319→- Identified root problem: Database tables empty (0 entries per category)
+  1320→- Created seed API route at /api/cms/seed/route.ts with comprehensive demo data
+  1321→- Fixed critical bug in menu API routes: MenuItem children created via nested `children` relation didn't get `menuId` set automatically by Prisma
+  1322→- Fixed /api/cms/menus/route.ts POST handler to create parent items first, then children with explicit menuId + parentId
+  1323→- Fixed /api/cms/menus/[id]/route.ts PATCH handler with same approach
+  1324→- Successfully seeded: 7 Pages, 6 Banners, 5 Sliders, 5 Menus, 6 Blocks
+  1325→- Added sub-items to Main Navigation menu (Shop, Electronics, Fashion children)
+  1326→- Verified all tabs work in browser: Overview shows correct counts, Pages shows 7 entries, Banners shows 6, Sliders shows 5, Menus shows 5 with Menu Builder, Blocks shows 6
+  1327→- All API calls return 200 status, no console errors
+  1328→
+  1329→Stage Summary:
+  1330→- CMS module fully functional with real dynamic data
+  1331→- Seed endpoint: POST /api/cms/seed (idempotent - checks existing counts before seeding)
+  1332→- Demo data: 7 pages (About Us, Contact Us, Privacy Policy, Terms & Conditions, Shipping Policy, Return & Refund Policy, Sell on ShopBD), 6 banners, 5 sliders (with 2-4 slides each), 5 menus (Main Navigation with children, Footer, Mobile, Category Sidebar, Vendor Dashboard), 6 content blocks
+  1333→- Fixed critical Prisma menu creation bug affecting all menu CRUD operations
+  1334→
+  1335→---
+  1336→
+  1337→Task ID: 2-a
+  1338→Agent: User Management API Developer
+  1339→Task: Create User Management and RBAC API routes
+  1340→
+  1341→Work Log:
+  1342→- Read worklog.md, Prisma schema (User, Role, Permission, UserRole, RolePermission models), existing code patterns
+  1343→- Studied existing customers API routes for code style consistency
+  1344→- Created 10 API route files for User Management and RBAC:
+  1345→
+  1346→1. `/src/app/api/admin/users/route.ts` - GET (list with search/filter/sort/pagination) + POST (create user)
+  1347→   - GET: search by name/email/phone, filter by role/status, sort/order, date range, pagination
+  1348→   - GET: Returns users WITHOUT passwords, with userRoles (role details: label, color, priority)
+  1349→   - POST: SHA-256 password hashing, email uniqueness check, field validation
+  1350→
+  1351→2. `/src/app/api/admin/users/[id]/route.ts` - GET, PUT, DELETE single user
+  1352→   - GET: Full user details without password, with role details and counts
+  1353→   - PUT: Update any field, email change with uniqueness check, password re-hash, role/status change
+  1354→   - DELETE: Soft delete (status='banned') default, hard delete (?hard=true)
+  1355→
+  1356→3. `/src/app/api/admin/users/analytics/route.ts` - GET user analytics
+  1357→   - Stats: total, active, suspended, banned, inactive, new (30d), growth%, verification/2FA/activity rates
+  1358→   - Growth by month (12 months), role distribution with colors, status distribution
+  1359→   - Registration trend (30 days), department & country distribution (top 10)
+  1360→
+  1361→4. `/src/app/api/admin/users/bulk/route.ts` - POST bulk actions
+  1362→   - Actions: suspend, activate, delete, hard-delete, assign-role, remove-role
+  1363→   - Max 100 users per operation, validates existence, updates primary role field
+  1364→
+  1365→5. `/src/app/api/admin/users/export/route.ts` - GET export as CSV
+  1366→   - Same filters as list endpoint, proper CSV escaping, Content-Disposition header
+  1367→
+  1368→6. `/src/app/api/admin/roles/route.ts` - GET (list with permissions) + POST (create role)
+  1369→   - GET: Roles with permissions and user counts, optional includes
+  1370→   - POST: Create with optional permissionIds assignment
+  1371→
+  1372→7. `/src/app/api/admin/roles/[id]/route.ts` - GET, PUT, DELETE role
+  1373→   - GET: Permissions grouped by category
+  1374→   - PUT: System roles have restricted modification
+  1375→   - DELETE: Prevents deletion of system roles and roles with users
+  1376→
+  1377→8. `/src/app/api/admin/permissions/route.ts` - GET all permissions grouped by category
+  1378→   - Flat list + grouped with display labels and ordering
+  1379→
+  1380→9. `/src/app/api/admin/roles/[id]/permissions/route.ts` - PUT update role permissions
+  1381→   - Transaction-based replacement, validates permission IDs
+  1382→
+  1383→10. `/src/app/api/admin/roles/[id]/users/route.ts` - GET users with role, PUT assign/remove
+  1384→    - GET: Paginated user list for role, with search
+  1385→    - PUT: addUsers/removeUsers arrays, keeps primary role in sync
+  1386→
+  1387→- Fixed lint warnings: removed unused excludePassword helper, fixed non-null assertions in bulk route
+  1388→- All 10 new files pass lint with 0 errors and 0 warnings
+  1389→
+  1390→Stage Summary:
+  1391→- 10 API route files created covering User Management and RBAC
+  1392→- All routes follow project conventions: NextRequest/NextResponse, db import, try/catch, success/error JSON
+  1393→- Password hashing via crypto SHA-256 as specified
+  1394→- System roles protected from deletion and restricted modification
+  1395→- Primary role field synced with UserRole assignments
+  1396→- Lint passes cleanly for all new files
+  1397→
+  1398→---
+  1399→Task ID: 2-b
+  1400→Agent: Seed Data Developer
+  1401→Task: Overwrite /api/cms/seed/route.ts with comprehensive Enterprise Seed Data API
+  1402→
+  1403→Work Log:
+  1404→- Read existing seed route (875 lines), Prisma schema (Role, Permission, UserRole, RolePermission, CmsPage, CmsBlock, Banner, Slider, SliderItem, Menu, MenuItem models), and worklog
+  1405→- Designed and implemented comprehensive seeder with 9 data categories
+  1406→- Created complete seed route with all required data:
+  1407→
+  1408→1. ROLES (9): super_admin, admin, manager, staff, vendor, customer, support_agent, finance_manager, marketing_manager — all with isSystem: true, unique colors, priority ordering, and descriptive descriptions
+  1409→
+  1410→2. PERMISSIONS (306): Across 50+ categories including Dashboard, Products, Orders, Customers, Vendors, Inventory, Marketing, Payments, Shipping, CMS, AI Tools, Support, Security, Analytics, Blog, Reviews, SaaS Platform, Theme Builder, Analytics Pro, Headless API, Global Commerce, Marketplace, Security Pro, Observability, Reports, AI Engine, Search, CRM, ERP, HRM, DMS, Security Center, Comms Hub, BI Platform, AI Copilot, Workflows, POS, Omnichannel, WMS, Supply Chain, Data Lake, AI Market, Blockchain, DevOps, Platform Market, Pricing Engine, Onboarding, Prod Monitor, Support Ops, Sales Pipeline, Compliance, Global Expansion, Reliability, Finance, Growth Analytics, Launch, Settings, View Store, Users, Roles, Permissions — with View/Create/Edit/Delete/Approve/Export/Import/Manage types as appropriate
+  1411→
+  1412→3. ROLE PERMISSIONS (708): 
+  1413→   - Super Admin: ALL 306 permissions
+  1414→   - Admin: Most permissions except security_pro, security_center, observability, devops, compliance, reliability, and some system-level ones
+  1415→   - Manager: View/Create/Edit for Products, Orders, Customers, Inventory, CMS, Marketing, Dashboard, Analytics, Reports, Blog, Reviews
+  1416→   - Staff: View + Create for Products, Orders, Customers, Dashboard, Inventory; limited Edit for Products and Orders
+  1417→   - Vendor: Products view/create/edit, Orders view/create, Analytics view, Inventory view, Dashboard view, View Store
+  1418→   - Customer: View Store, Orders view, Products view, Reviews view/create, Support view/create, Search view
+  1419→   - Support Agent: Support all, Customers view, Orders view, Products view, Dashboard view, View Store, Reviews view
+  1420→   - Finance Manager: Payments all, Orders view/create/edit/export, Finance all, Analytics view/export, Reports view/export, BI Platform view/export, Growth Analytics view/export
+  1421→   - Marketing Manager: Marketing all, CMS view/create/edit/approve, Blog all, Analytics view/create/edit/export, Reports view/export, Reviews view/edit/approve, Growth Analytics view/export, Search view/edit
+  1422→
+  1423→4. DEMO USERS (25): 2 super_admin, 3 admin, 5 manager, 5 staff, 5 vendor, 5 customer — all with realistic Bangladeshi names, emails, phone numbers, company, job title, department, bio, full address, city, state, country, zipCode, lastLoginDevice; password hashed with crypto SHA-256
+  1424→
+  1425→5. CMS PAGES (7): About Us, Contact Us, Terms & Conditions, Privacy Policy, FAQ, Shipping Policy, Return Policy — each with rich HTML content, meta titles/descriptions, proper slugs, showInMenu flags, sort ordering
+  1426→
+  1427→6. CMS BANNERS (6): Using picsum.photos placeholder images with positions: home_top (2), home_bottom, sidebar, category_top, product_page — with date ranges, alt text, links, targets
+  1428→
+  1429→7. CMS SLIDERS (5): Main Hero Slider (4 items), Promo Slider (3 items), Category Slider (5 items), Brand Slider (4 items), Deal Slider (3 items) — total 19 SliderItems with images, titles, subtitles, links, sort orders
+  1430→
+  1431→8. CMS MENUS (5): Main Navigation (7 items + 3+4 children), Footer Menu 1 (5 items), Footer Menu 2 (5 items), Mobile Menu (8 items + 4 children), Sidebar Menu (7 items + 3 children) — total 46 MenuItems with nested children support
+  1432→
+  1433→9. CMS BLOCKS (5): Welcome Banner, Featured Categories, Newsletter Signup, Trust Badges, Footer Info — each with rich inline-styled HTML content
+  1434→
+  1435→- POST handler checks existing counts (skip if > 0) for each model — idempotent
+  1436→- Creates data in correct order: roles → permissions → rolePermissions → users → userRoles → CMS data
+  1437→- Returns counts of everything created
+  1438→- Fixed import order lint error (crypto before next/server)
+  1439→- Lint passes with 0 errors
+  1440→- Tested via curl: first run creates all data, second run correctly skips (returns 0 counts)
+  1441→
+  1442→Stage Summary:
+  1443→- Comprehensive Enterprise Seed Data API with 9 data categories and 1,126+ total records
+  1444→- All RBAC data: 9 roles, 306 permissions, 708 role-permission mappings, 25 users with 25 user-role assignments
+  1445→- All CMS data: 7 pages, 6 banners, 5 sliders with 19 items, 5 menus with 46 items, 5 blocks
+  1446→- Idempotent design — safe to run multiple times
+  1447→- Clean lint with 0 errors
+  1448→

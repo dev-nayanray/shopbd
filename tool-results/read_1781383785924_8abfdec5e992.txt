@@ -1,0 +1,620 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Folder,
+     5→  File,
+     6→  FileText,
+     7→  FileImage,
+     8→  FileSpreadsheet,
+     9→  FileCode,
+    10→  Download,
+    11→  Upload,
+    12→  Plus,
+    13→  Search,
+    14→  Filter,
+    15→  CheckCircle2,
+    16→  XCircle,
+    17→  Clock,
+    18→  Eye,
+    19→  Trash2,
+    20→  Lock,
+    21→  Unlock,
+    22→  ChevronRight,
+    23→  ChevronDown,
+    24→  FolderOpen,
+    25→  History,
+    26→  ShieldCheck,
+    27→  MoreHorizontal,
+    28→  Archive,
+    29→} from 'lucide-react';
+    30→import React, { useEffect, useState, useCallback } from 'react';
+    31→import { toast } from 'sonner';
+    32→import { Badge } from '@/components/ui/badge';
+    33→import { Button } from '@/components/ui/button';
+    34→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    35→import {
+    36→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    37→} from '@/components/ui/dialog';
+    38→import { Input } from '@/components/ui/input';
+    39→import { Label } from '@/components/ui/label';
+    40→import { ScrollArea } from '@/components/ui/scroll-area';
+    41→import {
+    42→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    43→} from '@/components/ui/select';
+    44→import { Separator } from '@/components/ui/separator';
+    45→import { Skeleton } from '@/components/ui/skeleton';
+    46→import {
+    47→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    48→} from '@/components/ui/table';
+    49→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    50→import { Textarea } from '@/components/ui/textarea';
+    51→import { formatDateTime, timeAgo } from '@/lib/utils-ecommerce';
+    52→
+    53→// ──── Types ────
+    54→interface DmsFolder {
+    55→  id: string;
+    56→  name: string;
+    57→  parentId: string | null;
+    58→  path: string;
+    59→  createdBy: string | null;
+    60→  createdAt: string;
+    61→  _count?: { files: number };
+    62→  children?: DmsFolder[];
+    63→  files?: { id: string }[];
+    64→}
+    65→
+    66→interface DmsFile {
+    67→  id: string;
+    68→  folderId: string | null;
+    69→  name: string;
+    70→  originalName: string;
+    71→  mimeType: string;
+    72→  size: number;
+    73→  version: number;
+    74→  isLocked: boolean;
+    75→  lockedBy: string | null;
+    76→  tags: string | null;
+    77→  updatedAt: string;
+    78→  createdAt: string;
+    79→  folder?: { name: string; path: string };
+    80→  _count?: { versions: number; approvals: number };
+    81→}
+    82→
+    83→interface FileVersion {
+    84→  id: string;
+    85→  version: number;
+    86→  size: number;
+    87→  changeNote: string | null;
+    88→  uploadedBy: string | null;
+    89→  createdAt: string;
+    90→}
+    91→
+    92→interface FileApproval {
+    93→  id: string;
+    94→  fileId: string;
+    95→  requestedBy: string | null;
+    96→  approvedBy: string | null;
+    97→  status: string;
+    98→  comment: string | null;
+    99→  createdAt: string;
+   100→}
+   101→
+   102→// ──── Helpers ────
+   103→const getFileIcon = (mimeType: string) => {
+   104→  if (mimeType.startsWith('image/')) return <FileImage className="size-4 text-pink-500" />;
+   105→  if (mimeType.includes('spreadsheet') || mimeType.includes('excel') || mimeType.includes('csv')) return <FileSpreadsheet className="size-4 text-emerald-500" />;
+   106→  if (mimeType.includes('pdf')) return <FileText className="size-4 text-red-500" />;
+   107→  if (mimeType.includes('code') || mimeType.includes('javascript') || mimeType.includes('json') || mimeType.includes('html')) return <FileCode className="size-4 text-purple-500" />;
+   108→  return <File className="size-4 text-gray-500" />;
+   109→};
+   110→
+   111→const formatFileSize = (bytes: number) => {
+   112→  if (bytes === 0) return '0 B';
+   113→  const k = 1024;
+   114→  const sizes = ['B', 'KB', 'MB', 'GB'];
+   115→  const i = Math.floor(Math.log(bytes) / Math.log(k));
+   116→  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+   117→};
+   118→
+   119→// ──── Component ────
+   120→export function AdminDms() {
+   121→  const [activeTab, setActiveTab] = useState('folders');
+   122→  const [loading, setLoading] = useState(true);
+   123→  const [search, setSearch] = useState('');
+   124→  const [filterMime, setFilterMime] = useState('');
+   125→
+   126→  // Data
+   127→  const [folders, setFolders] = useState<DmsFolder[]>([]);
+   128→  const [files, setFiles] = useState<DmsFile[]>([]);
+   129→  const [totalFiles, setTotalFiles] = useState(0);
+   130→  const [approvals, setApprovals] = useState<FileApproval[]>([]);
+   131→
+   132→  // Tree state
+   133→  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+   134→
+   135→  // Dialogs
+   136→  const [showFolderDialog, setShowFolderDialog] = useState(false);
+   137→  const [showFileDialog, setShowFileDialog] = useState(false);
+   138→  const [showFileDetail, setShowFileDetail] = useState<DmsFile | null>(null);
+   139→  const [fileVersions, setFileVersions] = useState<FileVersion[]>([]);
+   140→  const [fileApprovals, setFileApprovals] = useState<FileApproval[]>([]);
+   141→
+   142→  // Forms
+   143→  const [folderForm, setFolderForm] = useState({ name: '', parentId: '', path: '' });
+   144→  const [fileForm, setFileForm] = useState({ name: '', originalName: '', mimeType: 'application/pdf', size: 0, folderId: '', tags: '' });
+   145→
+   146→  const fetchFolders = useCallback(async () => {
+   147→    try {
+   148→      const res = await fetch('/api/dms/folders');
+   149→      if (res.ok) setFolders(await res.json());
+   150→    } catch { toast.error('Failed to fetch folders'); }
+   151→  }, []);
+   152→
+   153→  const fetchFiles = useCallback(async () => {
+   154→    try {
+   155→      const params = new URLSearchParams();
+   156→      if (search) params.set('search', search);
+   157→      if (filterMime) params.set('mimeType', filterMime);
+   158→      const res = await fetch(`/api/dms/files?${params}`);
+   159→      if (res.ok) {
+   160→        const data = await res.json();
+   161→        setFiles(data.files || []);
+   162→        setTotalFiles(data.total || 0);
+   163→      }
+   164→    } catch { toast.error('Failed to fetch files'); }
+   165→  }, [search, filterMime]);
+   166→
+   167→  const fetchPendingApprovals = useCallback(async () => {
+   168→    try {
+   169→      const allFiles = await fetch('/api/dms/files?limit=100');
+   170→      if (allFiles.ok) {
+   171→        const data = await allFiles.json();
+   172→        const pending: FileApproval[] = [];
+   173→        for (const f of (data.files || [])) {
+   174→          const appRes = await fetch(`/api/dms/files/${f.id}/approvals`);
+   175→          if (appRes.ok) {
+   176→            const apps = await appRes.json();
+   177→            apps.filter((a: FileApproval) => a.status === 'pending').forEach((a: FileApproval) => pending.push(a));
+   178→          }
+   179→        }
+   180→        setApprovals(pending);
+   181→      }
+   182→    } catch { /* silent */ }
+   183→  }, []);
+   184→
+   185→  /* eslint-disable react-hooks/set-state-in-effect */
+   186→  useEffect(() => {
+   187→    Promise.all([fetchFolders(), fetchFiles(), fetchPendingApprovals()]).finally(() => setLoading(false));
+   188→  }, []);
+   189→  /* eslint-enable react-hooks/set-state-in-effect */
+   190→
+   191→  const createFolder = async () => {
+   192→    try {
+   193→      const res = await fetch('/api/dms/folders', {
+   194→        method: 'POST',
+   195→        headers: { 'Content-Type': 'application/json' },
+   196→        body: JSON.stringify({ ...folderForm, path: `/${folderForm.name}` }),
+   197→      });
+   198→      if (res.ok) { toast.success('Folder created'); setShowFolderDialog(false); fetchFolders(); }
+   199→    } catch { toast.error('Failed to create folder'); }
+   200→  };
+   201→
+   202→  const createFile = async () => {
+   203→    try {
+   204→      const res = await fetch('/api/dms/files', {
+   205→        method: 'POST',
+   206→        headers: { 'Content-Type': 'application/json' },
+   207→        body: JSON.stringify(fileForm),
+   208→      });
+   209→      if (res.ok) { toast.success('File metadata created'); setShowFileDialog(false); fetchFiles(); }
+   210→    } catch { toast.error('Failed to create file'); }
+   211→  };
+   212→
+   213→  const openFileDetail = async (file: DmsFile) => {
+   214→    setShowFileDetail(file);
+   215→    try {
+   216→      const [vRes, aRes] = await Promise.all([
+   217→        fetch(`/api/dms/files/${file.id}/versions`),
+   218→        fetch(`/api/dms/files/${file.id}/approvals`),
+   219→      ]);
+   220→      if (vRes.ok) setFileVersions(await vRes.json());
+   221→      if (aRes.ok) setFileApprovals(await aRes.json());
+   222→    } catch { /* silent */ }
+   223→  };
+   224→
+   225→  const handleApproval = async (approvalId: string, fileId: string, status: string) => {
+   226→    try {
+   227→      const res = await fetch(`/api/dms/files/${fileId}/approvals`, {
+   228→        method: 'POST',
+   229→        headers: { 'Content-Type': 'application/json' },
+   230→        body: JSON.stringify({ approvedBy: 'admin', status, comment: status === 'approved' ? 'Approved by admin' : 'Rejected by admin' }),
+   231→      });
+   232→      if (res.ok) { toast.success(`File ${status}`); fetchPendingApprovals(); }
+   233→    } catch { toast.error('Failed to update approval'); }
+   234→  };
+   235→
+   236→  const deleteFile = async (id: string) => {
+   237→    try {
+   238→      const res = await fetch(`/api/dms/files/${id}`, { method: 'DELETE' });
+   239→      if (res.ok) { toast.success('File deleted'); setShowFileDetail(null); fetchFiles(); }
+   240→    } catch { toast.error('Failed to delete file'); }
+   241→  };
+   242→
+   243→  const toggleFolder = (id: string) => {
+   244→    setExpandedFolders(prev => {
+   245→      const next = new Set(prev);
+   246→      if (next.has(id)) next.delete(id); else next.add(id);
+   247→      return next;
+   248→    });
+   249→  };
+   250→
+   251→  // Build folder tree
+   252→  const buildTree = (items: DmsFolder[], parentId: string | null = null): (DmsFolder & { children: DmsFolder[] })[] => {
+   253→    return items
+   254→      .filter(f => f.parentId === parentId)
+   255→      .map(f => ({ ...f, children: buildTree(items, f.id) }));
+   256→  };
+   257→
+   258→  const renderTree = (items: (DmsFolder & { children: DmsFolder[] })[], depth = 0): React.ReactNode[] => {
+   259→    return items.map(folder => {
+   260→      const isExpanded = expandedFolders.has(folder.id);
+   261→      const fileCount = folder._count?.files ?? 0;
+   262→      return (
+   263→        <div key={folder.id}>
+   264→          <div
+   265→            className="flex items-center gap-2 py-2 px-3 hover:bg-muted/50 rounded-md cursor-pointer"
+   266→            style={{ paddingLeft: `${depth * 24 + 12}px` }}
+   267→            onClick={() => toggleFolder(folder.id)}
+   268→          >
+   269→            {folder.children.length > 0 ? (
+   270→              isExpanded ? <ChevronDown className="size-4 text-muted-foreground" /> : <ChevronRight className="size-4 text-muted-foreground" />
+   271→            ) : (
+   272→              <span className="w-4" />
+   273→            )}
+   274→            {isExpanded ? (
+   275→              <FolderOpen className="size-4 text-amber-500" />
+   276→            ) : (
+   277→              <Folder className="size-4 text-amber-500" />
+   278→            )}
+   279→            <span className="text-sm font-medium flex-1">{folder.name}</span>
+   280→            <Badge variant="outline" className="text-xs">{fileCount}</Badge>
+   281→          </div>
+   282→          {isExpanded && folder.children && folder.children.length > 0 && renderTree(folder.children as (DmsFolder & { children: DmsFolder[] })[], depth + 1)}
+   283→        </div>
+   284→      );
+   285→    });
+   286→  };
+   287→
+   288→  const recentFiles = [...files].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 10);
+   289→
+   290→  if (loading) {
+   291→    return (
+   292→      <div className="p-6 space-y-4">
+   293→        <Skeleton className="h-8 w-64" />
+   294→        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+   295→          {[1, 2, 3].map(i => <Skeleton key={i} className="h-40" />)}
+   296→        </div>
+   297→      </div>
+   298→    );
+   299→  }
+   300→
+   301→  const folderTree = buildTree(folders);
+   302→
+   303→  return (
+   304→    <div className="p-4 md:p-6 space-y-6">
+   305→      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+   306→        <div>
+   307→          <h1 className="text-2xl font-bold">Document Management</h1>
+   308→          <p className="text-muted-foreground text-sm">Manage files, folders, versions, and approvals</p>
+   309→        </div>
+   310→      </div>
+   311→
+   312→      <Tabs value={activeTab} onValueChange={setActiveTab}>
+   313→        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+   314→          <TabsTrigger value="folders" className="gap-1.5"><Folder className="size-4" />Folders</TabsTrigger>
+   315→          <TabsTrigger value="files" className="gap-1.5"><File className="size-4" />Files</TabsTrigger>
+   316→          <TabsTrigger value="approvals" className="gap-1.5"><ShieldCheck className="size-4" />Approvals</TabsTrigger>
+   317→          <TabsTrigger value="recent" className="gap-1.5"><Clock className="size-4" />Recent</TabsTrigger>
+   318→        </TabsList>
+   319→
+   320→        {/* ── Folders Tab (Tree View) ── */}
+   321→        <TabsContent value="folders" className="space-y-4">
+   322→          <div className="flex justify-between items-center">
+   323→            <p className="text-sm text-muted-foreground">{folders.length} folders</p>
+   324→            <Button onClick={() => setShowFolderDialog(true)} className="gap-1.5"><Plus className="size-4" /> New Folder</Button>
+   325→          </div>
+   326→          <Card>
+   327→            <CardContent className="p-2">
+   328→              <ScrollArea className="h-96">
+   329→                {folderTree.length > 0 ? renderTree(folderTree) : (
+   330→                  <div className="text-center py-12 text-muted-foreground">
+   331→                    <Folder className="size-10 mx-auto mb-3 text-muted-foreground/50" />
+   332→                    <p>No folders yet. Create one to get started.</p>
+   333→                  </div>
+   334→                )}
+   335→              </ScrollArea>
+   336→            </CardContent>
+   337→          </Card>
+   338→        </TabsContent>
+   339→
+   340→        {/* ── Files Tab (List with Filters) ── */}
+   341→        <TabsContent value="files" className="space-y-4">
+   342→          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   343→            <div className="flex gap-2 flex-1 max-w-md">
+   344→              <div className="relative flex-1">
+   345→                <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+   346→                <Input placeholder="Search files..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-9" />
+   347→              </div>
+   348→              <Select value={filterMime} onValueChange={setFilterMime}>
+   349→                <SelectTrigger className="w-36 h-9"><SelectValue placeholder="All types" /></SelectTrigger>
+   350→                <SelectContent>
+   351→                  <SelectItem value="">All types</SelectItem>
+   352→                  <SelectItem value="image">Images</SelectItem>
+   353→                  <SelectItem value="pdf">PDFs</SelectItem>
+   354→                  <SelectItem value="spreadsheet">Spreadsheets</SelectItem>
+   355→                  <SelectItem value="text">Text</SelectItem>
+   356→                </SelectContent>
+   357→              </Select>
+   358→            </div>
+   359→            <Button onClick={() => setShowFileDialog(true)} className="gap-1.5"><Upload className="size-4" /> Upload</Button>
+   360→          </div>
+   361→
+   362→          <Card>
+   363→            <Table>
+   364→              <TableHeader>
+   365→                <TableRow>
+   366→                  <TableHead>Name</TableHead>
+   367→                  <TableHead>Type</TableHead>
+   368→                  <TableHead>Size</TableHead>
+   369→                  <TableHead>Version</TableHead>
+   370→                  <TableHead>Folder</TableHead>
+   371→                  <TableHead>Modified</TableHead>
+   372→                  <TableHead>Actions</TableHead>
+   373→                </TableRow>
+   374→              </TableHeader>
+   375→              <TableBody>
+   376→                {files.map(f => (
+   377→                  <TableRow key={f.id} className="cursor-pointer" onClick={() => openFileDetail(f)}>
+   378→                    <TableCell className="font-medium">
+   379→                      <div className="flex items-center gap-2">
+   380→                        {getFileIcon(f.mimeType)}
+   381→                        {f.isLocked && <Lock className="size-3 text-amber-500" />}
+   382→                        {f.name}
+   383→                      </div>
+   384→                    </TableCell>
+   385→                    <TableCell><Badge variant="outline" className="text-xs">{f.mimeType.split('/').pop()}</Badge></TableCell>
+   386→                    <TableCell className="text-sm">{formatFileSize(f.size)}</TableCell>
+   387→                    <TableCell className="text-sm">v{f.version}</TableCell>
+   388→                    <TableCell className="text-sm text-muted-foreground">{f.folder?.name || '—'}</TableCell>
+   389→                    <TableCell className="text-sm text-muted-foreground">{timeAgo(f.updatedAt)}</TableCell>
+   390→                    <TableCell>
+   391→                      <Button size="sm" variant="ghost" className="h-7" onClick={(e) => { e.stopPropagation(); openFileDetail(f); }}>
+   392→                        <Eye className="size-3" />
+   393→                      </Button>
+   394→                    </TableCell>
+   395→                  </TableRow>
+   396→                ))}
+   397→                {files.length === 0 && (
+   398→                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No files found</TableCell></TableRow>
+   399→                )}
+   400→              </TableBody>
+   401→            </Table>
+   402→          </Card>
+   403→          <p className="text-sm text-muted-foreground">{totalFiles} total files</p>
+   404→        </TabsContent>
+   405→
+   406→        {/* ── Approvals Tab (Pending Queue) ── */}
+   407→        <TabsContent value="approvals" className="space-y-4">
+   408→          <Card>
+   409→            <CardHeader className="pb-2">
+   410→              <CardTitle className="text-base flex items-center gap-2">
+   411→                <ShieldCheck className="size-5 text-amber-500" />
+   412→                Pending Approvals ({approvals.length})
+   413→              </CardTitle>
+   414→            </CardHeader>
+   415→            <CardContent>
+   416→              {approvals.length === 0 ? (
+   417→                <div className="text-center py-12 text-muted-foreground">
+   418→                  <CheckCircle2 className="size-10 mx-auto mb-3 text-emerald-400" />
+   419→                  <p>All caught up! No pending approvals.</p>
+   420→                </div>
+   421→              ) : (
+   422→                <div className="space-y-3">
+   423→                  {approvals.map(a => (
+   424→                    <div key={a.id} className="flex items-center justify-between p-3 border rounded-lg">
+   425→                      <div className="flex-1 min-w-0">
+   426→                        <p className="text-sm font-medium">File ID: {a.fileId}</p>
+   427→                        <p className="text-xs text-muted-foreground">Requested by: {a.requestedBy || 'Unknown'} | {timeAgo(a.createdAt)}</p>
+   428→                        {a.comment && <p className="text-xs text-muted-foreground mt-1">{a.comment}</p>}
+   429→                      </div>
+   430→                      <div className="flex gap-2 ml-4">
+   431→                        <Button size="sm" className="h-8 gap-1 bg-emerald-600 hover:bg-emerald-700" onClick={() => handleApproval(a.id, a.fileId, 'approved')}>
+   432→                          <CheckCircle2 className="size-3" /> Approve
+   433→                        </Button>
+   434→                        <Button size="sm" variant="outline" className="h-8 gap-1 text-red-600" onClick={() => handleApproval(a.id, a.fileId, 'rejected')}>
+   435→                          <XCircle className="size-3" /> Reject
+   436→                        </Button>
+   437→                      </div>
+   438→                    </div>
+   439→                  ))}
+   440→                </div>
+   441→              )}
+   442→            </CardContent>
+   443→          </Card>
+   444→        </TabsContent>
+   445→
+   446→        {/* ── Recent Tab ── */}
+   447→        <TabsContent value="recent" className="space-y-4">
+   448→          <Card>
+   449→            <CardHeader className="pb-2"><CardTitle className="text-base">Recently Modified</CardTitle></CardHeader>
+   450→            <CardContent>
+   451→              <div className="space-y-2">
+   452→                {recentFiles.map(f => (
+   453→                  <div key={f.id} className="flex items-center gap-3 p-2 hover:bg-muted/50 rounded-md cursor-pointer" onClick={() => openFileDetail(f)}>
+   454→                    {getFileIcon(f.mimeType)}
+   455→                    <div className="flex-1 min-w-0">
+   456→                      <p className="text-sm font-medium truncate">{f.name}</p>
+   457→                      <p className="text-xs text-muted-foreground">{formatFileSize(f.size)} · v{f.version} · {timeAgo(f.updatedAt)}</p>
+   458→                    </div>
+   459→                    {f.isLocked && <Lock className="size-3 text-amber-500" />}
+   460→                  </div>
+   461→                ))}
+   462→                {recentFiles.length === 0 && (
+   463→                  <p className="text-center text-muted-foreground py-8">No recent files</p>
+   464→                )}
+   465→              </div>
+   466→            </CardContent>
+   467→          </Card>
+   468→        </TabsContent>
+   469→      </Tabs>
+   470→
+   471→      {/* ── Create Folder Dialog ── */}
+   472→      <Dialog open={showFolderDialog} onOpenChange={setShowFolderDialog}>
+   473→        <DialogContent>
+   474→          <DialogHeader><DialogTitle>Create Folder</DialogTitle><DialogDescription>Add a new folder to organize documents</DialogDescription></DialogHeader>
+   475→          <div className="space-y-4">
+   476→            <div className="space-y-2"><Label>Name</Label><Input value={folderForm.name} onChange={(e) => setFolderForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Invoices 2024" /></div>
+   477→            <div className="space-y-2">
+   478→              <Label>Parent Folder</Label>
+   479→              <Select value={folderForm.parentId} onValueChange={(v) => setFolderForm(f => ({ ...f, parentId: v }))}>
+   480→                <SelectTrigger><SelectValue placeholder="Root (no parent)" /></SelectTrigger>
+   481→                <SelectContent>
+   482→                  <SelectItem value="none">Root (no parent)</SelectItem>
+   483→                  {folders.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+   484→                </SelectContent>
+   485→              </Select>
+   486→            </div>
+   487→            <Button onClick={createFolder} className="w-full" disabled={!folderForm.name}>Create Folder</Button>
+   488→          </div>
+   489→        </DialogContent>
+   490→      </Dialog>
+   491→
+   492→      {/* ── Upload File Dialog ── */}
+   493→      <Dialog open={showFileDialog} onOpenChange={setShowFileDialog}>
+   494→        <DialogContent>
+   495→          <DialogHeader><DialogTitle>Upload File</DialogTitle><DialogDescription>Add file metadata to the system</DialogDescription></DialogHeader>
+   496→          <div className="space-y-4">
+   497→            <div className="space-y-2"><Label>File Name</Label><Input value={fileForm.name} onChange={(e) => setFileForm(f => ({ ...f, name: e.target.value }))} placeholder="report-q1.pdf" /></div>
+   498→            <div className="space-y-2"><Label>Original Name</Label><Input value={fileForm.originalName} onChange={(e) => setFileForm(f => ({ ...f, originalName: e.target.value }))} placeholder="Q1 Financial Report.pdf" /></div>
+   499→            <div className="grid grid-cols-2 gap-3">
+   500→              <div className="space-y-2">
+   501→                <Label>MIME Type</Label>
+   502→                <Select value={fileForm.mimeType} onValueChange={(v) => setFileForm(f => ({ ...f, mimeType: v }))}>
+   503→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   504→                  <SelectContent>
+   505→                    <SelectItem value="application/pdf">PDF</SelectItem>
+   506→                    <SelectItem value="image/png">PNG Image</SelectItem>
+   507→                    <SelectItem value="image/jpeg">JPEG Image</SelectItem>
+   508→                    <SelectItem value="text/csv">CSV</SelectItem>
+   509→                    <SelectItem value="application/json">JSON</SelectItem>
+   510→                  </SelectContent>
+   511→                </Select>
+   512→              </div>
+   513→              <div className="space-y-2"><Label>Size (bytes)</Label><Input type="number" value={fileForm.size} onChange={(e) => setFileForm(f => ({ ...f, size: parseInt(e.target.value) || 0 }))} /></div>
+   514→            </div>
+   515→            <div className="space-y-2">
+   516→              <Label>Folder</Label>
+   517→              <Select value={fileForm.folderId} onValueChange={(v) => setFileForm(f => ({ ...f, folderId: v }))}>
+   518→                <SelectTrigger><SelectValue placeholder="No folder" /></SelectTrigger>
+   519→                <SelectContent>
+   520→                  <SelectItem value="none">No folder</SelectItem>
+   521→                  {folders.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+   522→                </SelectContent>
+   523→              </Select>
+   524→            </div>
+   525→            <div className="space-y-2"><Label>Tags (comma separated)</Label><Input value={fileForm.tags} onChange={(e) => setFileForm(f => ({ ...f, tags: e.target.value }))} placeholder="invoice, finance, Q1" /></div>
+   526→            <Button onClick={createFile} className="w-full" disabled={!fileForm.name}>Upload File</Button>
+   527→          </div>
+   528→        </DialogContent>
+   529→      </Dialog>
+   530→
+   531→      {/* ── File Detail Dialog ── */}
+   532→      <Dialog open={!!showFileDetail} onOpenChange={() => setShowFileDetail(null)}>
+   533→        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+   534→          {showFileDetail && (
+   535→            <>
+   536→              <DialogHeader>
+   537→                <DialogTitle className="flex items-center gap-2">
+   538→                  {getFileIcon(showFileDetail.mimeType)}
+   539→                  {showFileDetail.name}
+   540→                  {showFileDetail.isLocked && <Badge className="bg-amber-100 text-amber-700"><Lock className="size-3 mr-1" />Locked</Badge>}
+   541→                </DialogTitle>
+   542→                <DialogDescription>v{showFileDetail.version} · {formatFileSize(showFileDetail.size)} · {showFileDetail.mimeType}</DialogDescription>
+   543→              </DialogHeader>
+   544→              <div className="space-y-4">
+   545→                <div className="grid grid-cols-2 gap-3 text-sm">
+   546→                  <div><span className="text-muted-foreground">Folder:</span> {showFileDetail.folder?.name || 'Root'}</div>
+   547→                  <div><span className="text-muted-foreground">Created:</span> {formatDateTime(showFileDetail.createdAt)}</div>
+   548→                  <div><span className="text-muted-foreground">Modified:</span> {formatDateTime(showFileDetail.updatedAt)}</div>
+   549→                  <div><span className="text-muted-foreground">Tags:</span> {showFileDetail.tags || 'None'}</div>
+   550→                </div>
+   551→
+   552→                <Separator />
+   553→
+   554→                {/* Versions */}
+   555→                <div>
+   556→                  <h4 className="text-sm font-medium mb-2 flex items-center gap-1"><History className="size-4" />Version History</h4>
+   557→                  {fileVersions.length > 0 ? (
+   558→                    <div className="space-y-2">
+   559→                      {fileVersions.map(v => (
+   560→                        <div key={v.id} className="flex items-center justify-between p-2 bg-muted/50 rounded text-sm">
+   561→                          <div>
+   562→                            <span className="font-medium">v{v.version}</span>
+   563→                            {v.changeNote && <span className="text-muted-foreground ml-2">— {v.changeNote}</span>}
+   564→                          </div>
+   565→                          <span className="text-xs text-muted-foreground">{formatFileSize(v.size)}</span>
+   566→                        </div>
+   567→                      ))}
+   568→                    </div>
+   569→                  ) : <p className="text-sm text-muted-foreground">No version history</p>}
+   570→                </div>
+   571→
+   572→                <Separator />
+   573→
+   574→                {/* Approvals */}
+   575→                <div>
+   576→                  <h4 className="text-sm font-medium mb-2 flex items-center gap-1"><ShieldCheck className="size-4" />Approvals</h4>
+   577→                  {fileApprovals.length > 0 ? (
+   578→                    <div className="space-y-2">
+   579→                      {fileApprovals.map(a => (
+   580→                        <div key={a.id} className="flex items-center justify-between p-2 bg-muted/50 rounded text-sm">
+   581→                          <div>
+   582→                            <Badge className={a.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : a.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
+   583→                              {a.status}
+   584→                            </Badge>
+   585→                            {a.comment && <span className="text-muted-foreground ml-2">{a.comment}</span>}
+   586→                          </div>
+   587→                        </div>
+   588→                      ))}
+   589→                    </div>
+   590→                  ) : <p className="text-sm text-muted-foreground">No approval requests</p>}
+   591→                </div>
+   592→
+   593→                <div className="flex gap-2 justify-end">
+   594→                  <Button variant="outline" size="sm" onClick={async () => {
+   595→                    try {
+   596→                      const res = await fetch(`/api/dms/files/${showFileDetail.id}`, {
+   597→                        method: 'PUT',
+   598→                        headers: { 'Content-Type': 'application/json' },
+   599→                        body: JSON.stringify({ isLocked: !showFileDetail.isLocked, lockedBy: showFileDetail.isLocked ? null : 'admin' }),
+   600→                      });
+   601→                      if (res.ok) { toast.success(showFileDetail.isLocked ? 'File unlocked' : 'File locked'); fetchFiles(); }
+   602→                    } catch { toast.error('Failed to toggle lock'); }
+   603→                  }} className="gap-1">
+   604→                    {showFileDetail.isLocked ? <><Unlock className="size-3" />Unlock</> : <><Lock className="size-3" />Lock</>}
+   605→                  </Button>
+   606→                  <Button variant="outline" size="sm" onClick={() => deleteFile(showFileDetail.id)} className="gap-1 text-red-600">
+   607→                    <Trash2 className="size-3" />Delete
+   608→                  </Button>
+   609→                </div>
+   610→              </div>
+   611→            </>
+   612→          )}
+   613→        </DialogContent>
+   614→      </Dialog>
+   615→    </div>
+   616→  );
+   617→}
+   618→
+   619→export default AdminDms;
+   620→

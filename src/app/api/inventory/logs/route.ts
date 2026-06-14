@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
   try {
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const validTypes = ['in', 'out', 'adjustment', 'return', 'purchase_order'];
+    const validTypes = ['in', 'out', 'adjustment', 'return', 'purchase_order', 'sale', 'restock', 'transfer'];
     if (!validTypes.includes(type)) {
       return NextResponse.json(
         { success: false, error: `Invalid type. Must be: ${validTypes.join(', ')}` },
@@ -90,16 +90,15 @@ export async function POST(request: NextRequest) {
     const previousStock = product.stock;
     let newStock: number;
 
-    if (type === 'in' || type === 'return' || type === 'purchase_order') {
+    if (type === 'in' || type === 'return' || type === 'purchase_order' || type === 'restock') {
       newStock = previousStock + quantity;
-    } else if (type === 'out') {
+    } else if (type === 'out' || type === 'sale') {
       newStock = Math.max(0, previousStock - quantity);
     } else {
-      // adjustment: quantity is the delta (positive or negative)
+      // adjustment/transfer: quantity is the delta
       newStock = Math.max(0, previousStock + quantity);
     }
 
-    // Create log and update product stock
     const [log] = await Promise.all([
       db.inventoryLog.create({
         data: {

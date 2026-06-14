@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
   try {
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
 
     // Calculate subtotal
     let subtotal = 0;
-    const orderItemsData = [];
+    const orderItemsData: { productId: string; variationId: string | null; productName: string; productSku: string; productImage: string | null; quantity: number; unitPrice: number; totalPrice: number; attributes: string | null }[] = [];
 
     for (const item of items) {
       const product = products.find((p) => p.id === item.productId);

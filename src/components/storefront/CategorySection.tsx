@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUIStore } from '@/stores/ui-store';
 import { CATEGORY_ICONS } from '@/lib/utils-ecommerce';
+import { useUIStore } from '@/stores/ui-store';
 import type { Category } from '@/types';
 
 export default function CategorySection() {

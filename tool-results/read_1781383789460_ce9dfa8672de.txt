@@ -1,0 +1,763 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Globe,
+     5→  Package,
+     6→  ShoppingCart,
+     7→  FileText,
+     8→  Plus,
+     9→  Search,
+    10→  MoreHorizontal,
+    11→  RefreshCw,
+    12→  CheckCircle2,
+    13→  XCircle,
+    14→  AlertTriangle,
+    15→  Link2,
+    16→  Unlink,
+    17→  Eye,
+    18→  RotateCcw,
+    19→  ChevronLeft,
+    20→  ChevronRight,
+    21→  ArrowRightLeft,
+    22→} from 'lucide-react';
+    23→import React, { useEffect, useState, useCallback } from 'react';
+    24→import { toast } from 'sonner';
+    25→import { Badge } from '@/components/ui/badge';
+    26→import { Button } from '@/components/ui/button';
+    27→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    28→import {
+    29→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    30→} from '@/components/ui/dialog';
+    31→import {
+    32→  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+    33→} from '@/components/ui/dropdown-menu';
+    34→import { Input } from '@/components/ui/input';
+    35→import { Label } from '@/components/ui/label';
+    36→import {
+    37→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    38→} from '@/components/ui/select';
+    39→import { Separator } from '@/components/ui/separator';
+    40→import { Skeleton } from '@/components/ui/skeleton';
+    41→import {
+    42→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    43→} from '@/components/ui/table';
+    44→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    45→import { Textarea } from '@/components/ui/textarea';
+    46→import { formatDateTime, formatDate, timeAgo } from '@/lib/utils-ecommerce';
+    47→import { useUIStore } from '@/stores/ui-store';
+    48→
+    49→type OmnichannelTab = 'channels' | 'product-sync' | 'order-sync' | 'sync-logs';
+    50→
+    51→interface ChannelIntegration {
+    52→  id: string;
+    53→  platform: string;
+    54→  name: string;
+    55→  status: string;
+    56→  credentials: string | null;
+    57→  settings: string | null;
+    58→  lastSyncAt: string | null;
+    59→  syncErrors: number;
+    60→  createdAt: string;
+    61→  _count?: { syncLogs: number };
+    62→  syncLogs?: Array<{ id: string; syncType: string; status: string; createdAt: string }>;
+    63→}
+    64→
+    65→interface SyncLog {
+    66→  id: string;
+    67→  integrationId: string;
+    68→  syncType: string;
+    69→  status: string;
+    70→  recordsTotal: number;
+    71→  recordsSynced: number;
+    72→  errors: string | null;
+    73→  startedAt: string;
+    74→  completedAt: string | null;
+    75→  createdAt: string;
+    76→  integration?: { id: string; platform: string; name: string };
+    77→}
+    78→
+    79→const PLATFORM_INFO: Record<string, { name: string; color: string; icon: string }> = {
+    80→  facebook: { name: 'Facebook', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400', icon: '📘' },
+    81→  instagram: { name: 'Instagram', color: 'bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-400', icon: '📷' },
+    82→  tiktok: { name: 'TikTok', color: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400', icon: '🎵' },
+    83→  whatsapp: { name: 'WhatsApp', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400', icon: '💬' },
+    84→  google_shopping: { name: 'Google Shopping', color: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400', icon: '🛒' },
+    85→  amazon: { name: 'Amazon', color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400', icon: '📦' },
+    86→  ebay: { name: 'eBay', color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400', icon: '🏷️' },
+    87→};
+    88→
+    89→export function AdminOmnichannel() {
+    90→  const adminSection = useUIStore((s) => s.adminSection);
+    91→
+    92→  const getTabFromSection = (): OmnichannelTab => {
+    93→    if (adminSection === 'omnichannel-product-sync') return 'product-sync';
+    94→    if (adminSection === 'omnichannel-order-sync') return 'order-sync';
+    95→    if (adminSection === 'omnichannel-sync-logs') return 'sync-logs';
+    96→    return 'channels';
+    97→  };
+    98→  const [activeTab, setActiveTab] = useState<OmnichannelTab>(getTabFromSection);
+    99→  const currentDerivedTab = getTabFromSection();
+   100→  if (activeTab !== currentDerivedTab) {
+   101→    setActiveTab(currentDerivedTab);
+   102→  }
+   103→
+   104→  return (
+   105→    <div className="p-4 lg:p-6 space-y-6">
+   106→      <div className="flex items-center justify-between">
+   107→        <div>
+   108→          <h1 className="text-2xl font-bold tracking-tight">Omnichannel Commerce</h1>
+   109→          <p className="text-muted-foreground">Manage sales channels, sync products & orders across platforms</p>
+   110→        </div>
+   111→      </div>
+   112→
+   113→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as OmnichannelTab)}>
+   114→        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+   115→          <TabsTrigger value="channels"><Globe className="h-4 w-4 mr-1.5 hidden sm:inline" />Channels</TabsTrigger>
+   116→          <TabsTrigger value="product-sync"><Package className="h-4 w-4 mr-1.5 hidden sm:inline" />Product Sync</TabsTrigger>
+   117→          <TabsTrigger value="order-sync"><ShoppingCart className="h-4 w-4 mr-1.5 hidden sm:inline" />Order Sync</TabsTrigger>
+   118→          <TabsTrigger value="sync-logs"><FileText className="h-4 w-4 mr-1.5 hidden sm:inline" />Sync Logs</TabsTrigger>
+   119→        </TabsList>
+   120→
+   121→        <TabsContent value="channels" className="mt-4">
+   122→          <ChannelsTab />
+   123→        </TabsContent>
+   124→        <TabsContent value="product-sync" className="mt-4">
+   125→          <ProductSyncTab />
+   126→        </TabsContent>
+   127→        <TabsContent value="order-sync" className="mt-4">
+   128→          <OrderSyncTab />
+   129→        </TabsContent>
+   130→        <TabsContent value="sync-logs" className="mt-4">
+   131→          <SyncLogsTab />
+   132→        </TabsContent>
+   133→      </Tabs>
+   134→    </div>
+   135→  );
+   136→}
+   137→
+   138→// ──── CHANNELS TAB ────
+   139→function ChannelsTab() {
+   140→  const [integrations, setIntegrations] = useState<ChannelIntegration[]>([]);
+   141→  const [loading, setLoading] = useState(true);
+   142→  const [showConnectDialog, setShowConnectDialog] = useState(false);
+   143→  const [connectForm, setConnectForm] = useState({ platform: '', name: '', apiKey: '', apiSecret: '' });
+   144→
+   145→  const fetchIntegrations = useCallback(async () => {
+   146→    setLoading(true);
+   147→    try {
+   148→      const res = await fetch('/api/omnichannel/integrations');
+   149→      const data = await res.json();
+   150→      if (data.success) setIntegrations(data.data);
+   151→    } catch { toast.error('Failed to fetch channels'); }
+   152→    setLoading(false);
+   153→  }, []);
+   154→
+   155→  // eslint-disable-next-line react-hooks/set-state-in-effect
+   156→  useEffect(() => { fetchIntegrations(); }, [fetchIntegrations]);
+   157→
+   158→  const handleConnect = async () => {
+   159→    if (!connectForm.platform || !connectForm.name) {
+   160→      toast.error('Platform and name are required');
+   161→      return;
+   162→    }
+   163→    try {
+   164→      const res = await fetch('/api/omnichannel/integrations', {
+   165→        method: 'POST',
+   166→        headers: { 'Content-Type': 'application/json' },
+   167→        body: JSON.stringify({
+   168→          platform: connectForm.platform,
+   169→          name: connectForm.name,
+   170→          credentials: { apiKey: connectForm.apiKey, apiSecret: connectForm.apiSecret },
+   171→        }),
+   172→      });
+   173→      const data = await res.json();
+   174→      if (data.success) {
+   175→        toast.success(`${PLATFORM_INFO[connectForm.platform]?.name || connectForm.platform} connected`);
+   176→        setShowConnectDialog(false);
+   177→        setConnectForm({ platform: '', name: '', apiKey: '', apiSecret: '' });
+   178→        fetchIntegrations();
+   179→      } else { toast.error(data.error); }
+   180→    } catch { toast.error('Failed to connect channel'); }
+   181→  };
+   182→
+   183→  const handleDisconnect = async (id: string) => {
+   184→    try {
+   185→      const res = await fetch(`/api/omnichannel/integrations?id=${id}`, { method: 'DELETE' });
+   186→      const data = await res.json();
+   187→      if (data.success) {
+   188→        toast.success('Channel disconnected');
+   189→        fetchIntegrations();
+   190→      } else { toast.error(data.error); }
+   191→    } catch { toast.error('Failed to disconnect channel'); }
+   192→  };
+   193→
+   194→  const getStatusIcon = (status: string) => {
+   195→    if (status === 'connected') return <CheckCircle2 className="h-4 w-4 text-green-500" />;
+   196→    if (status === 'error') return <AlertTriangle className="h-4 w-4 text-red-500" />;
+   197→    return <XCircle className="h-4 w-4 text-gray-400" />;
+   198→  };
+   199→
+   200→  const getStatusBadge = (status: string) => {
+   201→    const variants: Record<string, string> = {
+   202→      connected: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+   203→      disconnected: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
+   204→      error: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+   205→    };
+   206→    return variants[status] || variants.disconnected;
+   207→  };
+   208→
+   209→  // Show all platforms as cards
+   210→  const allPlatforms = Object.keys(PLATFORM_INFO);
+   211→
+   212→  return (
+   213→    <div className="space-y-4">
+   214→      <div className="flex justify-end">
+   215→        <Button onClick={() => setShowConnectDialog(true)}>
+   216→          <Link2 className="h-4 w-4 mr-1.5" /> Connect Channel
+   217→        </Button>
+   218→      </div>
+   219→
+   220→      {/* Platform Cards Grid */}
+   221→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+   222→        {allPlatforms.map(platform => {
+   223→          const info = PLATFORM_INFO[platform];
+   224→          const integration = integrations.find(i => i.platform === platform);
+   225→          return (
+   226→            <Card key={platform} className="relative">
+   227→              <CardContent className="p-4">
+   228→                <div className="flex items-start justify-between mb-3">
+   229→                  <div className="flex items-center gap-2">
+   230→                    <span className="text-2xl">{info.icon}</span>
+   231→                    <div>
+   232→                      <p className="font-semibold">{info.name}</p>
+   233→                      {integration && (
+   234→                        <Badge className={getStatusBadge(integration.status)}>
+   235→                          {getStatusIcon(integration.status)}
+   236→                          <span className="ml-1 capitalize">{integration.status}</span>
+   237→                        </Badge>
+   238→                      )}
+   239→                    </div>
+   240→                  </div>
+   241→                  {integration && (
+   242→                    <DropdownMenu>
+   243→                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+   244→                      <DropdownMenuContent align="end">
+   245→                        <DropdownMenuItem><Eye className="h-4 w-4 mr-2" />View Details</DropdownMenuItem>
+   246→                        <DropdownMenuItem><RefreshCw className="h-4 w-4 mr-2" />Sync Now</DropdownMenuItem>
+   247→                        <DropdownMenuItem className="text-red-600" onClick={() => handleDisconnect(integration.id)}>
+   248→                          <Unlink className="h-4 w-4 mr-2" />Disconnect
+   249→                        </DropdownMenuItem>
+   250→                      </DropdownMenuContent>
+   251→                    </DropdownMenu>
+   252→                  )}
+   253→                </div>
+   254→                {!integration ? (
+   255→                  <div className="text-center">
+   256→                    <p className="text-sm text-muted-foreground mb-3">Not connected</p>
+   257→                    <Button variant="outline" size="sm" onClick={() => {
+   258→                      setConnectForm(p => ({ ...p, platform }));
+   259→                      setShowConnectDialog(true);
+   260→                    }}>
+   261→                      <Link2 className="h-3.5 w-3.5 mr-1.5" /> Connect
+   262→                    </Button>
+   263→                  </div>
+   264→                ) : (
+   265→                  <div className="space-y-2 text-sm">
+   266→                    <div className="flex justify-between text-muted-foreground">
+   267→                      <span>Last Sync</span>
+   268→                      <span>{integration.lastSyncAt ? timeAgo(integration.lastSyncAt) : 'Never'}</span>
+   269→                    </div>
+   270→                    <div className="flex justify-between text-muted-foreground">
+   271→                      <span>Sync Logs</span>
+   272→                      <span>{integration._count?.syncLogs || 0}</span>
+   273→                    </div>
+   274→                    {integration.syncErrors > 0 && (
+   275→                      <div className="flex justify-between text-red-600">
+   276→                        <span>Errors</span>
+   277→                        <span>{integration.syncErrors}</span>
+   278→                      </div>
+   279→                    )}
+   280→                  </div>
+   281→                )}
+   282→              </CardContent>
+   283→            </Card>
+   284→          );
+   285→        })}
+   286→      </div>
+   287→
+   288→      {/* Connected Integrations Table */}
+   289→      {integrations.length > 0 && (
+   290→        <Card>
+   291→          <CardHeader>
+   292→            <CardTitle className="text-lg">Connected Integrations</CardTitle>
+   293→          </CardHeader>
+   294→          <CardContent className="p-0">
+   295→            <div className="overflow-x-auto">
+   296→              <Table>
+   297→                <TableHeader>
+   298→                  <TableRow>
+   299→                    <TableHead>Channel</TableHead>
+   300→                    <TableHead>Name</TableHead>
+   301→                    <TableHead>Status</TableHead>
+   302→                    <TableHead>Last Sync</TableHead>
+   303→                    <TableHead>Sync Errors</TableHead>
+   304→                    <TableHead>Created</TableHead>
+   305→                  </TableRow>
+   306→                </TableHeader>
+   307→                <TableBody>
+   308→                  {integrations.map(int => (
+   309→                    <TableRow key={int.id}>
+   310→                      <TableCell>
+   311→                        <div className="flex items-center gap-2">
+   312→                          <span>{PLATFORM_INFO[int.platform]?.icon}</span>
+   313→                          <span>{PLATFORM_INFO[int.platform]?.name || int.platform}</span>
+   314→                        </div>
+   315→                      </TableCell>
+   316→                      <TableCell className="font-medium">{int.name}</TableCell>
+   317→                      <TableCell><Badge className={getStatusBadge(int.status)}>{int.status}</Badge></TableCell>
+   318→                      <TableCell className="text-sm text-muted-foreground">{int.lastSyncAt ? timeAgo(int.lastSyncAt) : 'Never'}</TableCell>
+   319→                      <TableCell>{int.syncErrors > 0 ? <Badge variant="outline" className="text-red-600">{int.syncErrors}</Badge> : <span className="text-muted-foreground">0</span>}</TableCell>
+   320→                      <TableCell className="text-sm text-muted-foreground">{formatDate(int.createdAt)}</TableCell>
+   321→                    </TableRow>
+   322→                  ))}
+   323→                </TableBody>
+   324→              </Table>
+   325→            </div>
+   326→          </CardContent>
+   327→        </Card>
+   328→      )}
+   329→
+   330→      {/* Connect Channel Dialog */}
+   331→      <Dialog open={showConnectDialog} onOpenChange={setShowConnectDialog}>
+   332→        <DialogContent>
+   333→          <DialogHeader>
+   334→            <DialogTitle>Connect Sales Channel</DialogTitle>
+   335→            <DialogDescription>Link a new sales platform to your store</DialogDescription>
+   336→          </DialogHeader>
+   337→          <div className="space-y-4">
+   338→            <div className="space-y-2">
+   339→              <Label>Platform *</Label>
+   340→              <Select value={connectForm.platform} onValueChange={(v) => setConnectForm(p => ({ ...p, platform: v }))}>
+   341→                <SelectTrigger><SelectValue placeholder="Select platform" /></SelectTrigger>
+   342→                <SelectContent>
+   343→                  {allPlatforms.map(p => (
+   344→                    <SelectItem key={p} value={p}>{PLATFORM_INFO[p].icon} {PLATFORM_INFO[p].name}</SelectItem>
+   345→                  ))}
+   346→                </SelectContent>
+   347→              </Select>
+   348→            </div>
+   349→            <div className="space-y-2">
+   350→              <Label>Connection Name *</Label>
+   351→              <Input placeholder="e.g., My Facebook Shop" value={connectForm.name} onChange={(e) => setConnectForm(p => ({ ...p, name: e.target.value }))} />
+   352→            </div>
+   353→            <div className="space-y-2">
+   354→              <Label>API Key</Label>
+   355→              <Input placeholder="Enter API key" value={connectForm.apiKey} onChange={(e) => setConnectForm(p => ({ ...p, apiKey: e.target.value }))} />
+   356→            </div>
+   357→            <div className="space-y-2">
+   358→              <Label>API Secret</Label>
+   359→              <Input type="password" placeholder="Enter API secret" value={connectForm.apiSecret} onChange={(e) => setConnectForm(p => ({ ...p, apiSecret: e.target.value }))} />
+   360→            </div>
+   361→          </div>
+   362→          <div className="flex justify-end gap-2 mt-4">
+   363→            <Button variant="outline" onClick={() => setShowConnectDialog(false)}>Cancel</Button>
+   364→            <Button onClick={handleConnect}><Link2 className="h-4 w-4 mr-1.5" />Connect</Button>
+   365→          </div>
+   366→        </DialogContent>
+   367→      </Dialog>
+   368→    </div>
+   369→  );
+   370→}
+   371→
+   372→// ──── PRODUCT SYNC TAB ────
+   373→function ProductSyncTab() {
+   374→  const [integrations, setIntegrations] = useState<ChannelIntegration[]>([]);
+   375→  const [syncing, setSyncing] = useState<string | null>(null);
+   376→  const [loading, setLoading] = useState(true);
+   377→
+   378→  const fetchIntegrations = useCallback(async () => {
+   379→    setLoading(true);
+   380→    try {
+   381→      const res = await fetch('/api/omnichannel/integrations?status=connected');
+   382→      const data = await res.json();
+   383→      if (data.success) setIntegrations(data.data);
+   384→    } catch { toast.error('Failed to fetch channels'); }
+   385→    setLoading(false);
+   386→  }, []);
+   387→
+   388→  // eslint-disable-next-line react-hooks/set-state-in-effect
+   389→  useEffect(() => { fetchIntegrations(); }, [fetchIntegrations]);
+   390→
+   391→  const handleSync = async (integrationId: string) => {
+   392→    setSyncing(integrationId);
+   393→    try {
+   394→      const res = await fetch('/api/omnichannel/sync', {
+   395→        method: 'POST',
+   396→        headers: { 'Content-Type': 'application/json' },
+   397→        body: JSON.stringify({ integrationId, syncType: 'product' }),
+   398→      });
+   399→      const data = await res.json();
+   400→      if (data.success) {
+   401→        toast.success(data.message);
+   402→        fetchIntegrations();
+   403→      } else { toast.error(data.error); }
+   404→    } catch { toast.error('Sync failed'); }
+   405→    setSyncing(null);
+   406→  };
+   407→
+   408→  return (
+   409→    <div className="space-y-4">
+   410→      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+   411→        <Card>
+   412→          <CardContent className="p-4">
+   413→            <div className="flex items-center gap-3">
+   414→              <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30"><CheckCircle2 className="h-5 w-5 text-green-600" /></div>
+   415→              <div>
+   416→                <p className="text-sm text-muted-foreground">Connected</p>
+   417→                <p className="text-xl font-bold">{integrations.length}</p>
+   418→              </div>
+   419→            </div>
+   420→          </CardContent>
+   421→        </Card>
+   422→        <Card>
+   423→          <CardContent className="p-4">
+   424→            <div className="flex items-center gap-3">
+   425→              <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30"><ArrowRightLeft className="h-5 w-5 text-blue-600" /></div>
+   426→              <div>
+   427→                <p className="text-sm text-muted-foreground">Total Syncs</p>
+   428→                <p className="text-xl font-bold">{integrations.reduce((s, i) => s + (i._count?.syncLogs || 0), 0)}</p>
+   429→              </div>
+   430→            </div>
+   431→          </CardContent>
+   432→        </Card>
+   433→        <Card>
+   434→          <CardContent className="p-4">
+   435→            <div className="flex items-center gap-3">
+   436→              <div className="p-2 rounded-lg bg-red-100 dark:bg-red-900/30"><AlertTriangle className="h-5 w-5 text-red-600" /></div>
+   437→              <div>
+   438→                <p className="text-sm text-muted-foreground">With Errors</p>
+   439→                <p className="text-xl font-bold">{integrations.filter(i => i.syncErrors > 0).length}</p>
+   440→              </div>
+   441→            </div>
+   442→          </CardContent>
+   443→        </Card>
+   444→      </div>
+   445→
+   446→      <Card>
+   447→        <CardHeader>
+   448→          <CardTitle className="text-lg">Product Sync Status</CardTitle>
+   449→          <CardDescription>Sync your product catalog to connected channels</CardDescription>
+   450→        </CardHeader>
+   451→        <CardContent className="p-0">
+   452→          {loading ? (
+   453→            <div className="p-6 space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   454→          ) : integrations.length === 0 ? (
+   455→            <div className="p-12 text-center text-muted-foreground">
+   456→              <Package className="h-12 w-12 mx-auto mb-3 opacity-30" />
+   457→              <p>No connected channels. Connect a channel first.</p>
+   458→            </div>
+   459→          ) : (
+   460→            <div className="overflow-x-auto">
+   461→              <Table>
+   462→                <TableHeader>
+   463→                  <TableRow>
+   464→                    <TableHead>Channel</TableHead>
+   465→                    <TableHead>Name</TableHead>
+   466→                    <TableHead>Last Sync</TableHead>
+   467→                    <TableHead>Errors</TableHead>
+   468→                    <TableHead>Status</TableHead>
+   469→                    <TableHead className="w-24" />
+   470→                  </TableRow>
+   471→                </TableHeader>
+   472→                <TableBody>
+   473→                  {integrations.map(int => (
+   474→                    <TableRow key={int.id}>
+   475→                      <TableCell>
+   476→                        <div className="flex items-center gap-2">
+   477→                          <span>{PLATFORM_INFO[int.platform]?.icon}</span>
+   478→                          <span>{PLATFORM_INFO[int.platform]?.name || int.platform}</span>
+   479→                        </div>
+   480→                      </TableCell>
+   481→                      <TableCell className="font-medium">{int.name}</TableCell>
+   482→                      <TableCell className="text-sm text-muted-foreground">{int.lastSyncAt ? timeAgo(int.lastSyncAt) : 'Never'}</TableCell>
+   483→                      <TableCell>{int.syncErrors > 0 ? <Badge variant="outline" className="text-red-600">{int.syncErrors}</Badge> : <span className="text-muted-foreground">0</span>}</TableCell>
+   484→                      <TableCell><Badge className={int.syncErrors > 0 ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'}>
+   485→                        {int.syncErrors > 0 ? 'Issues' : 'Healthy'}
+   486→                      </Badge></TableCell>
+   487→                      <TableCell>
+   488→                        <Button
+   489→                          size="sm"
+   490→                          variant="outline"
+   491→                          disabled={syncing === int.id}
+   492→                          onClick={() => handleSync(int.id)}
+   493→                        >
+   494→                          {syncing === int.id ? <RefreshCw className="h-3.5 w-3.5 mr-1 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5 mr-1" />}
+   495→                          Sync
+   496→                        </Button>
+   497→                      </TableCell>
+   498→                    </TableRow>
+   499→                  ))}
+   500→                </TableBody>
+   501→              </Table>
+   502→            </div>
+   503→          )}
+   504→        </CardContent>
+   505→      </Card>
+   506→    </div>
+   507→  );
+   508→}
+   509→
+   510→// ──── ORDER SYNC TAB ────
+   511→function OrderSyncTab() {
+   512→  const [integrations, setIntegrations] = useState<ChannelIntegration[]>([]);
+   513→  const [syncing, setSyncing] = useState<string | null>(null);
+   514→  const [loading, setLoading] = useState(true);
+   515→
+   516→  const fetchIntegrations = useCallback(async () => {
+   517→    setLoading(true);
+   518→    try {
+   519→      const res = await fetch('/api/omnichannel/integrations?status=connected');
+   520→      const data = await res.json();
+   521→      if (data.success) setIntegrations(data.data);
+   522→    } catch { toast.error('Failed to fetch channels'); }
+   523→    setLoading(false);
+   524→  }, []);
+   525→
+   526→  // eslint-disable-next-line react-hooks/set-state-in-effect
+   527→  useEffect(() => { fetchIntegrations(); }, [fetchIntegrations]);
+   528→
+   529→  const handleSync = async (integrationId: string) => {
+   530→    setSyncing(integrationId);
+   531→    try {
+   532→      const res = await fetch('/api/omnichannel/sync', {
+   533→        method: 'POST',
+   534→        headers: { 'Content-Type': 'application/json' },
+   535→        body: JSON.stringify({ integrationId, syncType: 'order' }),
+   536→      });
+   537→      const data = await res.json();
+   538→      if (data.success) {
+   539→        toast.success(data.message);
+   540→        fetchIntegrations();
+   541→      } else { toast.error(data.error); }
+   542→    } catch { toast.error('Order sync failed'); }
+   543→    setSyncing(null);
+   544→  };
+   545→
+   546→  return (
+   547→    <div className="space-y-4">
+   548→      <Card>
+   549→        <CardHeader>
+   550→          <CardTitle className="text-lg">Order Sync</CardTitle>
+   551→          <CardDescription>Sync orders from connected channels into your store</CardDescription>
+   552→        </CardHeader>
+   553→        <CardContent className="p-0">
+   554→          {loading ? (
+   555→            <div className="p-6 space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   556→          ) : integrations.length === 0 ? (
+   557→            <div className="p-12 text-center text-muted-foreground">
+   558→              <ShoppingCart className="h-12 w-12 mx-auto mb-3 opacity-30" />
+   559→              <p>No connected channels for order sync</p>
+   560→            </div>
+   561→          ) : (
+   562→            <div className="overflow-x-auto">
+   563→              <Table>
+   564→                <TableHeader>
+   565→                  <TableRow>
+   566→                    <TableHead>Channel</TableHead>
+   567→                    <TableHead>Name</TableHead>
+   568→                    <TableHead>Last Order Sync</TableHead>
+   569→                    <TableHead>Errors</TableHead>
+   570→                    <TableHead className="w-24" />
+   571→                  </TableRow>
+   572→                </TableHeader>
+   573→                <TableBody>
+   574→                  {integrations.map(int => (
+   575→                    <TableRow key={int.id}>
+   576→                      <TableCell>
+   577→                        <div className="flex items-center gap-2">
+   578→                          <span>{PLATFORM_INFO[int.platform]?.icon}</span>
+   579→                          <span>{PLATFORM_INFO[int.platform]?.name || int.platform}</span>
+   580→                        </div>
+   581→                      </TableCell>
+   582→                      <TableCell className="font-medium">{int.name}</TableCell>
+   583→                      <TableCell className="text-sm text-muted-foreground">{int.lastSyncAt ? timeAgo(int.lastSyncAt) : 'Never'}</TableCell>
+   584→                      <TableCell>{int.syncErrors > 0 ? <Badge variant="outline" className="text-red-600">{int.syncErrors}</Badge> : <span className="text-muted-foreground">0</span>}</TableCell>
+   585→                      <TableCell>
+   586→                        <Button size="sm" variant="outline" disabled={syncing === int.id} onClick={() => handleSync(int.id)}>
+   587→                          {syncing === int.id ? <RefreshCw className="h-3.5 w-3.5 mr-1 animate-spin" /> : <ArrowRightLeft className="h-3.5 w-3.5 mr-1" />}
+   588→                          Sync Orders
+   589→                        </Button>
+   590→                      </TableCell>
+   591→                    </TableRow>
+   592→                  ))}
+   593→                </TableBody>
+   594→              </Table>
+   595→            </div>
+   596→          )}
+   597→        </CardContent>
+   598→      </Card>
+   599→    </div>
+   600→  );
+   601→}
+   602→
+   603→// ──── SYNC LOGS TAB ────
+   604→function SyncLogsTab() {
+   605→  const [logs, setLogs] = useState<SyncLog[]>([]);
+   606→  const [loading, setLoading] = useState(true);
+   607→  const [page, setPage] = useState(1);
+   608→  const [totalPages, setTotalPages] = useState(1);
+   609→  const [statusFilter, setStatusFilter] = useState('all');
+   610→  const [syncTypeFilter, setSyncTypeFilter] = useState('all');
+   611→
+   612→  const fetchLogs = useCallback(async () => {
+   613→    setLoading(true);
+   614→    try {
+   615→      const params = new URLSearchParams({ page: page.toString(), limit: '20' });
+   616→      if (statusFilter !== 'all') params.set('status', statusFilter);
+   617→      if (syncTypeFilter !== 'all') params.set('syncType', syncTypeFilter);
+   618→      const res = await fetch(`/api/omnichannel/sync-logs?${params}`);
+   619→      const data = await res.json();
+   620→      if (data.success) {
+   621→        setLogs(data.data);
+   622→        setTotalPages(data.pagination.totalPages);
+   623→      }
+   624→    } catch { toast.error('Failed to fetch sync logs'); }
+   625→    setLoading(false);
+   626→  }, [page, statusFilter, syncTypeFilter]);
+   627→
+   628→  // eslint-disable-next-line react-hooks/set-state-in-effect
+   629→  useEffect(() => { fetchLogs(); }, [fetchLogs]);
+   630→
+   631→  const handleRetry = async (integrationId: string, syncType: string) => {
+   632→    try {
+   633→      const res = await fetch('/api/omnichannel/sync', {
+   634→        method: 'POST',
+   635→        headers: { 'Content-Type': 'application/json' },
+   636→        body: JSON.stringify({ integrationId, syncType }),
+   637→      });
+   638→      const data = await res.json();
+   639→      if (data.success) {
+   640→        toast.success('Retry sync completed');
+   641→        fetchLogs();
+   642→      } else { toast.error(data.error); }
+   643→    } catch { toast.error('Retry failed'); }
+   644→  };
+   645→
+   646→  const getSyncTypeBadge = (type: string) => {
+   647→    const variants: Record<string, string> = {
+   648→      product: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
+   649→      inventory: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
+   650→      order: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+   651→      pricing: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
+   652→    };
+   653→    return variants[type] || 'bg-gray-100 text-gray-800';
+   654→  };
+   655→
+   656→  const getSyncStatusBadge = (status: string) => {
+   657→    const variants: Record<string, string> = {
+   658→      success: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+   659→      partial: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
+   660→      failed: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+   661→    };
+   662→    return variants[status] || 'bg-gray-100 text-gray-800';
+   663→  };
+   664→
+   665→  return (
+   666→    <div className="space-y-4">
+   667→      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+   668→        <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
+   669→          <SelectTrigger className="w-36"><SelectValue placeholder="Status" /></SelectTrigger>
+   670→          <SelectContent>
+   671→            <SelectItem value="all">All Status</SelectItem>
+   672→            <SelectItem value="success">Success</SelectItem>
+   673→            <SelectItem value="partial">Partial</SelectItem>
+   674→            <SelectItem value="failed">Failed</SelectItem>
+   675→          </SelectContent>
+   676→        </Select>
+   677→        <Select value={syncTypeFilter} onValueChange={(v) => { setSyncTypeFilter(v); setPage(1); }}>
+   678→          <SelectTrigger className="w-36"><SelectValue placeholder="Sync Type" /></SelectTrigger>
+   679→          <SelectContent>
+   680→            <SelectItem value="all">All Types</SelectItem>
+   681→            <SelectItem value="product">Product</SelectItem>
+   682→            <SelectItem value="inventory">Inventory</SelectItem>
+   683→            <SelectItem value="order">Order</SelectItem>
+   684→            <SelectItem value="pricing">Pricing</SelectItem>
+   685→          </SelectContent>
+   686→        </Select>
+   687→      </div>
+   688→
+   689→      <Card>
+   690→        <CardContent className="p-0">
+   691→          {loading ? (
+   692→            <div className="p-6 space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   693→          ) : logs.length === 0 ? (
+   694→            <div className="p-12 text-center text-muted-foreground">
+   695→              <FileText className="h-12 w-12 mx-auto mb-3 opacity-30" />
+   696→              <p>No sync logs found</p>
+   697→            </div>
+   698→          ) : (
+   699→            <div className="overflow-x-auto">
+   700→              <Table>
+   701→                <TableHeader>
+   702→                  <TableRow>
+   703→                    <TableHead>Channel</TableHead>
+   704→                    <TableHead>Sync Type</TableHead>
+   705→                    <TableHead>Status</TableHead>
+   706→                    <TableHead>Records</TableHead>
+   707→                    <TableHead>Started</TableHead>
+   708→                    <TableHead>Completed</TableHead>
+   709→                    <TableHead className="w-10" />
+   710→                  </TableRow>
+   711→                </TableHeader>
+   712→                <TableBody>
+   713→                  {logs.map(log => (
+   714→                    <TableRow key={log.id}>
+   715→                      <TableCell>
+   716→                        <div className="flex items-center gap-2">
+   717→                          <span>{PLATFORM_INFO[log.integration?.platform || '']?.icon}</span>
+   718→                          <span className="text-sm">{log.integration?.name || log.integrationId.slice(-8)}</span>
+   719→                        </div>
+   720→                      </TableCell>
+   721→                      <TableCell><Badge className={getSyncTypeBadge(log.syncType)}>{log.syncType}</Badge></TableCell>
+   722→                      <TableCell><Badge className={getSyncStatusBadge(log.status)}>{log.status}</Badge></TableCell>
+   723→                      <TableCell className="text-sm">
+   724→                        <span className={log.recordsSynced < log.recordsTotal ? 'text-red-600' : 'text-green-600'}>
+   725→                          {log.recordsSynced}/{log.recordsTotal}
+   726→                        </span>
+   727→                      </TableCell>
+   728→                      <TableCell className="text-sm text-muted-foreground">{formatDateTime(log.startedAt)}</TableCell>
+   729→                      <TableCell className="text-sm text-muted-foreground">{log.completedAt ? formatDateTime(log.completedAt) : '-'}</TableCell>
+   730→                      <TableCell>
+   731→                        {log.status !== 'success' && (
+   732→                          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleRetry(log.integrationId, log.syncType)}>
+   733→                            <RotateCcw className="h-4 w-4" />
+   734→                          </Button>
+   735→                        )}
+   736→                      </TableCell>
+   737→                    </TableRow>
+   738→                  ))}
+   739→                </TableBody>
+   740→              </Table>
+   741→            </div>
+   742→          )}
+   743→        </CardContent>
+   744→      </Card>
+   745→
+   746→      {/* Pagination */}
+   747→      {totalPages > 1 && (
+   748→        <div className="flex justify-center gap-2">
+   749→          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+   750→            <ChevronLeft className="h-4 w-4" />
+   751→          </Button>
+   752→          <span className="text-sm py-1 px-2">Page {page} of {totalPages}</span>
+   753→          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+   754→            <ChevronRight className="h-4 w-4" />
+   755→          </Button>
+   756→        </div>
+   757→      )}
+   758→    </div>
+   759→  );
+   760→}
+   761→
+   762→export default AdminOmnichannel;
+   763→

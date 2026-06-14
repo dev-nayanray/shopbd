@@ -1,0 +1,226 @@
+# =============================================================================
+# ShopBD CommerceOS - Multi-Region Configuration
+# =============================================================================
+# Defines regional deployments for low-latency global commerce.
+# Each region operates as an independent cell with its own database and cache,
+# coordinated through a global control plane.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Global Configuration
+# ---------------------------------------------------------------------------
+global:
+  platform: commerceos
+  version: "1.0.0"
+  dns_root: shopbd.example.com
+  # Global traffic manager (Route53, Cloudflare, or GSLB)
+  traffic_manager:
+    type: aws-route53
+    health_check_path: /api/health
+    health_check_interval: 30s
+    failover_threshold: 3  # consecutive failures before failover
+
+# ---------------------------------------------------------------------------
+# Region Definitions
+# ---------------------------------------------------------------------------
+regions:
+  # -------------------------------------------------------------------------
+  # US East (Primary) - N. Virginia
+  # -------------------------------------------------------------------------
+  - name: us-east
+    display_name: "US East (Virginia)"
+    description: "Primary region serving North and South America"
+    aws_region: us-east-1
+    timezone: America/New_York
+    priority: 1  # Primary region
+    role: primary
+
+    # DNS configuration
+    dns:
+      domain: us.shopbd.example.com
+      aliases:
+        - shopbd.example.com  # Primary domain points here
+      geo_routing:
+        - "US"
+        - "CA"
+        - "MX"
+        - "BR"
+        - "AR"
+        - "CO"
+
+    # Infrastructure sizing
+    infrastructure:
+      eks:
+        cluster_name: commerceos-us-east
+        version: "1.29"
+        node_groups:
+          - name: application
+            instance_types: ["m6i.xlarge", "m6i.2xlarge"]
+            min_size: 3
+            max_size: 20
+            desired_size: 5
+          - name: spot
+            instance_types: ["m6i.xlarge", "m6a.xlarge"]
+            min_size: 0
+            max_size: 10
+            desired_size: 2
+      rds:
+        instance_class: db.r6g.large
+        multi_az: true
+        read_replicas: 2
+        allocated_storage: 200
+      elasticache:
+        node_type: cache.r6g.large
+        num_nodes: 3
+        multi_az: true
+
+    # Capacity limits
+    capacity:
+      max_concurrent_users: 100000
+      max_rps: 50000
+      max_skus: 5000000
+
+    # Feature availability per region
+    features:
+      ai_engine: true
+      blockchain: true
+      pos: true
+      omnichannel: true
+
+  # -------------------------------------------------------------------------
+  # EU West (Secondary) - Ireland
+  # -------------------------------------------------------------------------
+  - name: eu-west
+    display_name: "EU West (Ireland)"
+    description: "European region with GDPR compliance"
+    aws_region: eu-west-1
+    timezone: Europe/Dublin
+    priority: 2
+    role: secondary
+
+    dns:
+      domain: eu.shopbd.example.com
+      aliases: []
+      geo_routing:
+        - "GB"
+        - "DE"
+        - "FR"
+        - "IT"
+        - "ES"
+        - "NL"
+        - "SE"
+        - "PL"
+
+    infrastructure:
+      eks:
+        cluster_name: commerceos-eu-west
+        version: "1.29"
+        node_groups:
+          - name: application
+            instance_types: ["m6i.xlarge", "m6i.2xlarge"]
+            min_size: 2
+            max_size: 15
+            desired_size: 3
+          - name: spot
+            instance_types: ["m6i.xlarge"]
+            min_size: 0
+            max_size: 5
+            desired_size: 1
+      rds:
+        instance_class: db.r6g.large
+        multi_az: true
+        read_replicas: 1
+        allocated_storage: 200
+      elasticache:
+        node_type: cache.r6g.large
+        num_nodes: 2
+        multi_az: true
+
+    capacity:
+      max_concurrent_users: 50000
+      max_rps: 25000
+      max_skus: 2000000
+
+    # GDPR-specific settings
+    compliance:
+      gdpr: true
+      data_residency: eu
+      right_to_erasure: true
+      consent_management: true
+
+    features:
+      ai_engine: true
+      blockchain: false  # Regulatory restriction
+      pos: true
+      omnichannel: true
+
+  # -------------------------------------------------------------------------
+  # Asia Pacific (Tertiary) - Singapore
+  # -------------------------------------------------------------------------
+  - name: ap-southeast
+    display_name: "Asia Pacific (Singapore)"
+    description: "Asia-Pacific region for low-latency access"
+    aws_region: ap-southeast-1
+    timezone: Asia/Singapore
+    priority: 3
+    role: tertiary
+
+    dns:
+      domain: asia.shopbd.example.com
+      aliases: []
+      geo_routing:
+        - "SG"
+        - "MY"
+        - "TH"
+        - "VN"
+        - "ID"
+        - "PH"
+        - "IN"
+        - "AU"
+        - "JP"
+        - "KR"
+
+    infrastructure:
+      eks:
+        cluster_name: commerceos-ap-southeast
+        version: "1.29"
+        node_groups:
+          - name: application
+            instance_types: ["m6i.xlarge"]
+            min_size: 2
+            max_size: 10
+            desired_size: 3
+          - name: spot
+            instance_types: ["m6i.xlarge"]
+            min_size: 0
+            max_size: 3
+            desired_size: 1
+      rds:
+        instance_class: db.r6g.large
+        multi_az: true
+        read_replicas: 1
+        allocated_storage: 100
+      elasticache:
+        node_type: cache.r6g.large
+        num_nodes: 2
+        multi_az: true
+
+    capacity:
+      max_concurrent_users: 30000
+      max_rps: 15000
+      max_skus: 1000000
+
+    # Regional payment methods
+    payment_methods:
+      - stripe
+      - grabpay
+      - paynow
+      - fpx
+      - ovo
+      - gopay
+
+    features:
+      ai_engine: true
+      blockchain: false
+      pos: true
+      omnichannel: true

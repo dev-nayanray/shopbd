@@ -1,0 +1,1165 @@
+     1→'use client';
+     2→
+     3→import { motion, AnimatePresence } from 'framer-motion';
+     4→import {
+     5→  Star,
+     6→  Heart,
+     7→  ShoppingCart,
+     8→  Minus,
+     9→  Plus,
+    10→  Share2,
+    11→  Copy,
+    12→  Check,
+    13→  ChevronRight,
+    14→  Truck,
+    15→  RotateCcw,
+    16→  Shield,
+    17→  ZoomIn,
+    18→  X,
+    19→  ThumbsUp,
+    20→  Package,
+    21→  Loader2,
+    22→  Image as ImageIcon,
+    23→  ChevronLeft,
+    24→  ExternalLink,
+    25→} from 'lucide-react';
+    26→import React, { useState, useEffect, useRef, useCallback } from 'react';
+    27→import { Badge } from '@/components/ui/badge';
+    28→import {
+    29→  Breadcrumb,
+    30→  BreadcrumbItem,
+    31→  BreadcrumbLink,
+    32→  BreadcrumbList,
+    33→  BreadcrumbPage,
+    34→  BreadcrumbSeparator,
+    35→} from '@/components/ui/breadcrumb';
+    36→import { Button } from '@/components/ui/button';
+    37→import {
+    38→  Dialog,
+    39→  DialogContent,
+    40→  DialogHeader,
+    41→  DialogTitle,
+    42→} from '@/components/ui/dialog';
+    43→import { ScrollArea } from '@/components/ui/scroll-area';
+    44→import {
+    45→  Select,
+    46→  SelectContent,
+    47→  SelectItem,
+    48→  SelectTrigger,
+    49→  SelectValue,
+    50→} from '@/components/ui/select';
+    51→import { Separator } from '@/components/ui/separator';
+    52→import { Skeleton } from '@/components/ui/skeleton';
+    53→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    54→import { Textarea } from '@/components/ui/textarea';
+    55→import {
+    56→  formatPriceShort,
+    57→  getDiscountPercent,
+    58→  getStarRating,
+    59→  formatDate,
+    60→  CATEGORY_ICONS,
+    61→} from '@/lib/utils-ecommerce';
+    62→import { useAuthStore } from '@/stores/auth-store';
+    63→import { useCartStore } from '@/stores/cart-store';
+    64→import { useUIStore } from '@/stores/ui-store';
+    65→import { useWishlistStore } from '@/stores/wishlist-store';
+    66→import type { Product, ProductVariation, Review, Category } from '@/types';
+    67→
+    68→// ─── Types ───────────────────────────────────────────────────────────────────
+    69→
+    70→interface RelatedProductItem {
+    71→  id: string;
+    72→  name: string;
+    73→  slug: string;
+    74→  price: number;
+    75→  comparePrice: number | null;
+    76→  mainImage: string | null;
+    77→  images: string[];
+    78→  avgRating: number;
+    79→  reviewCount: number;
+    80→  category?: { id: string; name: string; slug: string };
+    81→  brand?: { id: string; name: string; slug: string };
+    82→}
+    83→
+    84→interface ProductDetailData {
+    85→  product: Product & {
+    86→    avgRating: number;
+    87→    reviewCount: number;
+    88→    discountPrice: number | null;
+    89→    flashDeal: { id: string; discountPercent: number; endDate: string } | null;
+    90→  };
+    91→  relatedProducts: RelatedProductItem[];
+    92→}
+    93→
+    94→interface ReviewSummary {
+    95→  totalReviews: number;
+    96→  avgRating: number;
+    97→  distribution: Record<number, number>;
+    98→}
+    99→
+   100→// ─── Star Rating Helpers ─────────────────────────────────────────────────────
+   101→
+   102→function StarRating({ rating, size = 14 }: { rating: number; size?: number }) {
+   103→  const { full, half, empty } = getStarRating(rating);
+   104→  return (
+   105→    <div className="flex items-center gap-0.5">
+   106→      {Array.from({ length: full }).map((_, i) => (
+   107→        <Star key={`f${i}`} size={size} className="fill-amber-400 text-amber-400" />
+   108→      ))}
+   109→      {half && (
+   110→        <div className="relative" style={{ width: size, height: size }}>
+   111→          <Star size={size} className="text-gray-300 dark:text-gray-600" />
+   112→          <div className="absolute inset-0 overflow-hidden w-1/2">
+   113→            <Star size={size} className="fill-amber-400 text-amber-400" />
+   114→          </div>
+   115→        </div>
+   116→      )}
+   117→      {Array.from({ length: empty }).map((_, i) => (
+   118→        <Star key={`e${i}`} size={size} className="text-gray-300 dark:text-gray-600" />
+   119→      ))}
+   120→    </div>
+   121→  );
+   122→}
+   123→
+   124→function ClickableStarRating({
+   125→  value,
+   126→  onChange,
+   127→}: {
+   128→  value: number;
+   129→  onChange: (rating: number) => void;
+   130→}) {
+   131→  const [hover, setHover] = useState(0);
+   132→  return (
+   133→    <div className="flex items-center gap-1">
+   134→      {[1, 2, 3, 4, 5].map((star) => (
+   135→        <button
+   136→          key={star}
+   137→          onMouseEnter={() => setHover(star)}
+   138→          onMouseLeave={() => setHover(0)}
+   139→          onClick={() => onChange(star)}
+   140→          className="transition-transform hover:scale-110"
+   141→        >
+   142→          <Star
+   143→            size={24}
+   144→            className={
+   145→              star <= (hover || value)
+   146→                ? 'fill-amber-400 text-amber-400'
+   147→                : 'text-gray-300 dark:text-gray-600'
+   148→            }
+   149→          />
+   150→        </button>
+   151→      ))}
+   152→    </div>
+   153→  );
+   154→}
+   155→
+   156→// ─── Image Gallery ───────────────────────────────────────────────────────────
+   157→
+   158→function ImageGallery({ images, productName }: { images: string[]; productName: string }) {
+   159→  const [selectedIndex, setSelectedIndex] = useState(0);
+   160→  const [lightboxOpen, setLightboxOpen] = useState(false);
+   161→  const [isZoomed, setIsZoomed] = useState(false);
+   162→  const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
+   163→  const imageRef = useRef<HTMLDivElement>(null);
+   164→
+   165→  const allImages = images.length > 0 ? images : ['/placeholder.png'];
+   166→  const mainImage = allImages[selectedIndex] || '/placeholder.png';
+   167→
+   168→  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+   169→    if (!imageRef.current) return;
+   170→    const rect = imageRef.current.getBoundingClientRect();
+   171→    const x = ((e.clientX - rect.left) / rect.width) * 100;
+   172→    const y = ((e.clientY - rect.top) / rect.height) * 100;
+   173→    setZoomPos({ x, y });
+   174→  };
+   175→
+   176→  return (
+   177→    <>
+   178→      <div className="flex flex-col gap-3">
+   179→        {/* Main Image */}
+   180→        <div
+   181→          ref={imageRef}
+   182→          className="relative aspect-square overflow-hidden rounded-xl border bg-muted cursor-zoom-in group"
+   183→          onClick={() => setLightboxOpen(true)}
+   184→          onMouseMove={handleMouseMove}
+   185→          onMouseEnter={() => setIsZoomed(true)}
+   186→          onMouseLeave={() => setIsZoomed(false)}
+   187→        >
+   188→          <img
+   189→            src={mainImage}
+   190→            alt={productName}
+   191→            className="h-full w-full object-cover transition-transform duration-200"
+   192→            style={
+   193→              isZoomed
+   194→                ? {
+   195→                    transform: 'scale(1.8)',
+   196→                    transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
+   197→                  }
+   198→                : {}
+   199→            }
+   200→          />
+   201→          <div className="absolute bottom-3 right-3 rounded-full bg-black/50 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+   202→            <ZoomIn className="size-4 text-white" />
+   203→          </div>
+   204→          {allImages.length > 1 && (
+   205→            <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-xs text-white">
+   206→              <ImageIcon className="size-3" />
+   207→              {selectedIndex + 1}/{allImages.length}
+   208→            </div>
+   209→          )}
+   210→        </div>
+   211→
+   212→        {/* Thumbnails */}
+   213→        {allImages.length > 1 && (
+   214→          <div className="flex gap-2 overflow-x-auto pb-1">
+   215→            {allImages.map((img, idx) => (
+   216→              <button
+   217→                key={idx}
+   218→                onClick={() => setSelectedIndex(idx)}
+   219→                className={`size-16 flex-shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
+   220→                  selectedIndex === idx
+   221→                    ? 'border-amber-500 ring-1 ring-amber-500/30'
+   222→                    : 'border-transparent hover:border-amber-300 dark:hover:border-amber-700'
+   223→                }`}
+   224→              >
+   225→                <img
+   226→                  src={img}
+   227→                  alt={`${productName} ${idx + 1}`}
+   228→                  className="h-full w-full object-cover"
+   229→                />
+   230→              </button>
+   231→            ))}
+   232→          </div>
+   233→        )}
+   234→      </div>
+   235→
+   236→      {/* Lightbox */}
+   237→      <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+   238→        <DialogContent className="max-w-4xl p-0 overflow-hidden bg-black border-none">
+   239→          <div className="relative flex items-center justify-center min-h-[50vh] max-h-[80vh]">
+   240→            <img
+   241→              src={mainImage}
+   242→              alt={productName}
+   243→              className="max-h-[80vh] w-full object-contain"
+   244→            />
+   245→            {allImages.length > 1 && (
+   246→              <>
+   247→                <Button
+   248→                  variant="secondary"
+   249→                  size="icon"
+   250→                  className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full size-10"
+   251→                  onClick={(e) => {
+   252→                    e.stopPropagation();
+   253→                    setSelectedIndex((prev) => (prev > 0 ? prev - 1 : allImages.length - 1));
+   254→                  }}
+   255→                >
+   256→                  <ChevronLeft className="size-5" />
+   257→                </Button>
+   258→                <Button
+   259→                  variant="secondary"
+   260→                  size="icon"
+   261→                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full size-10"
+   262→                  onClick={(e) => {
+   263→                    e.stopPropagation();
+   264→                    setSelectedIndex((prev) => (prev < allImages.length - 1 ? prev + 1 : 0));
+   265→                  }}
+   266→                >
+   267→                  <ChevronRight className="size-5" />
+   268→                </Button>
+   269→              </>
+   270→            )}
+   271→          </div>
+   272→          {allImages.length > 1 && (
+   273→            <div className="flex gap-2 p-3 bg-black overflow-x-auto justify-center">
+   274→              {allImages.map((img, idx) => (
+   275→                <button
+   276→                  key={idx}
+   277→                  onClick={() => setSelectedIndex(idx)}
+   278→                  className={`size-14 flex-shrink-0 rounded-md overflow-hidden border-2 transition-all ${
+   279→                    selectedIndex === idx
+   280→                      ? 'border-amber-500'
+   281→                      : 'border-white/20 hover:border-white/50'
+   282→                  }`}
+   283→                >
+   284→                  <img
+   285→                    src={img}
+   286→                    alt={`${productName} ${idx + 1}`}
+   287→                    className="h-full w-full object-cover"
+   288→                  />
+   289→                </button>
+   290→              ))}
+   291→            </div>
+   292→          )}
+   293→        </DialogContent>
+   294→      </Dialog>
+   295→    </>
+   296→  );
+   297→}
+   298→
+   299→// ─── Review Card ─────────────────────────────────────────────────────────────
+   300→
+   301→function ReviewCard({ review }: { review: Review }) {
+   302→  const [helpfulClicked, setHelpfulClicked] = useState(false);
+   303→
+   304→  return (
+   305→    <div className="py-4">
+   306→      <div className="flex items-start gap-3">
+   307→        <div className="flex size-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 font-semibold text-sm">
+   308→          {review.user?.name?.charAt(0).toUpperCase() || 'U'}
+   309→        </div>
+   310→        <div className="flex-1 min-w-0">
+   311→          <div className="flex items-center gap-2 flex-wrap">
+   312→            <span className="font-medium text-sm">{review.user?.name || 'Anonymous'}</span>
+   313→            {review.isVerified && (
+   314→              <Badge variant="secondary" className="text-[10px] bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+   315→                Verified Purchase
+   316→              </Badge>
+   317→            )}
+   318→          </div>
+   319→          <div className="flex items-center gap-2 mt-0.5">
+   320→            <StarRating rating={review.rating} size={12} />
+   321→            <span className="text-xs text-muted-foreground">{formatDate(review.createdAt)}</span>
+   322→          </div>
+   323→          {review.title && (
+   324→            <h4 className="font-semibold text-sm mt-1.5">{review.title}</h4>
+   325→          )}
+   326→          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{review.comment}</p>
+   327→          {review.images && review.images.length > 0 && (
+   328→            <div className="flex gap-2 mt-2">
+   329→              {review.images.map((img, idx) => (
+   330→                <div key={idx} className="size-16 rounded-md overflow-hidden border bg-muted">
+   331→                  <img src={img} alt={`Review image ${idx + 1}`} className="h-full w-full object-cover" />
+   332→                </div>
+   333→              ))}
+   334→            </div>
+   335→          )}
+   336→          <button
+   337→            onClick={() => setHelpfulClicked(true)}
+   338→            disabled={helpfulClicked}
+   339→            className="flex items-center gap-1.5 mt-2 text-xs text-muted-foreground hover:text-amber-600 dark:hover:text-amber-400 transition-colors disabled:opacity-50"
+   340→          >
+   341→            <ThumbsUp className="size-3.5" />
+   342→            {helpfulClicked ? 'Thank you!' : `Helpful (${review.helpfulCount})`}
+   343→          </button>
+   344→        </div>
+   345→      </div>
+   346→    </div>
+   347→  );
+   348→}
+   349→
+   350→// ─── Write Review Form ───────────────────────────────────────────────────────
+   351→
+   352→function WriteReviewForm({
+   353→  productId,
+   354→  onSubmit,
+   355→  onCancel,
+   356→}: {
+   357→  productId: string;
+   358→  onSubmit: () => void;
+   359→  onCancel: () => void;
+   360→}) {
+   361→  const { user } = useAuthStore();
+   362→  const [rating, setRating] = useState(0);
+   363→  const [title, setTitle] = useState('');
+   364→  const [comment, setComment] = useState('');
+   365→  const [isSubmitting, setIsSubmitting] = useState(false);
+   366→
+   367→  const handleSubmit = async () => {
+   368→    if (!user || rating === 0 || !comment.trim()) return;
+   369→    setIsSubmitting(true);
+   370→    try {
+   371→      const res = await fetch('/api/reviews', {
+   372→        method: 'POST',
+   373→        headers: { 'Content-Type': 'application/json' },
+   374→        body: JSON.stringify({
+   375→          productId,
+   376→          userId: user.id,
+   377→          rating,
+   378→          title: title.trim() || null,
+   379→          comment: comment.trim(),
+   380→        }),
+   381→      });
+   382→      if (res.ok) {
+   383→        onSubmit();
+   384→      }
+   385→    } catch (err) {
+   386→      console.error('Failed to submit review:', err);
+   387→    } finally {
+   388→      setIsSubmitting(false);
+   389→    }
+   390→  };
+   391→
+   392→  return (
+   393→    <div className="rounded-xl border bg-card p-4 space-y-4">
+   394→      <h4 className="font-semibold">Write a Review</h4>
+   395→      <div>
+   396→        <label className="text-sm font-medium mb-2 block">Your Rating</label>
+   397→        <ClickableStarRating value={rating} onChange={setRating} />
+   398→      </div>
+   399→      <div>
+   400→        <label className="text-sm font-medium mb-1.5 block">Review Title</label>
+   401→        <input
+   402→          type="text"
+   403→          value={title}
+   404→          onChange={(e) => setTitle(e.target.value)}
+   405→          placeholder="Summarize your experience"
+   406→          className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none"
+   407→        />
+   408→      </div>
+   409→      <div>
+   410→        <label className="text-sm font-medium mb-1.5 block">Your Review</label>
+   411→        <Textarea
+   412→          value={comment}
+   413→          onChange={(e) => setComment(e.target.value)}
+   414→          placeholder="Tell others about your experience with this product"
+   415→          rows={4}
+   416→        />
+   417→      </div>
+   418→      <div className="flex items-center gap-2">
+   419→        <Button
+   420→          onClick={handleSubmit}
+   421→          disabled={rating === 0 || !comment.trim() || isSubmitting}
+   422→          className="bg-amber-500 hover:bg-amber-600 text-white"
+   423→        >
+   424→          {isSubmitting && <Loader2 className="size-4 mr-1 animate-spin" />}
+   425→          Submit Review
+   426→        </Button>
+   427→        <Button variant="outline" onClick={onCancel}>
+   428→          Cancel
+   429→        </Button>
+   430→      </div>
+   431→    </div>
+   432→  );
+   433→}
+   434→
+   435→// ─── Related Product Card ────────────────────────────────────────────────────
+   436→
+   437→function RelatedProductCard({ product }: { product: RelatedProductItem }) {
+   438→  const { viewProduct } = useUIStore();
+   439→  const discount = product.comparePrice
+   440→    ? getDiscountPercent(product.price, product.comparePrice)
+   441→    : 0;
+   442→  const mainImage = product.mainImage || product.images?.[0] || '/placeholder.png';
+   443→
+   444→  return (
+   445→    <div
+   446→      onClick={() => viewProduct(product.slug)}
+   447→      className="flex-shrink-0 w-44 cursor-pointer group"
+   448→    >
+   449→      <div className="aspect-square overflow-hidden rounded-lg border bg-muted mb-2">
+   450→        <img
+   451→          src={mainImage}
+   452→          alt={product.name}
+   453→          className="h-full w-full object-cover transition-transform group-hover:scale-105"
+   454→          loading="lazy"
+   455→        />
+   456→      </div>
+   457→      <h4 className="text-xs font-medium line-clamp-2 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+   458→        {product.name}
+   459→      </h4>
+   460→      <div className="flex items-center gap-1 mt-1">
+   461→        <span className="text-sm font-bold">{formatPriceShort(product.price)}</span>
+   462→        {discount > 0 && product.comparePrice && (
+   463→          <span className="text-[10px] text-muted-foreground line-through">
+   464→            {formatPriceShort(product.comparePrice)}
+   465→          </span>
+   466→        )}
+   467→      </div>
+   468→    </div>
+   469→  );
+   470→}
+   471→
+   472→// ─── Main Product Detail Page ────────────────────────────────────────────────
+   473→
+   474→export default function ProductDetailPage() {
+   475→  const { selectedProductSlug, viewCategory, navigate } = useUIStore();
+   476→  const { addItem } = useCartStore();
+   477→  const { addItem: addToWishlist, removeItem: removeFromWishlist, isInWishlist } = useWishlistStore();
+   478→  const { user } = useAuthStore();
+   479→
+   480→  // Product data
+   481→  const [data, setData] = useState<ProductDetailData | null>(null);
+   482→  const [isLoading, setIsLoading] = useState(true);
+   483→
+   484→  // Reviews data (fetched separately for sorting)
+   485→  const [reviews, setReviews] = useState<Review[]>([]);
+   486→  const [reviewSummary, setReviewSummary] = useState<ReviewSummary>({
+   487→    totalReviews: 0,
+   488→    avgRating: 0,
+   489→    distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+   490→  });
+   491→  const [reviewSort, setReviewSort] = useState('newest');
+   492→  const [showReviewForm, setShowReviewForm] = useState(false);
+   493→
+   494→  // Product interaction
+   495→  const [quantity, setQuantity] = useState(1);
+   496→  const [selectedVariation, setSelectedVariation] = useState<ProductVariation | null>(null);
+   497→  const [variationAttributes, setVariationAttributes] = useState<Record<string, string>>({});
+   498→  const [copiedLink, setCopiedLink] = useState(false);
+   499→  const [addingToCart, setAddingToCart] = useState(false);
+   500→
+   501→  const reviewsRef = useRef<HTMLDivElement>(null);
+   502→
+   503→  // Fetch product
+   504→  useEffect(() => {
+   505→    if (!selectedProductSlug) return;
+   506→    setIsLoading(true);
+   507→    fetch(`/api/products/${selectedProductSlug}`)
+   508→      .then((res) => res.json())
+   509→      .then((result) => {
+   510→        if (result.product) {
+   511→          setData(result as ProductDetailData);
+   512→          // Auto-select first variation if available
+   513→          const product = result.product as Product;
+   514→          if (product.variations?.length > 0) {
+   515→            setSelectedVariation(product.variations[0]);
+   516→            setVariationAttributes(product.variations[0].attributes);
+   517→          }
+   518→        }
+   519→      })
+   520→      .catch((err) => console.error('Failed to fetch product:', err))
+   521→      .finally(() => setIsLoading(false));
+   522→  }, [selectedProductSlug]);
+   523→
+   524→  // Fetch reviews
+   525→  useEffect(() => {
+   526→    if (!data?.product?.id) return;
+   527→    fetch(`/api/reviews?productId=${data.product.id}`)
+   528→      .then((res) => res.json())
+   529→      .then((result) => {
+   530→        if (result.reviews) setReviews(result.reviews);
+   531→        if (result.summary) setReviewSummary(result.summary);
+   532→      })
+   533→      .catch((err) => console.error('Failed to fetch reviews:', err));
+   534→  }, [data?.product?.id, showReviewForm]);
+   535→
+   536→  // Sort reviews
+   537→  const sortedReviews = React.useMemo(() => {
+   538→    const sorted = [...reviews];
+   539→    switch (reviewSort) {
+   540→      case 'helpful':
+   541→        sorted.sort((a, b) => b.helpfulCount - a.helpfulCount);
+   542→        break;
+   543→      case 'highest':
+   544→        sorted.sort((a, b) => b.rating - a.rating);
+   545→        break;
+   546→      case 'lowest':
+   547→        sorted.sort((a, b) => a.rating - b.rating);
+   548→        break;
+   549→      case 'newest':
+   550→      default:
+   551→        sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+   552→        break;
+   553→    }
+   554→    return sorted;
+   555→  }, [reviews, reviewSort]);
+   556→
+   557→  // Variation matching
+   558→  const findMatchingVariation = useCallback(
+   559→    (attrs: Record<string, string>) => {
+   560→      if (!data?.product?.variations?.length) return null;
+   561→      return (
+   562→        data.product.variations.find((v) => {
+   563→          const vAttrs = v.attributes as Record<string, string>;
+   564→          return Object.keys(attrs).every((key) => vAttrs[key] === attrs[key]);
+   565→        }) || null
+   566→      );
+   567→    },
+   568→    [data?.product?.variations]
+   569→  );
+   570→
+   571→  const handleVariationChange = (attribute: string, value: string) => {
+   572→    const newAttrs = { ...variationAttributes, [attribute]: value };
+   573→    setVariationAttributes(newAttrs);
+   574→    const match = findMatchingVariation(newAttrs);
+   575→    setSelectedVariation(match);
+   576→  };
+   577→
+   578→  // Available variation attribute options
+   579→  const variationAttributeKeys = React.useMemo(() => {
+   580→    if (!data?.product?.variations?.length) return [];
+   581→    const keys = new Set<string>();
+   582→    data.product.variations.forEach((v) => {
+   583→      Object.keys(v.attributes as Record<string, string>).forEach((k) => keys.add(k));
+   584→    });
+   585→    return Array.from(keys);
+   586→  }, [data?.product?.variations]);
+   587→
+   588→  const getVariationOptions = (attrKey: string): string[] => {
+   589→    if (!data?.product?.variations) return [];
+   590→    const options = new Set<string>();
+   591→    data.product.variations.forEach((v) => {
+   592→      const attrs = v.attributes as Record<string, string>;
+   593→      if (attrs[attrKey]) options.add(attrs[attrKey]);
+   594→    });
+   595→    return Array.from(options);
+   596→  };
+   597→
+   598→  // Cart & Wishlist
+   599→  const inWishlist = data ? isInWishlist(data.product.id) : false;
+   600→  const displayPrice = selectedVariation
+   601→    ? selectedVariation.price
+   602→    : data?.product.discountPrice || data?.product.price || 0;
+   603→  const comparePrice = selectedVariation
+   604→    ? selectedVariation.comparePrice
+   605→    : data?.product.comparePrice;
+   606→  const stockStatus = selectedVariation
+   607→    ? selectedVariation.stock
+   608→    : data?.product.stock || 0;
+   609→  const discount = comparePrice ? getDiscountPercent(displayPrice, comparePrice) : 0;
+   610→
+   611→  const handleAddToCart = async () => {
+   612→    if (!data || !user) return;
+   613→    setAddingToCart(true);
+   614→    try {
+   615→      await addItem(user.id, data.product, selectedVariation, quantity);
+   616→    } finally {
+   617→      setAddingToCart(false);
+   618→    }
+   619→  };
+   620→
+   621→  const handleBuyNow = async () => {
+   622→    if (!data || !user) return;
+   623→    await addItem(user.id, data.product, selectedVariation, quantity);
+   624→    navigate('cart');
+   625→  };
+   626→
+   627→  const handleCopyLink = async () => {
+   628→    try {
+   629→      await navigator.clipboard.writeText(window.location.href);
+   630→      setCopiedLink(true);
+   631→      setTimeout(() => setCopiedLink(false), 2000);
+   632→    } catch {
+   633→      // fallback: do nothing
+   634→    }
+   635→  };
+   636→
+   637→  const scrollToReviews = () => {
+   638→    reviewsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+   639→  };
+   640→
+   641→  // Loading state
+   642→  if (isLoading) {
+   643→    return (
+   644→      <div className="min-h-screen bg-background">
+   645→        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+   646→          <Skeleton className="h-5 w-48 mb-6" />
+   647→          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+   648→            <Skeleton className="aspect-square rounded-xl" />
+   649→            <div className="space-y-4">
+   650→              <Skeleton className="h-8 w-3/4" />
+   651→              <Skeleton className="h-4 w-40" />
+   652→              <Skeleton className="h-10 w-32" />
+   653→              <Skeleton className="h-4 w-full" />
+   654→              <Skeleton className="h-4 w-2/3" />
+   655→              <Skeleton className="h-12 w-full" />
+   656→              <Skeleton className="h-12 w-full" />
+   657→            </div>
+   658→          </div>
+   659→        </div>
+   660→      </div>
+   661→    );
+   662→  }
+   663→
+   664→  if (!data) {
+   665→    return (
+   666→      <div className="min-h-screen flex items-center justify-center">
+   667→        <div className="text-center">
+   668→          <Package className="size-16 text-muted-foreground/40 mx-auto mb-4" />
+   669→          <h2 className="text-xl font-semibold mb-2">Product Not Found</h2>
+   670→          <p className="text-muted-foreground mb-4">The product you are looking for does not exist or has been removed.</p>
+   671→          <Button onClick={() => navigate('shop')} className="bg-amber-500 hover:bg-amber-600 text-white">
+   672→            Browse Shop
+   673→          </Button>
+   674→        </div>
+   675→      </div>
+   676→    );
+   677→  }
+   678→
+   679→  const product = data.product;
+   680→  const relatedProducts = data.relatedProducts;
+   681→
+   682→  return (
+   683→    <div className="min-h-screen bg-background">
+   684→      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+   685→        {/* Breadcrumb */}
+   686→        <Breadcrumb className="mb-6">
+   687→          <BreadcrumbList>
+   688→            <BreadcrumbItem>
+   689→              <BreadcrumbLink
+   690→                className="cursor-pointer hover:text-amber-600 dark:hover:text-amber-400"
+   691→                onClick={() => navigate('home')}
+   692→              >
+   693→                Home
+   694→              </BreadcrumbLink>
+   695→            </BreadcrumbItem>
+   696→            <BreadcrumbSeparator />
+   697→            {product.category && (
+   698→              <>
+   699→                <BreadcrumbItem>
+   700→                  <BreadcrumbLink
+   701→                    className="cursor-pointer hover:text-amber-600 dark:hover:text-amber-400"
+   702→                    onClick={() => viewCategory(product.category!.slug)}
+   703→                  >
+   704→                    {product.category.name}
+   705→                  </BreadcrumbLink>
+   706→                </BreadcrumbItem>
+   707→                <BreadcrumbSeparator />
+   708→              </>
+   709→            )}
+   710→            <BreadcrumbItem>
+   711→              <BreadcrumbPage className="truncate max-w-[200px] sm:max-w-none">
+   712→                {product.name}
+   713→              </BreadcrumbPage>
+   714→            </BreadcrumbItem>
+   715→          </BreadcrumbList>
+   716→        </Breadcrumb>
+   717→
+   718→        {/* Product Main Section */}
+   719→        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+   720→          {/* Image Gallery */}
+   721→          <ImageGallery
+   722→            images={product.images || []}
+   723→            productName={product.name}
+   724→          />
+   725→
+   726→          {/* Product Details */}
+   727→          <div className="flex flex-col">
+   728→            {/* Product Name */}
+   729→            <motion.h1
+   730→              initial={{ opacity: 0, y: 10 }}
+   731→              animate={{ opacity: 1, y: 0 }}
+   732→              className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight"
+   733→            >
+   734→              {product.name}
+   735→            </motion.h1>
+   736→
+   737→            {/* Rating */}
+   738→            <button
+   739→              onClick={scrollToReviews}
+   740→              className="flex items-center gap-2 mt-2 group"
+   741→            >
+   742→              <StarRating rating={product.avgRating} />
+   743→              <span className="text-sm text-muted-foreground group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+   744→                {product.avgRating.toFixed(1)} ({product.reviewCount} reviews)
+   745→              </span>
+   746→            </button>
+   747→
+   748→            {/* Price */}
+   749→            <div className="flex items-baseline gap-3 mt-4">
+   750→              <span className="text-3xl font-bold text-foreground">
+   751→                {formatPriceShort(displayPrice)}
+   752→              </span>
+   753→              {comparePrice && comparePrice > displayPrice && (
+   754→                <>
+   755→                  <span className="text-lg text-muted-foreground line-through">
+   756→                    {formatPriceShort(comparePrice)}
+   757→                  </span>
+   758→                  <Badge className="bg-emerald-500 text-white text-xs">
+   759→                    -{discount}% OFF
+   760→                  </Badge>
+   761→                </>
+   762→              )}
+   763→            </div>
+   764→
+   765→            {/* Flash Deal Timer */}
+   766→            {product.flashDeal && (
+   767→              <div className="mt-3 inline-flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-900/20 px-3 py-2 text-sm text-red-700 dark:text-red-400">
+   768→                <span className="font-semibold">Flash Deal!</span>
+   769→                <span>{product.flashDeal.discountPercent}% off - Ends {formatDate(product.flashDeal.endDate)}</span>
+   770→              </div>
+   771→            )}
+   772→
+   773→            {/* Short Description */}
+   774→            {product.shortDesc && (
+   775→              <p className="text-muted-foreground text-sm mt-4 leading-relaxed">
+   776→                {product.shortDesc}
+   777→              </p>
+   778→            )}
+   779→
+   780→            <Separator className="my-4" />
+   781→
+   782→            {/* Variations */}
+   783→            {variationAttributeKeys.length > 0 && (
+   784→              <div className="space-y-4 mb-4">
+   785→                {variationAttributeKeys.map((attrKey) => (
+   786→                  <div key={attrKey}>
+   787→                    <label className="text-sm font-medium mb-2 block capitalize">
+   788→                      {attrKey}:{' '}
+   789→                      <span className="text-amber-600 dark:text-amber-400">
+   790→                        {variationAttributes[attrKey] || 'Select'}
+   791→                      </span>
+   792→                    </label>
+   793→                    <div className="flex flex-wrap gap-2">
+   794→                      {getVariationOptions(attrKey).map((option) => {
+   795→                        const isSelected = variationAttributes[attrKey] === option;
+   796→                        const isColor = /color|colour|colour/i.test(attrKey);
+   797→
+   798→                        if (isColor) {
+   799→                          return (
+   800→                            <button
+   801→                              key={option}
+   802→                              onClick={() => handleVariationChange(attrKey, option)}
+   803→                              className={`size-9 rounded-full border-2 transition-all ${
+   804→                                isSelected
+   805→                                  ? 'border-amber-500 ring-2 ring-amber-500/30 scale-110'
+   806→                                  : 'border-border hover:border-amber-300'
+   807→                              }`}
+   808→                              style={{ backgroundColor: option.toLowerCase() }}
+   809→                              title={option}
+   810→                            />
+   811→                          );
+   812→                        }
+   813→
+   814→                        return (
+   815→                          <Button
+   816→                            key={option}
+   817→                            variant={isSelected ? 'default' : 'outline'}
+   818→                            size="sm"
+   819→                            className={
+   820→                              isSelected
+   821→                                ? 'bg-amber-500 hover:bg-amber-600 text-white'
+   822→                                : 'hover:border-amber-300 dark:hover:border-amber-700'
+   823→                            }
+   824→                            onClick={() => handleVariationChange(attrKey, option)}
+   825→                          >
+   826→                            {option}
+   827→                          </Button>
+   828→                        );
+   829→                      })}
+   830→                    </div>
+   831→                  </div>
+   832→                ))}
+   833→              </div>
+   834→            )}
+   835→
+   836→            {/* Quantity */}
+   837→            <div className="flex items-center gap-4 mb-4">
+   838→              <label className="text-sm font-medium">Quantity:</label>
+   839→              <div className="flex items-center border rounded-lg">
+   840→                <Button
+   841→                  variant="ghost"
+   842→                  size="icon"
+   843→                  className="size-9 rounded-r-none"
+   844→                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+   845→                  disabled={quantity <= 1}
+   846→                >
+   847→                  <Minus className="size-3.5" />
+   848→                </Button>
+   849→                <span className="w-12 text-center text-sm font-medium">{quantity}</span>
+   850→                <Button
+   851→                  variant="ghost"
+   852→                  size="icon"
+   853→                  className="size-9 rounded-l-none"
+   854→                  onClick={() => setQuantity((q) => Math.min(stockStatus, q + 1))}
+   855→                  disabled={quantity >= stockStatus}
+   856→                >
+   857→                  <Plus className="size-3.5" />
+   858→                </Button>
+   859→              </div>
+   860→              <span className="text-xs text-muted-foreground">
+   861→                {stockStatus > 0 ? `${stockStatus} available` : 'Out of stock'}
+   862→              </span>
+   863→            </div>
+   864→
+   865→            {/* Action Buttons */}
+   866→            <div className="flex flex-col gap-3 mb-4">
+   867→              <Button
+   868→                size="lg"
+   869→                className="bg-amber-500 hover:bg-amber-600 text-white h-12 text-base"
+   870→                onClick={handleAddToCart}
+   871→                disabled={stockStatus === 0 || addingToCart}
+   872→              >
+   873→                {addingToCart ? (
+   874→                  <Loader2 className="size-5 mr-2 animate-spin" />
+   875→                ) : (
+   876→                  <ShoppingCart className="size-5 mr-2" />
+   877→                )}
+   878→                Add to Cart
+   879→              </Button>
+   880→              <div className="flex gap-3">
+   881→                <Button
+   882→                  size="lg"
+   883→                  variant="outline"
+   884→                  className="flex-1 h-11 border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+   885→                  onClick={handleBuyNow}
+   886→                  disabled={stockStatus === 0}
+   887→                >
+   888→                  Buy Now
+   889→                </Button>
+   890→                <Button
+   891→                  size="lg"
+   892→                  variant="outline"
+   893→                  className="size-11"
+   894→                  onClick={() =>
+   895→                    user &&
+   896→                    (inWishlist
+   897→                      ? removeFromWishlist(user.id, product.id)
+   898→                      : addToWishlist(user.id, product.id))
+   899→                  }
+   900→                >
+   901→                  <Heart
+   902→                    className={`size-5 ${inWishlist ? 'fill-red-500 text-red-500' : ''}`}
+   903→                  />
+   904→                </Button>
+   905→                <Button
+   906→                  size="lg"
+   907→                  variant="outline"
+   908→                  className="size-11"
+   909→                  onClick={handleCopyLink}
+   910→                >
+   911→                  {copiedLink ? (
+   912→                    <Check className="size-5 text-emerald-500" />
+   913→                  ) : (
+   914→                    <Share2 className="size-5" />
+   915→                  )}
+   916→                </Button>
+   917→              </div>
+   918→            </div>
+   919→
+   920→            {/* Stock & SKU */}
+   921→            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground mb-4">
+   922→              <div className="flex items-center gap-1.5">
+   923→                <div
+   924→                  className={`size-2 rounded-full ${
+   925→                    stockStatus > 10
+   926→                      ? 'bg-emerald-500'
+   927→                      : stockStatus > 0
+   928→                        ? 'bg-amber-500'
+   929→                        : 'bg-red-500'
+   930→                  }`}
+   931→                />
+   932→                <span>
+   933→                  {stockStatus > 10
+   934→                    ? 'In Stock'
+   935→                    : stockStatus > 0
+   936→                      ? `Only ${stockStatus} left`
+   937→                      : 'Out of Stock'}
+   938→                </span>
+   939→              </div>
+   940→              <span>SKU: {product.sku}</span>
+   941→              {product.brand && <span>Brand: {product.brand.name}</span>}
+   942→            </div>
+   943→
+   944→            {/* Shipping Benefits */}
+   945→            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border bg-card p-4">
+   946→              <div className="flex items-center gap-2.5">
+   947→                <Truck className="size-5 text-amber-500 flex-shrink-0" />
+   948→                <div>
+   949→                  <p className="text-xs font-medium">Free Shipping</p>
+   950→                  <p className="text-[11px] text-muted-foreground">Orders over ৳5,000</p>
+   951→                </div>
+   952→              </div>
+   953→              <div className="flex items-center gap-2.5">
+   954→                <RotateCcw className="size-5 text-amber-500 flex-shrink-0" />
+   955→                <div>
+   956→                  <p className="text-xs font-medium">Easy Returns</p>
+   957→                  <p className="text-[11px] text-muted-foreground">7-day return policy</p>
+   958→                </div>
+   959→              </div>
+   960→              <div className="flex items-center gap-2.5">
+   961→                <Shield className="size-5 text-amber-500 flex-shrink-0" />
+   962→                <div>
+   963→                  <p className="text-xs font-medium">Secure Payment</p>
+   964→                  <p className="text-[11px] text-muted-foreground">100% protected</p>
+   965→                </div>
+   966→              </div>
+   967→            </div>
+   968→          </div>
+   969→        </div>
+   970→
+   971→        {/* Product Information Tabs */}
+   972→        <div className="mt-12" ref={reviewsRef}>
+   973→          <Tabs defaultValue="description" className="w-full">
+   974→            <TabsList className="w-full justify-start flex-wrap h-auto gap-1 bg-muted/50 p-1 rounded-xl">
+   975→              <TabsTrigger value="description" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+   976→                Description
+   977→              </TabsTrigger>
+   978→              <TabsTrigger value="specifications" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+   979→                Specifications
+   980→              </TabsTrigger>
+   981→              <TabsTrigger
+   982→                value="reviews"
+   983→                className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm"
+   984→              >
+   985→                Reviews ({product.reviewCount})
+   986→              </TabsTrigger>
+   987→              <TabsTrigger value="shipping" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+   988→                Shipping & Returns
+   989→              </TabsTrigger>
+   990→            </TabsList>
+   991→
+   992→            {/* Description Tab */}
+   993→            <TabsContent value="description" className="mt-6">
+   994→              <div className="rounded-xl border bg-card p-6">
+   995→                <div
+   996→                  className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground leading-relaxed"
+   997→                  dangerouslySetInnerHTML={{ __html: product.description }}
+   998→                />
+   999→              </div>
+  1000→            </TabsContent>
+  1001→
+  1002→            {/* Specifications Tab */}
+  1003→            <TabsContent value="specifications" className="mt-6">
+  1004→              <div className="rounded-xl border bg-card p-6">
+  1005→                {product.attributes && product.attributes.length > 0 ? (
+  1006→                  <div className="divide-y">
+  1007→                    {product.attributes.map((attr) => (
+  1008→                      <div key={attr.id} className="flex py-3 first:pt-0 last:pb-0">
+  1009→                        <span className="w-1/3 text-sm font-medium text-muted-foreground">
+  1010→                          {attr.name}
+  1011→                        </span>
+  1012→                        <span className="w-2/3 text-sm">{attr.value}</span>
+  1013→                      </div>
+  1014→                    ))}
+  1015→                  </div>
+  1016→                ) : (
+  1017→                  <p className="text-muted-foreground text-sm">No specifications available for this product.</p>
+  1018→                )}
+  1019→              </div>
+  1020→            </TabsContent>
+  1021→
+  1022→            {/* Reviews Tab */}
+  1023→            <TabsContent value="reviews" className="mt-6">
+  1024→              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  1025→                {/* Rating Summary */}
+  1026→                <div className="rounded-xl border bg-card p-6">
+  1027→                  <div className="text-center mb-4">
+  1028→                    <div className="text-4xl font-bold">{reviewSummary.avgRating.toFixed(1)}</div>
+  1029→                    <StarRating rating={reviewSummary.avgRating} size={18} />
+  1030→                    <p className="text-sm text-muted-foreground mt-1">
+  1031→                      Based on {reviewSummary.totalReviews} reviews
+  1032→                    </p>
+  1033→                  </div>
+  1034→                  <div className="space-y-2">
+  1035→                    {[5, 4, 3, 2, 1].map((star) => {
+  1036→                      const count = reviewSummary.distribution[star] || 0;
+  1037→                      const percent =
+  1038→                        reviewSummary.totalReviews > 0
+  1039→                          ? (count / reviewSummary.totalReviews) * 100
+  1040→                          : 0;
+  1041→                      return (
+  1042→                        <div key={star} className="flex items-center gap-2 text-sm">
+  1043→                          <span className="w-3 text-right">{star}</span>
+  1044→                          <Star size={12} className="fill-amber-400 text-amber-400" />
+  1045→                          <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
+  1046→                            <div
+  1047→                              className="h-full rounded-full bg-amber-400 transition-all"
+  1048→                              style={{ width: `${percent}%` }}
+  1049→                            />
+  1050→                          </div>
+  1051→                          <span className="w-8 text-xs text-muted-foreground text-right">{count}</span>
+  1052→                        </div>
+  1053→                      );
+  1054→                    })}
+  1055→                  </div>
+  1056→                  <Button
+  1057→                    className="w-full mt-4 bg-amber-500 hover:bg-amber-600 text-white"
+  1058→                    onClick={() => setShowReviewForm(true)}
+  1059→                  >
+  1060→                    Write a Review
+  1061→                  </Button>
+  1062→                </div>
+  1063→
+  1064→                {/* Review List */}
+  1065→                <div className="lg:col-span-2">
+  1066→                  {/* Write Review Form */}
+  1067→                  <AnimatePresence>
+  1068→                    {showReviewForm && (
+  1069→                      <motion.div
+  1070→                        initial={{ opacity: 0, height: 0 }}
+  1071→                        animate={{ opacity: 1, height: 'auto' }}
+  1072→                        exit={{ opacity: 0, height: 0 }}
+  1073→                        className="mb-4 overflow-hidden"
+  1074→                      >
+  1075→                        <WriteReviewForm
+  1076→                          productId={product.id}
+  1077→                          onSubmit={() => setShowReviewForm(false)}
+  1078→                          onCancel={() => setShowReviewForm(false)}
+  1079→                        />
+  1080→                      </motion.div>
+  1081→                    )}
+  1082→                  </AnimatePresence>
+  1083→
+  1084→                  {/* Sort */}
+  1085→                  <div className="flex items-center justify-between mb-4">
+  1086→                    <h3 className="font-semibold">
+  1087→                      Customer Reviews ({reviewSummary.totalReviews})
+  1088→                    </h3>
+  1089→                    <Select value={reviewSort} onValueChange={setReviewSort}>
+  1090→                      <SelectTrigger className="w-[160px] h-8 text-xs">
+  1091→                        <SelectValue />
+  1092→                      </SelectTrigger>
+  1093→                      <SelectContent>
+  1094→                        <SelectItem value="newest">Newest</SelectItem>
+  1095→                        <SelectItem value="helpful">Most Helpful</SelectItem>
+  1096→                        <SelectItem value="highest">Highest Rating</SelectItem>
+  1097→                        <SelectItem value="lowest">Lowest Rating</SelectItem>
+  1098→                      </SelectContent>
+  1099→                    </Select>
+  1100→                  </div>
+  1101→
+  1102→                  {/* Reviews List */}
+  1103→                  {sortedReviews.length > 0 ? (
+  1104→                    <div className="divide-y">
+  1105→                      {sortedReviews.map((review) => (
+  1106→                        <ReviewCard key={review.id} review={review} />
+  1107→                      ))}
+  1108→                    </div>
+  1109→                  ) : (
+  1110→                    <div className="text-center py-8">
+  1111→                      <Star className="size-12 text-muted-foreground/30 mx-auto mb-3" />
+  1112→                      <p className="text-muted-foreground text-sm">No reviews yet. Be the first to review this product!</p>
+  1113→                    </div>
+  1114→                  )}
+  1115→                </div>
+  1116→              </div>
+  1117→            </TabsContent>
+  1118→
+  1119→            {/* Shipping & Returns Tab */}
+  1120→            <TabsContent value="shipping" className="mt-6">
+  1121→              <div className="rounded-xl border bg-card p-6 space-y-6">
+  1122→                <div>
+  1123→                  <h3 className="font-semibold mb-3 flex items-center gap-2">
+  1124→                    <Truck className="size-5 text-amber-500" /> Shipping Information
+  1125→                  </h3>
+  1126→                  <div className="space-y-2 text-sm text-muted-foreground">
+  1127→                    <p>Standard shipping: 3-5 business days (৳60)</p>
+  1128→                    <p>Express shipping: 1-2 business days (৳120)</p>
+  1129→                    <p>Free shipping on orders over ৳5,000</p>
+  1130→                    <p>Delivery available across Bangladesh</p>
+  1131→                  </div>
+  1132→                </div>
+  1133→                <Separator />
+  1134→                <div>
+  1135→                  <h3 className="font-semibold mb-3 flex items-center gap-2">
+  1136→                    <RotateCcw className="size-5 text-amber-500" /> Return Policy
+  1137→                  </h3>
+  1138→                  <div className="space-y-2 text-sm text-muted-foreground">
+  1139→                    <p>7-day return policy from delivery date</p>
+  1140→                    <p>Items must be unused and in original packaging</p>
+  1141→                    <p>Refund processed within 5-7 business days</p>
+  1142→                    <p>Free return shipping for defective items</p>
+  1143→                  </div>
+  1144→                </div>
+  1145→              </div>
+  1146→            </TabsContent>
+  1147→          </Tabs>
+  1148→        </div>
+  1149→
+  1150→        {/* Related Products */}
+  1151→        {relatedProducts.length > 0 && (
+  1152→          <div className="mt-12">
+  1153→            <h2 className="text-xl font-bold mb-4">Related Products</h2>
+  1154→            <div className="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-thin">
+  1155→              {relatedProducts.map((rp) => (
+  1156→                <RelatedProductCard key={rp.id} product={rp} />
+  1157→              ))}
+  1158→            </div>
+  1159→          </div>
+  1160→        )}
+  1161→      </div>
+  1162→    </div>
+  1163→  );
+  1164→}
+  1165→

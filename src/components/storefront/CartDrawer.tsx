@@ -1,16 +1,16 @@
 'use client';
 
+import { X, Plus, Minus, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
+import Image from 'next/image';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { formatPriceShort, getDiscountPercent } from '@/lib/utils-ecommerce';
+import { useAuthStore } from '@/stores/auth-store';
 import { useCartStore } from '@/stores/cart-store';
 import { useUIStore } from '@/stores/ui-store';
-import { useAuthStore } from '@/stores/auth-store';
-import { formatPriceShort, getDiscountPercent } from '@/lib/utils-ecommerce';
-import { X, Plus, Minus, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Separator } from '@/components/ui/separator';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Badge } from '@/components/ui/badge';
-import Image from 'next/image';
 
 export function CartDrawer() {
   const { items, isOpen, closeCart, removeItem, getSubtotal, getItemCount } = useCartStore();

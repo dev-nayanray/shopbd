@@ -34,11 +34,11 @@ export async function GET() {
         vendorProfile: {
           select: {
             id: true,
-            shopName: true,
-            shopSlug: true,
-            shopLogo: true,
+            storeName: true,
+            storeSlug: true,
+            logo: true,
             description: true,
-            isVerified: true,
+            verifiedAt: true,
             rating: true,
             totalProducts: true,
             totalSales: true,

@@ -14,18 +14,28 @@ model User {
   email            String    @unique
   name             String?
   password         String
-  role             String    @default("customer") // super_admin, admin, vendor, customer
+  role             String    @default("customer") // super_admin, admin, manager, staff, vendor, customer, support_agent, finance_manager, marketing_manager
   avatar           String?
   phone            String?
+  company          String?
+  jobTitle         String?
+  department       String?
+  bio              String?
+  address          String?
+  city             String?
+  state            String?
+  country          String?
+  zipCode          String?
   emailVerifiedAt  DateTime?
   twoFactorEnabled Boolean   @default(false)
   twoFactorSecret  String?
-  status           String    @default("active") // active, suspended, banned
+  status           String    @default("active") // active, suspended, banned, inactive
   loyaltyPoints    Int       @default(0)
   referralCode     String?   @unique
   referredBy       String?
   lastLoginAt      DateTime?
   lastLoginIp      String?
+  lastLoginDevice  String?
   loginCount       Int       @default(0)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -50,6 +60,60 @@ model User {
   auditLogs        AuditLog[]
   pushSubscriptions PushSubscription[]
   vendorReviews    VendorReview[]
+  userRoles        UserRole[]
+}
+
+// ============ RBAC ============
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  label       String
+  description String?
+  isSystem    Boolean  @default(false) // system roles cannot be deleted
+  color       String   @default("#10b981")
+  priority    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userRoles      UserRole[]
+  rolePermissions RolePermission[]
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  label       String
+  category    String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+}
+
+model UserRole {
+  id     String   @id @default(cuid())
+  userId String
+  roleId String
+  createdAt DateTime @default(now())
+
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+}
+
+model RolePermission {
+  id           String   @id @default(cuid())
+  roleId       String
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
 }
 
 model Account {
@@ -636,10 +700,12 @@ model Warehouse {
   phone       String?
   email       String?
   manager     String?
+  capacity    Int      @default(10000)
   isActive    Boolean  @default(true)
 
   products    Product[]
   inventoryLogs InventoryLog[]
+  stockAdjustments StockAdjustment[]
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -666,15 +732,19 @@ model InventoryLog {
 model StockAdjustment {
   id          String   @id @default(cuid())
   productId   String
+  warehouseId String?
   type        String   // increase, decrease
   quantity    Int
-  reason      String   // damaged, lost, correction, stock_take
+  reason      String   // damaged, lost, correction, stock_take, expired, other
   notes       String?
+  status      String   @default("pending") // pending, approved, rejected
   performedBy String?  // user ID
 
   product     Product  @relation(fields: [productId], references: [id])
+  warehouse   Warehouse? @relation(fields: [warehouseId], references: [id])
 
   createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
 }
 
 model PurchaseOrder {
@@ -1183,6 +1253,33 @@ model EmailCampaignLog {
   createdAt   DateTime      @default(now())
 }
 
+// ============ CUSTOMER GROUPS ============
+
+model CustomerGroup {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  discount    Float    @default(0) // percentage discount
+  color       String   @default("#10b981") // hex color
+  autoRule    String?  // JSON: auto-assignment rules
+  isActive    Boolean  @default(true)
+  members     CustomerGroupMember[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CustomerGroupMember {
+  id       String        @id @default(cuid())
+  groupId  String
+  userId   String
+  group    CustomerGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime     @default(now())
+
+  @@unique([groupId, userId])
+}
+
 // ============ AI FEATURES ============
 
 model AiGenerationLog {
@@ -1226,4 +1323,2392 @@ model SecurityEvent {
   resolved    Boolean  @default(false)
 
   createdAt   DateTime @default(now())
+}
+
+// ============ MULTI-TENANT SAAS ARCHITECTURE ============
+
+model Tenant {
+  id              String    @id @default(cuid())
+  name            String
+  slug            String    @unique
+  subdomain       String    @unique
+  customDomain    String?   @unique
+  logo            String?
+  favicon         String?
+  status          String    @default("active") // active, suspended, archived
+  plan            String    @default("free") // free, starter, professional, business, enterprise
+  dbStrategy      String    @default("shared") // shared, isolated, hybrid
+  settings        String    @default("{}") // JSON: tenant-specific settings
+  features        String    @default("[]") // JSON: enabled feature flags
+  limits          String    @default("{}") // JSON: {maxProducts, maxOrders, maxUsers, storage}
+  locale          String    @default("en")
+  currency        String    @default("BDT")
+  timezone        String    @default("Asia/Dhaka")
+  ownerEmail      String
+  ownerName       String?
+  trialEndsAt     DateTime?
+  suspendedAt     DateTime?
+
+  subscription    TenantSubscription?
+  themeConfig     TenantThemeConfig?
+  users           TenantUser[]
+  analytics       TenantAnalytic[]
+  apiKeys         ApiKey[]
+  webhooks        Webhook[]
+  plugins         TenantPlugin[]
+  searchConfig    SearchConfig?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model TenantUser {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  role      String   @default("owner") // owner, admin, editor, viewer
+  invitedAt DateTime?
+  acceptedAt DateTime?
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TenantSubscription {
+  id                  String   @id @default(cuid())
+  tenantId            String   @unique
+  planId              String
+  status              String   @default("trialing") // trialing, active, past_due, canceled, unpaid
+  currentPeriodStart  DateTime
+  currentPeriodEnd    DateTime
+  trialEndsAt         DateTime?
+  canceledAt          DateTime?
+  endsAt              DateTime?
+  stripeSubscriptionId String?
+  stripeCustomerId    String?
+  paypalSubscriptionId String?
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan                PricingPlan @relation(fields: [planId], references: [id])
+  invoices            SubscriptionInvoice[]
+  usageRecords        UsageRecord[]
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model SubscriptionPlan {
+  id                String   @id @default(cuid())
+  name              String   @unique
+  slug              String   @unique
+  description       String?
+  priceMonthly      Float
+  priceYearly       Float
+  trialDays         Int      @default(14)
+  features          String   @default("[]") // JSON
+  limits            String   @default("{}") // JSON
+  isActive          Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  stripePriceIdMonthly String?
+  stripePriceIdYearly  String?
+  paypalPlanIdMonthly  String?
+  paypalPlanIdYearly   String?
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model SubscriptionInvoice {
+  id                String   @id @default(cuid())
+  subscriptionId    String
+  amount            Float
+  currency          String   @default("BDT")
+  status            String   @default("pending") // pending, paid, failed, refunded
+  stripeInvoiceId   String?
+  billingPeriod     String   // monthly, yearly
+  paidAt            DateTime?
+  dueDate           DateTime?
+  pdfUrl            String?
+
+  subscription      TenantSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model UsageRecord {
+  id              String   @id @default(cuid())
+  subscriptionId  String
+  metric          String   // products, orders, users, storage_mb, api_calls
+  value           Int
+  period          String   // YYYY-MM
+
+  subscription    TenantSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, metric, period])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ============ THEME BUILDER ============
+
+model TenantThemeConfig {
+  id            String   @id @default(cuid())
+  tenantId      String   @unique
+  themeId       String   @default("default")
+  primaryColor  String   @default("#f59e0b")
+  secondaryColor String  @default("#10b981")
+  accentColor   String   @default("#8b5cf6")
+  backgroundColor String @default("#ffffff")
+  textColor     String   @default("#1f2937")
+  fontFamily    String   @default("Inter")
+  headingFont   String   @default("Inter")
+  borderRadius  String   @default("8px")
+  layoutStyle   String   @default("fullwidth") // fullwidth, boxed, sidebar
+  headerStyle   String   @default("standard") // standard, minimal, mega
+  footerStyle   String   @default("standard") // standard, minimal, extended
+  customCSS     String?
+  customJS      String?
+  sections      String   @default("{}") // JSON: section configuration
+  headerConfig  String   @default("{}") // JSON
+  footerConfig  String   @default("{}") // JSON
+  homepageConfig String  @default("{}") // JSON: ordered sections
+
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Theme {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  preview     String?  // screenshot URL
+  version     String   @default("1.0.0")
+  author      String?
+  category    String?  // free, premium, enterprise
+  price       Float    @default(0)
+  config      String   @default("{}") // JSON: default theme configuration
+  sections    String   @default("[]") // JSON: available sections
+  isActive    Boolean  @default(true)
+  downloads   Int      @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ============ ADVANCED ANALYTICS ============
+
+model TenantAnalytic {
+  id          String   @id @default(cuid())
+  tenantId    String
+  date        DateTime
+  metric      String   // revenue, orders, visitors, conversion_rate, avg_order_value
+  value       Float
+  dimensions  String?  // JSON: {source, campaign, country, device}
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, date, metric])
+  createdAt   DateTime @default(now())
+}
+
+model CohortData {
+  id            String   @id @default(cuid())
+  tenantId      String
+  cohortMonth   String   // YYYY-MM
+  monthNumber   Int      // 0,1,2... months since first purchase
+  totalUsers    Int
+  retainedUsers Int
+  revenue       Float
+
+  createdAt     DateTime @default(now())
+}
+
+model ConversionFunnel {
+  id            String   @id @default(cuid())
+  tenantId      String
+  name          String
+  steps         String   // JSON: [{name, event}]
+  data          String   // JSON: [{step, count, dropoff}]
+  dateRange     String   // JSON: {start, end}
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ============ HEADLESS COMMERCE API ============
+
+model ApiKey {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  key         String   @unique
+  type        String   @default("private") // public, private, secret
+  permissions String   @default("[]") // JSON: [read, write, admin]
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  isActive    Boolean  @default(true)
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Webhook {
+  id          String   @id @default(cuid())
+  tenantId    String
+  url         String
+  events      String   // JSON: [order.created, product.updated, ...]
+  secret      String
+  isActive    Boolean  @default(true)
+  lastFiredAt DateTime?
+  failureCount Int     @default(0)
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  deliveries  WebhookDelivery[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model WebhookDelivery {
+  id          String   @id @default(cuid())
+  webhookId   String
+  event       String
+  payload     String   // JSON
+  statusCode  Int?
+  response    String?
+  success     Boolean  @default(false)
+  nextRetryAt DateTime?
+  retryCount  Int      @default(0)
+
+  webhook     Webhook  @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
+
+// ============ MARKETPLACE & PLUGIN SYSTEM ============
+
+model Plugin {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  version     String   @default("1.0.0")
+  author      String?
+  category    String?  // payment, shipping, marketing, analytics, social
+  price       Float    @default(0)
+  icon        String?
+  config      String   @default("{}") // JSON: plugin configuration schema
+  permissions String   @default("[]") // JSON
+  isActive    Boolean  @default(true)
+  downloads   Int      @default(0)
+  rating      Float    @default(0)
+  reviewCount Int      @default(0)
+
+  installations TenantPlugin[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TenantPlugin {
+  id          String   @id @default(cuid())
+  tenantId    String
+  pluginId    String
+  status      String   @default("active") // active, disabled, error
+  config      String   @default("{}") // JSON: instance-specific config
+  installedAt DateTime
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plugin      Plugin   @relation(fields: [pluginId], references: [id])
+
+  @@unique([tenantId, pluginId])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ============ ENTERPRISE SEARCH ============
+
+model SearchConfig {
+  id              String   @id @default(cuid())
+  tenantId        String   @unique
+  engine          String   @default("database") // database, elasticsearch, opensearch
+  endpoint        String?
+  indexName       String?
+  synonyms        String   @default("[]") // JSON
+  stopWords       String   @default("[]") // JSON
+  rankingRules    String   @default("[]") // JSON
+  facetFields     String   @default("[]") // JSON
+  searchableFields String  @default("[]") // JSON
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SearchQuery {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  query       String
+  results     Int
+  clickedProductId String?
+  source      String?  // header, shop, mobile
+  userId      String?
+
+  createdAt   DateTime @default(now())
+}
+
+// ============ GLOBAL COMMERCE ============
+
+model Currency {
+  id          String   @id @default(cuid())
+  code        String   @unique // BDT, USD, EUR, GBP
+  name        String
+  symbol      String
+  exchangeRate Float  @default(1) // relative to base currency
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Language {
+  id          String   @id @default(cuid())
+  code        String   @unique // en, bn, hi, ar
+  name        String
+  nativeName  String
+  isRtl       Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Translation {
+  id          String   @id @default(cuid())
+  languageCode String
+  group       String   // product, category, email, ui
+  key         String
+  value       String
+
+  @@unique([languageCode, group, key])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TaxRule {
+  id          String   @id @default(cuid())
+  name        String
+  country     String?  // null = all countries
+  state       String?  // null = all states
+  rate        Float
+  type        String   @default("vat") // vat, gst, sales_tax, custom
+  isActive    Boolean  @default(true)
+  priority    Int      @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model GeoPricingRule {
+  id          String   @id @default(cuid())
+  country     String
+  currency    String
+  markupPercent Float  @default(0)
+  discountPercent Float @default(0)
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ============ ENTERPRISE SECURITY ============
+
+model SsoConnection {
+  id            String   @id @default(cuid())
+  tenantId      String?
+  provider      String   // saml, oidc, oauth2
+  name          String
+  config        String   // JSON: provider-specific configuration
+  isActive      Boolean  @default(true)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model FraudRule {
+  id            String   @id @default(cuid())
+  name          String
+  type          String   // velocity, amount, location, pattern
+  condition     String   // JSON
+  action        String   // block, flag, review
+  severity      String   @default("medium")
+  isActive      Boolean  @default(true)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model FraudEvent {
+  id            String   @id @default(cuid())
+  ruleId        String?
+  userId        String?
+  orderId       String?
+  type          String
+  riskScore     Float    @default(0)
+  details       String?  // JSON
+  action        String   // allowed, blocked, flagged
+  resolved      Boolean  @default(false)
+
+  createdAt     DateTime @default(now())
+}
+
+model BotProtectionConfig {
+  id            String   @id @default(cuid())
+  tenantId      String?
+  enabled       Boolean  @default(true)
+  challengeType String   @default("captcha") // captcha, hcaptcha, turnstile, recaptcha
+  siteKey       String?
+  secretKey     String?
+  blockPatterns String   @default("[]") // JSON: user agent patterns
+  rateLimiting  String   @default("{}") // JSON
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ============ OBSERVABILITY ============
+
+model ErrorLog {
+  id            String   @id @default(cuid())
+  tenantId      String?
+  message       String
+  stack         String?
+  source        String?  // client, server, worker
+  severity      String   @default("error") // warning, error, critical
+  context       String?  // JSON
+  occurrences   Int      @default(1)
+  resolvedAt    DateTime?
+  sentryId      String?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model PerformanceMetric {
+  id            String   @id @default(cuid())
+  tenantId      String?
+  endpoint      String
+  method        String
+  statusCode    Int
+  duration      Int      // ms
+  memoryUsage   Float?   // MB
+  cpuUsage      Float?   // percent
+  timestamp     DateTime
+
+  createdAt     DateTime @default(now())
+}
+
+model HealthCheck {
+  id            String   @id @default(cuid())
+  service       String
+  status        String   // healthy, degraded, down
+  responseTime  Int?     // ms
+  details       String?  // JSON
+  checkedAt     DateTime
+
+  createdAt     DateTime @default(now())
+}
+
+// ============ ENTERPRISE REPORTING ============
+
+model Report {
+  id            String   @id @default(cuid())
+  tenantId      String?
+  name          String
+  type          String   // sales, inventory, customer, vendor, financial
+  format        String   @default("pdf") // pdf, excel, csv
+  schedule      String?  // daily, weekly, monthly
+  recipients    String   @default("[]") // JSON: email list
+  parameters    String   @default("{}") // JSON
+  lastGeneratedAt DateTime?
+  fileUrl       String?
+  isActive      Boolean  @default(true)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ============ AI COMMERCE ENGINE ============
+
+model AiModel {
+  id            String   @id @default(cuid())
+  name          String
+  type          String   // recommendation, pricing, segmentation, forecasting
+  config        String   @default("{}") // JSON
+  isActive      Boolean  @default(true)
+  lastTrainedAt DateTime?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model AiRecommendation {
+  id            String   @id @default(cuid())
+  userId        String
+  productId     String
+  type          String   // similar, upsell, cross_sell, trending, personalized
+  score         Float
+  source        String   // collaborative, content_based, hybrid
+  tenantId      String?
+
+  createdAt     DateTime @default(now())
+}
+
+model CustomerSegment {
+  id            String   @id @default(cuid())
+  tenantId      String?
+  name          String
+  description   String?
+  type          String   // auto, manual
+  criteria      String   @default("{}") // JSON: segment rules
+  customerCount Int      @default(0)
+  isActive      Boolean  @default(true)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model DynamicPricingRule {
+  id            String   @id @default(cuid())
+  tenantId      String?
+  name          String
+  condition     String   // JSON: conditions for price adjustment
+  adjustment    String   // JSON: {type: "percent|fixed", value: X}
+  priority      Int      @default(0)
+  isActive      Boolean  @default(true)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ============ PHASE 4: COMMERCE OS ============
+
+// ──── 1. ENTERPRISE CRM ────
+
+model CrmContact {
+  id            String   @id @default(cuid())
+  tenantId      String?
+  type          String   @default("lead") // lead, prospect, customer, partner
+  firstName     String
+  lastName      String
+  email         String
+  phone         String?
+  company       String?
+  jobTitle      String?
+  website       String?
+  linkedin      String?
+  source        String?  // organic, referral, ads, social, manual
+  industry      String?
+  leadScore     Int      @default(0)
+  lifecycleStage String  @default("subscriber") // subscriber, lead, mql, sql, opportunity, customer, evangelist
+  status        String   @default("active") // active, inactive, churned, disqualified
+  ownerId       String?  // assigned sales rep user id
+  value         Float    @default(0) // estimated deal value
+  lastContactedAt DateTime?
+  tags          String?  // JSON array
+  customFields  String?  // JSON object
+  address       String?  // JSON object
+
+  notes         CrmContactNote[]
+  activities    CrmActivity[]
+  deals         CrmDeal[]
+  tasks         CrmTask[]
+  communications CrmCommunication[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model CrmContactNote {
+  id          String   @id @default(cuid())
+  contactId   String
+  userId      String?  // author
+  content     String
+  type        String   @default("general") // general, call, meeting, email
+  pinned      Boolean  @default(false)
+
+  contact     CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CrmActivity {
+  id          String   @id @default(cuid())
+  contactId   String
+  userId      String?
+  type        String   // email, call, meeting, note, deal_update, task_completed
+  subject     String
+  description String?
+  outcome     String?  // completed, no_answer, left_voicemail, rescheduled
+
+  contact     CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
+
+model CrmDeal {
+  id            String   @id @default(cuid())
+  contactId     String
+  tenantId      String?
+  title         String
+  value         Float    @default(0)
+  stage         String   @default("qualification") // qualification, needs_analysis, proposal, negotiation, closed_won, closed_lost
+  probability   Int      @default(20) // 0-100
+  expectedCloseDate DateTime?
+  actualCloseDate   DateTime?
+  lostReason    String?
+  ownerId       String?  // sales rep user id
+  products      String?  // JSON: product interests
+
+  contact       CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model CrmTask {
+  id          String   @id @default(cuid())
+  contactId   String?
+  dealId      String?
+  tenantId    String?
+  title       String
+  description String?
+  dueDate     DateTime?
+  priority    String   @default("medium") // low, medium, high, urgent
+  status      String   @default("pending") // pending, in_progress, completed, cancelled
+  assigneeId  String?  // user id
+  type        String   @default("follow_up") // call, email, meeting, follow_up, demo, proposal
+
+  contact     CrmContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CrmCommunication {
+  id          String   @id @default(cuid())
+  contactId   String
+  channel     String   // email, phone, chat, sms, social
+  direction   String   // inbound, outbound
+  subject     String?
+  content     String
+  status      String   @default("sent") // draft, sent, delivered, read, failed
+  userId      String?  // sender/recipient user id
+
+  contact     CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
+
+model SalesTeam {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  userId      String
+  role        String   @default("rep") // rep, senior_rep, team_lead, manager, director
+  team        String?  // team name
+  quota       Float    @default(0) // monthly quota
+  commissionRate Float @default(0) // percentage
+  region      String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ──── 2. ERP / ACCOUNTING ────
+
+model ChartOfAccount {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  code        String   // e.g., 1000, 2000, 3000
+  name        String
+  type        String   // asset, liability, equity, revenue, expense
+  subType     String?  // current_asset, fixed_asset, current_liability, etc.
+  parentId    String?
+  isSystem    Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  balance     Float    @default(0)
+
+  journalLines JournalLine[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model JournalEntry {
+  id            String   @id @default(cuid())
+  tenantId      String?
+  entryNumber   String   @unique
+  date          DateTime
+  description   String
+  reference     String?  // PO number, invoice number, etc.
+  status        String   @default("draft") // draft, posted, reversed
+  totalDebit    Float    @default(0)
+  totalCredit   Float    @default(0)
+  createdBy     String?  // user id
+  postedAt      DateTime?
+  reversedAt    DateTime?
+
+  lines         JournalLine[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model JournalLine {
+  id              String   @id @default(cuid())
+  journalEntryId  String
+  accountId       String
+  debit           Float    @default(0)
+  credit          Float    @default(0)
+  description     String?
+  costCenter      String?  // department or cost center code
+
+  journalEntry    JournalEntry  @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  account         ChartOfAccount @relation(fields: [accountId], references: [id])
+
+  createdAt       DateTime @default(now())
+}
+
+model VendorBill {
+  id              String   @id @default(cuid())
+  tenantId        String?
+  billNumber      String
+  vendorId        String?
+  purchaseOrderId String?
+  billDate        DateTime
+  dueDate         DateTime
+  subtotal        Float    @default(0)
+  taxAmount       Float    @default(0)
+  totalAmount     Float    @default(0)
+  status          String   @default("pending") // pending, approved, paid, overdue, cancelled
+  paidAmount      Float    @default(0)
+  paidAt          DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model CostCenter {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  code        String
+  name        String
+  type        String   // department, project, location
+  parentId    String?
+  budget      Float    @default(0)
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model FinancialStatement {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  type        String   // balance_sheet, income_statement, cash_flow
+  periodStart DateTime
+  periodEnd   DateTime
+  data        String   // JSON: full statement data
+  generatedAt DateTime @default(now())
+
+  createdAt   DateTime @default(now())
+}
+
+model Asset {
+  id              String   @id @default(cuid())
+  tenantId        String?
+  name            String
+  category        String   // it_equipment, furniture, vehicle, machinery
+  purchaseDate    DateTime
+  purchaseCost    Float
+  currentValue    Float
+  depreciationRate Float   @default(0) // annual percentage
+  usefulLifeYears Int
+  location        String?
+  custodianId     String?  // user id
+  status          String   @default("active") // active, disposed, under_maintenance
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ──── 3. POS SYSTEM ────
+
+model PosTerminal {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  location    String?
+  deviceType  String   @default("web") // web, tablet, mobile
+  status      String   @default("active") // active, inactive, offline
+  storeId     String?  // reference to warehouse/store
+  lastSyncAt  DateTime?
+
+  sessions    PosSession[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PosSession {
+  id          String   @id @default(cuid())
+  terminalId  String
+  userId      String   // cashier
+  openedAt    DateTime @default(now())
+  closedAt    DateTime?
+  openingCash Float    @default(0)
+  closingCash Float?
+  totalSales  Float    @default(0)
+  totalRefunds Float   @default(0)
+  status      String   @default("open") // open, closed, suspended
+
+  terminal    PosTerminal @relation(fields: [terminalId], references: [id])
+  transactions PosTransaction[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PosTransaction {
+  id              String   @id @default(cuid())
+  sessionId       String
+  type            String   @default("sale") // sale, refund, void
+  subtotal        Float    @default(0)
+  taxAmount       Float    @default(0)
+  discountAmount  Float    @default(0)
+  totalAmount     Float    @default(0)
+  paymentMethod   String   // cash, card, mobile_wallet
+  paymentRef      String?
+  customerId      String?
+  receiptNumber   String?
+  items           String   // JSON: line items
+  isOffline       Boolean  @default(false)
+  syncedAt        DateTime?
+
+  session         PosSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+}
+
+// ──── 4. OMNICHANNEL COMMERCE ────
+
+model ChannelIntegration {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  platform    String   // facebook, instagram, tiktok, whatsapp, google_shopping, amazon, ebay
+  name        String
+  status      String   @default("disconnected") // connected, disconnected, error
+  credentials String?  // JSON: encrypted API keys/tokens
+  settings    String?  // JSON: platform-specific settings
+  lastSyncAt  DateTime?
+  syncErrors  Int      @default(0)
+
+  syncLogs    ChannelSyncLog[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ChannelSyncLog {
+  id            String   @id @default(cuid())
+  integrationId String
+  syncType      String   // product, inventory, order, pricing
+  status        String   // success, partial, failed
+  recordsTotal  Int      @default(0)
+  recordsSynced Int      @default(0)
+  errors        String?  // JSON: error details
+  startedAt     DateTime @default(now())
+  completedAt   DateTime?
+
+  integration   ChannelIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+}
+
+model ChannelProduct {
+  id              String   @id @default(cuid())
+  integrationId   String
+  productId       String
+  channelId       String  // platform-specific product ID
+  channelData     String? // JSON: platform-specific product data
+  syncStatus      String  @default("pending") // synced, pending, error
+  lastSyncedAt    DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ──── 5. WAREHOUSE MANAGEMENT ────
+
+model BinLocation {
+  id          String   @id @default(cuid())
+  warehouseId String
+  code        String   // e.g., A-01-01
+  zone        String?  // receiving, storage, packing, shipping
+  aisle       String?
+  rack        String?
+  shelf       String?
+  capacity    Int      @default(0)
+  currentQty  Int      @default(0)
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model StockTransfer {
+  id              String   @id @default(cuid())
+  tenantId        String?
+  transferNumber  String   @unique
+  fromWarehouseId String
+  toWarehouseId   String
+  status          String   @default("pending") // pending, in_transit, received, cancelled
+  requestedBy     String?  // user id
+  approvedBy      String?  // user id
+  shippedAt       DateTime?
+  receivedAt      DateTime?
+  notes           String?
+
+  items           StockTransferItem[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model StockTransferItem {
+  id              String   @id @default(cuid())
+  transferId      String
+  productId       String
+  quantity        Int
+  receivedQty     Int      @default(0)
+
+  transfer        StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+}
+
+model PickList {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  orderId     String?
+  warehouseId String
+  status      String   @default("pending") // pending, in_progress, completed, cancelled
+  assignedTo  String?  // user id
+  priority    String   @default("normal") // low, normal, high, urgent
+
+  items       PickListItem[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PickListItem {
+  id          String   @id @default(cuid())
+  pickListId  String
+  productId   String
+  binLocationId String?
+  quantity    Int
+  pickedQty   Int      @default(0)
+  status      String   @default("pending") // pending, picked, skipped
+
+  pickList    PickList @relation(fields: [pickListId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
+
+model PackOrder {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  orderId     String?
+  warehouseId String
+  status      String   @default("pending") // pending, packing, packed, shipped
+  packedBy    String?  // user id
+  weight      Float?
+  dimensions  String?  // JSON
+  trackingNumber String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ──── 6. SUPPLY CHAIN MANAGEMENT ────
+
+model Supplier {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  code        String?  @unique
+  contactName String?
+  email       String?
+  phone       String?
+  address     String?  // JSON
+  leadTimeDays Int     @default(7)
+  minimumOrder Float   @default(0)
+  paymentTerms String?
+  rating      Float    @default(0)
+  status      String   @default("active") // active, inactive, blacklisted
+  performance String?  // JSON: delivery rate, quality rate, etc.
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SupplierProduct {
+  id          String   @id @default(cuid())
+  supplierId  String
+  productId   String
+  supplierSku String?
+  costPrice   Float
+  minOrderQty Int      @default(1)
+  leadTimeDays Int?
+  isPreferred Boolean  @default(false)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model DemandForecast {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  productId   String?
+  periodStart DateTime
+  periodEnd   DateTime
+  predictedDemand Int
+  confidence  Float    @default(0)
+  actualDemand Int?
+  method      String   @default("ai") // moving_average, exponential_smoothing, ai
+
+  createdAt   DateTime @default(now())
+}
+
+model ProcurementRequest {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  type        String   @default("reorder") // reorder, new_product, emergency
+  status      String   @default("draft") // draft, submitted, approved, ordered, cancelled
+  priority    String   @default("normal") // low, normal, high, critical
+  requestedBy String?  // user id
+  approvedBy  String?  // user id
+  notes       String?
+  totalAmount Float    @default(0)
+
+  items       ProcurementRequestItem[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ProcurementRequestItem {
+  id              String   @id @default(cuid())
+  procurementId   String
+  productId       String?
+  supplierId      String?
+  quantity        Int
+  unitPrice       Float    @default(0)
+  totalPrice      Float    @default(0)
+  notes           String?
+
+  procurement     ProcurementRequest @relation(fields: [procurementId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+}
+
+// ──── 7. BUSINESS INTELLIGENCE ────
+
+model BiDashboard {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  description String?
+  type        String   @default("custom") // executive, sales, marketing, inventory, financial, custom
+  layout      String   // JSON: widget layout config
+  isDefault   Boolean  @default(false)
+  ownerId     String?  // user id
+  visibility  String   @default("private") // private, team, public
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model BiWidget {
+  id          String   @id @default(cuid())
+  dashboardId String
+  type        String   // kpi, chart, table, metric, funnel
+  title       String
+  config      String   // JSON: data source, filters, visualization
+  position    String   // JSON: x, y, w, h
+  refreshInterval Int  @default(300) // seconds
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model KpiDefinition {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  category    String   // sales, marketing, finance, operations, customer
+  formula     String   // SQL-like or expression
+  target      Float?
+  unit        String?  // currency, percent, count
+  frequency   String   @default("daily") // hourly, daily, weekly, monthly
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model KpiSnapshot {
+  id          String   @id @default(cuid())
+  kpiId       String
+  period      DateTime
+  value       Float
+  target      Float?
+  previousValue Float?
+
+  createdAt   DateTime @default(now())
+}
+
+model EtlPipeline {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  source      String   // JSON: source config
+  transform   String   // JSON: transform steps
+  destination String   // JSON: destination config
+  schedule    String?  // cron expression
+  status      String   @default("active") // active, paused, error
+  lastRunAt   DateTime?
+  lastRunStatus String? // success, failed
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ──── 8. AI BUSINESS COPILOT ────
+
+model AiCopilotConversation {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  userId      String
+  title       String?
+  context     String?  // JSON: current page, filters, etc.
+
+  messages    AiCopilotMessage[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AiCopilotMessage {
+  id              String   @id @default(cuid())
+  conversationId  String
+  role            String   // user, assistant
+  content         String
+  insights        String?  // JSON: structured insights
+  chartData       String?  // JSON: chart visualization data
+  actions         String?  // JSON: suggested actions
+
+  conversation    AiCopilotConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+}
+
+model AiInsight {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  category    String   // sales, customer, inventory, marketing, financial
+  type        String   // trend, anomaly, opportunity, risk, recommendation
+  title       String
+  description String
+  impact      String   @default("medium") // low, medium, high, critical
+  confidence  Float    @default(0.5)
+  data        String?  // JSON: supporting data
+  actionItems String?  // JSON: suggested actions
+  isRead      Boolean  @default(false)
+  isDismissed Boolean  @default(false)
+
+  createdAt   DateTime @default(now())
+}
+
+// ──── 9. WORKFLOW AUTOMATION ────
+
+model Workflow {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  description String?
+  trigger     String   // JSON: trigger config (event, schedule, condition)
+  isActive    Boolean  @default(true)
+  executionCount Int   @default(0)
+  lastExecutedAt DateTime?
+  createdBy   String?  // user id
+
+  steps       WorkflowStep[]
+  executions  WorkflowExecution[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model WorkflowStep {
+  id          String   @id @default(cuid())
+  workflowId  String
+  type        String   // condition, action, delay, loop, parallel
+  name        String
+  config      String   // JSON: step configuration
+  order       Int
+  nextStepId  String?  // for branching
+
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model WorkflowExecution {
+  id          String   @id @default(cuid())
+  workflowId  String
+  status      String   @default("running") // running, completed, failed, cancelled
+  triggerData String?  // JSON: data that triggered the workflow
+  currentStep Int      @default(0)
+  result      String?  // JSON: execution result
+  error       String?
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
+
+// ──── 10. ENTERPRISE COMMUNICATION ────
+
+model MessageChannel {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  type        String   @default("team") // team, department, project, announcement, direct
+  description String?
+  isPrivate   Boolean  @default(false)
+  createdBy   String?  // user id
+
+  members     ChannelMember[]
+  messages    ChannelMessage[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ChannelMember {
+  id          String   @id @default(cuid())
+  channelId   String
+  userId      String
+  role        String   @default("member") // admin, moderator, member
+
+  channel     MessageChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  joinedAt    DateTime @default(now())
+}
+
+model ChannelMessage {
+  id          String   @id @default(cuid())
+  channelId   String
+  userId      String
+  content     String
+  type        String   @default("text") // text, image, file, system
+  metadata    String?  // JSON: attachments, reactions, etc.
+  isPinned    Boolean  @default(false)
+  replyToId   String?
+
+  channel     MessageChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model VideoMeeting {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  title       String
+  description String?
+  hostId      String   // user id
+  meetingUrl  String?
+  status      String   @default("scheduled") // scheduled, live, ended
+  startedAt   DateTime?
+  endedAt     DateTime?
+  recordingUrl String?
+  participants String? // JSON: participant list
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  title       String
+  content     String
+  priority    String   @default("normal") // low, normal, high, urgent
+  targetAudience String? // JSON: departments, teams, users
+  authorId    String?  // user id
+  isPinned    Boolean  @default(false)
+  expiresAt   DateTime?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ──── 11. HRM MODULE ────
+
+model Employee {
+  id              String   @id @default(cuid())
+  tenantId        String?
+  userId          String?  @unique
+  employeeId      String   @unique
+  firstName       String
+  lastName        String
+  email           String
+  phone           String?
+  department      String?
+  position        String?
+  reportingTo     String?  // employee id
+  hireDate        DateTime
+  terminationDate DateTime?
+  status          String   @default("active") // active, on_leave, terminated
+  salary          Float    @default(0)
+  bankAccount     String?  // JSON: encrypted
+  taxId           String?
+  emergencyContact String? // JSON
+
+  attendance      Attendance[]
+  leaveRequests   LeaveRequest[]
+  performanceReviews PerformanceReview[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Attendance {
+  id          String   @id @default(cuid())
+  employeeId  String
+  date        DateTime
+  checkIn     DateTime?
+  checkOut    DateTime?
+  breakMinutes Int     @default(0)
+  workHours   Float    @default(0)
+  status      String   @default("present") // present, absent, late, half_day, holiday
+  notes       String?
+
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model LeaveRequest {
+  id          String   @id @default(cuid())
+  employeeId  String
+  type        String   // annual, sick, maternity, paternity, unpaid, custom
+  startDate   DateTime
+  endDate     DateTime
+  totalDays   Float
+  reason      String?
+  status      String   @default("pending") // pending, approved, rejected, cancelled
+  approvedBy  String?  // employee id
+  approvedAt  DateTime?
+
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PayrollRun {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  period      String   // e.g., "2024-01"
+  status      String   @default("draft") // draft, approved, paid
+  totalGross  Float    @default(0)
+  totalDeductions Float @default(0)
+  totalNet    Float    @default(0)
+  processedAt DateTime?
+
+  items       PayrollItem[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PayrollItem {
+  id              String   @id @default(cuid())
+  payrollRunId    String
+  employeeId      String
+  basicSalary     Float
+  overtime        Float    @default(0)
+  bonus           Float    @default(0)
+  deductions      Float    @default(0)
+  tax             Float    @default(0)
+  netPay          Float
+  details         String?  // JSON: breakdown
+
+  payrollRun      PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+}
+
+model PerformanceReview {
+  id          String   @id @default(cuid())
+  employeeId  String
+  reviewerId  String?  // employee id
+  period      String   // e.g., "Q1-2024"
+  rating      Float    @default(0)
+  goals       String?  // JSON
+  feedback    String?
+  status      String   @default("draft") // draft, submitted, acknowledged
+
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  code        String?
+  headId      String?  // employee id
+  parentId    String?
+  budget      Float    @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ──── 12. DOCUMENT MANAGEMENT ────
+
+model DmsFolder {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  parentId    String?
+  path        String   // e.g., /Finance/Invoices/2024
+  createdBy   String?  // user id
+
+  files       DmsFile[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model DmsFile {
+  id              String   @id @default(cuid())
+  folderId        String?
+  tenantId        String?
+  name            String
+  originalName    String
+  mimeType        String
+  size            Int      // bytes
+  path            String   // storage path
+  version         Int      @default(1)
+  checksum        String?
+  isLocked        Boolean  @default(false)
+  lockedBy        String?  // user id
+  tags            String?  // JSON array
+  metadata        String?  // JSON: custom metadata
+
+  folder          DmsFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  versions        DmsFileVersion[]
+  approvals       DmsApproval[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model DmsFileVersion {
+  id          String   @id @default(cuid())
+  fileId      String
+  version     Int
+  path        String   // storage path for this version
+  size        Int
+  checksum    String?
+  uploadedBy  String?  // user id
+  changeNote  String?
+
+  file        DmsFile  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
+
+model DmsApproval {
+  id          String   @id @default(cuid())
+  fileId      String
+  requestedBy String?  // user id
+  approvedBy  String?  // user id
+  status      String   @default("pending") // pending, approved, rejected
+  comment     String?
+
+  file        DmsFile  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ──── 13. ADVANCED SECURITY CENTER ────
+
+model SecurityDashboard {
+  id              String   @id @default(cuid())
+  tenantId        String?
+  threatLevel     String   @default("low") // low, medium, high, critical
+  activeThreats   Int      @default(0)
+  blockedAttacks  Int      @default(0)
+  vulnerableEndpoints Int  @default(0)
+  complianceScore Float    @default(100)
+  lastScanAt      DateTime?
+  scanResults     String?  // JSON
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model UserRiskScore {
+  id          String   @id @default(cuid())
+  userId      String
+  score       Int      @default(0) // 0-100
+  factors     String?  // JSON: risk factors
+  lastEvaluated DateTime @default(now())
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model DeviceTrust {
+  id          String   @id @default(cuid())
+  userId      String
+  deviceId    String
+  deviceName  String?
+  deviceType  String?  // desktop, mobile, tablet
+  os          String?
+  browser     String?
+  ip          String?
+  isTrusted   Boolean  @default(false)
+  lastSeenAt  DateTime?
+  location    String?  // JSON: geo data
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SessionMonitor {
+  id          String   @id @default(cuid())
+  userId      String
+  sessionId   String
+  ip          String?
+  userAgent   String?
+  location    String?  // JSON
+  startedAt   DateTime @default(now())
+  lastActivity DateTime @default(now())
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+}
+
+// ──── 14. DATA LAKE & ANALYTICS ────
+
+model EventStream {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  eventType   String   // page_view, add_to_cart, purchase, etc.
+  entityId    String?  // product id, order id, etc.
+  userId      String?
+  sessionId   String?
+  payload     String   // JSON: event data
+  source      String?  // web, mobile, pos, api
+  timestamp   DateTime @default(now())
+
+  createdAt   DateTime @default(now())
+}
+
+model DataWarehouseQuery {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  description String?
+  sql         String
+  schedule    String?  // cron
+  lastRunAt   DateTime?
+  status      String   @default("active") // active, paused, error
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CustomerDataPlatform {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  userId      String?
+  anonymousId String?
+  traits      String   // JSON: demographic, behavioral traits
+  events      String   // JSON: recent event summary
+  segments    String   // JSON: segment memberships
+  lastActive  DateTime?
+  totalEvents Int      @default(0)
+  ltv         Float    @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ──── 15. AI AGENT MARKETPLACE ────
+
+model AiAgent {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  description String
+  category    String   // inventory, marketing, pricing, seo, support, sales, analytics
+  version     String   @default("1.0.0")
+  config      String   // JSON: agent configuration
+  skills      String?  // JSON: agent capabilities
+  isPublic    Boolean  @default(false)
+  publisherId String?  // user id
+  rating      Float    @default(0)
+  installCount Int     @default(0)
+  price       Float    @default(0)
+  status      String   @default("active") // active, deprecated, under_review
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AiAgentInstallation {
+  id          String   @id @default(cuid())
+  agentId     String
+  tenantId    String?
+  config      String?  // JSON: tenant-specific config
+  isActive    Boolean  @default(true)
+  lastRunAt   DateTime?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ──── 16. BLOCKCHAIN READINESS ────
+
+model DigitalCertificate {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  productId   String?
+  certificateHash String @unique
+  certificateData String // JSON: certificate details
+  blockchainRef String?  // transaction hash on chain
+  issuer      String
+  issuedAt    DateTime @default(now())
+  expiresAt   DateTime?
+  status      String   @default("active") // active, revoked, expired
+  verificationUrl String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SupplyChainVerification {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  productId   String
+  step        String   // raw_material, manufacturing, quality_check, shipping, delivery
+  location    String?
+  timestamp   DateTime @default(now())
+  verifiedBy  String?  // entity or user
+  data        String?  // JSON: verification data
+  hash        String?  // content hash for integrity
+  prevHash    String?  // chain link
+
+  createdAt   DateTime @default(now())
+}
+
+// ──── 17. GLOBAL ENTERPRISE ────
+
+model RegionalCompliance {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  region      String   // EU, US, UK, BD, etc.
+  regulation  String   // GDPR, CCPA, PDPB, etc.
+  status      String   @default("compliant") // compliant, partially_compliant, non_compliant, unknown
+  requirements String  // JSON: compliance checklist
+  data        String?  // JSON: compliance evidence
+  lastAuditAt DateTime?
+  nextAuditAt DateTime?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model DataProcessingRecord {
+  id              String   @id @default(cuid())
+  tenantId        String?
+  purpose         String
+  dataCategories  String   // JSON: categories of personal data
+  legalBasis      String   // consent, contract, legitimate_interest, legal_obligation
+  dataSubjects    String   // JSON: who the data is about
+  retentionPeriod Int      // days
+  isAutomated     Boolean  @default(false)
+  dpiaRequired    Boolean  @default(false)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ──── 18. ENTERPRISE DEVOPS ────
+
+model DeploymentRecord {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  environment String   // development, staging, production
+  version     String
+  strategy    String   @default("rolling") // rolling, blue_green, canary
+  status      String   @default("pending") // pending, deploying, deployed, failed, rolled_back
+  deployedBy  String?  // user id
+  deployedAt  DateTime?
+  config      String?  // JSON: deployment configuration
+  rollbackVersion String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model InfrastructureConfig {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  type        String   // kubernetes, terraform, helm, docker
+  name        String
+  config      String   // JSON/YAML configuration
+  environment String?
+  version     String?
+  lastApplied DateTime?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ScalingPolicy {
+  id              String   @id @default(cuid())
+  tenantId        String?
+  name            String
+  metric          String   // cpu, memory, requests, custom
+  targetValue     Float
+  minReplicas     Int      @default(1)
+  maxReplicas     Int      @default(10)
+  cooldownSeconds Int      @default(300)
+  isActive        Boolean  @default(true)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model DisasterRecoveryPlan {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  rpo         Int      // recovery point objective in minutes
+  rto         Int      // recovery time objective in minutes
+  strategy    String   // backup, replication, multi_region
+  config      String   // JSON: DR configuration
+  lastTestedAt DateTime?
+  status      String   @default("active") // active, testing, failed
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ──── 19. PLATFORM MARKETPLACE ────
+
+model MarketplaceExtension {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  description     String
+  shortDescription String?
+  category        String   // payment, shipping, marketing, analytics, integration, theme
+  publisherId     String?  // user id
+  version         String   @default("1.0.0")
+  price           Float    @default(0) // 0 = free
+  pricingModel    String   @default("free") // free, one_time, subscription
+  icon            String?
+  screenshots     String?  // JSON array
+  documentation   String?
+  config          String?  // JSON: extension configuration schema
+  permissions     String?  // JSON: required permissions
+  rating          Float    @default(0)
+  reviewCount     Int      @default(0)
+  installCount    Int      @default(0)
+  featured        Boolean  @default(false)
+  status          String   @default("active") // active, pending, deprecated, rejected
+
+  reviews         MarketplaceReview[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model MarketplaceReview {
+  id          String   @id @default(cuid())
+  extensionId String
+  userId      String
+  rating      Int      // 1-5
+  title       String?
+  content     String?
+  isVerified  Boolean  @default(false)
+
+  extension   MarketplaceExtension @relation(fields: [extensionId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MarketplaceInstallation {
+  id          String   @id @default(cuid())
+  extensionId String
+  tenantId    String?
+  config      String?  // JSON: installed config
+  isActive    Boolean  @default(true)
+  installedBy String?  // user id
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Partner {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  name        String
+  type        String   // technology, integration, consulting, reseller
+  tier        String   @default("standard") // standard, silver, gold, platinum
+  contactEmail String
+  contactPhone String?
+  commissionRate Float @default(0)
+  status      String   @default("active") // active, suspended, terminated
+  metadata    String?  // JSON
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ============ PHASE 6: PRODUCTION LAUNCH & COMMERCIALIZATION ============
+
+// Pricing & Monetization
+model PricingPlan {
+  id              String   @id @default(cuid())
+  name            String   @unique // free, starter, growth, pro, enterprise
+  displayName     String
+  description     String?
+  price           Float    @default(0)
+  annualPrice     Float?   // annual price with discount
+  currency        String   @default("USD")
+  billingCycle    String   @default("monthly") // monthly, annual
+  trialDays       Int      @default(0)
+  features        String   // JSON: feature list
+  limits          String   // JSON: usage limits { products, orders, storage, apiCalls, etc. }
+  addons          String?  // JSON: available add-ons
+  isPublic        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  status          String   @default("active") // active, deprecated, draft
+
+  subscriptions   TenantSubscription[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model FeatureGate {
+  id          String   @id @default(cuid())
+  featureKey  String   @unique // e.g. "advanced_analytics", "custom_domain", "api_access"
+  name        String
+  description String?
+  category    String   // core, analytics, marketing, integration, support
+  minPlan     String   @default("free") // minimum plan required
+  addonsOnly  Boolean  @default(false) // only available as add-on
+  addonPrice  Float?   // price if addon
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SubscriptionAddOn {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  category    String   // sms, ai, storage, api_calls, support
+  price       Float
+  unit        String   // per_unit, per_1000, per_gb, flat
+  limits      String   // JSON: what this addon provides
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SubscriptionCoupon {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  description     String?
+  discountType    String   // percentage, fixed_amount
+  discountValue   Float
+  maxRedemptions  Int?
+  redemptionCount Int      @default(0)
+  validFrom       DateTime
+  validUntil      DateTime?
+  applicablePlans String?  // JSON: plan IDs or "all"
+  isActive        Boolean  @default(true)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Customer Acquisition & Growth
+model AcquisitionChannel {
+  id              String   @id @default(cuid())
+  name            String
+  type            String   // organic, paid, referral, affiliate, social, email
+  source          String?  // utm_source
+  medium          String?  // utm_medium
+  campaign        String?  // utm_campaign
+  visitors        Int      @default(0)
+  signups         Int      @default(0)
+  conversions     Int      @default(0)
+  revenue         Float    @default(0)
+  cost            Float    @default(0)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ReferralProgram {
+  id              String   @id @default(cuid())
+  name            String
+  description     String?
+  rewardType      String   // credit, discount, cash
+  rewardAmount    Float
+  rewardCurrency  String   @default("USD")
+  maxRewards      Int?
+  isMultiLevel    Boolean  @default(false)
+  levels          String?  // JSON: multi-level reward structure
+  isActive        Boolean  @default(true)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model OnboardingWizard {
+  id              String   @id @default(cuid())
+  userId          String
+  tenantId        String?
+  currentStep     Int      @default(0)
+  totalSteps      Int      @default(6)
+  storeName       String?
+  storeCategory   String?
+  templateId      String?
+  importedFrom    String?  // shopify, woocommerce, manual
+  importStatus    String?  // pending, in_progress, completed, failed
+  completionScore Int      @default(0)
+  steps           String   // JSON: step statuses and data
+  completedAt     DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Support Operations
+model SupportSLA {
+  id              String   @id @default(cuid())
+  planName        String   // free, starter, growth, pro, enterprise
+  responseTimeHrs Int      // hours
+  resolutionTimeHrs Int    // hours
+  priority        String   @default("normal") // low, normal, high, critical
+  channels        String   // JSON: email, chat, phone
+  isActive        Boolean  @default(true)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SupportTicketPhase6 {
+  id              String   @id @default(cuid())
+  ticketNumber    String   @unique
+  subject         String
+  description     String
+  category        String   // billing, technical, feature_request, general
+  priority        String   @default("normal") // low, normal, high, critical
+  status          String   @default("open") // open, in_progress, waiting_customer, resolved, closed
+  slaDeadline     DateTime?
+  assignedTo      String?  // agent user id
+  userId          String
+  tenantId        String?
+  tags            String?  // JSON
+  aiSuggested     Boolean  @default(false)
+  aiResponse      String?  // AI auto-reply suggestion
+  satisfaction    Int?     // 1-5 rating after resolution
+  firstResponseAt DateTime?
+  resolvedAt      DateTime?
+
+  replies         TicketReplyPhase6[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model TicketReplyPhase6 {
+  id              String   @id @default(cuid())
+  ticketId        String
+  userId          String
+  isAgent         Boolean  @default(false)
+  content         String
+  attachments     String?  // JSON: file URLs
+  isAiGenerated   Boolean  @default(false)
+
+  ticket          SupportTicketPhase6 @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model KnowledgeBaseCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+
+  articles    KnowledgeBaseArticlePhase6[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model KnowledgeBaseArticlePhase6 {
+  id          String   @id @default(cuid())
+  categoryId  String
+  title       String
+  slug        String   @unique
+  content     String
+  excerpt     String?
+  authorId    String?
+  tags        String?  // JSON
+  views       Int      @default(0)
+  helpfulYes  Int      @default(0)
+  helpfulNo   Int      @default(0)
+  isPublic    Boolean  @default(true)
+  status      String   @default("published") // draft, published, archived
+
+  category    KnowledgeBaseCategory @relation(fields: [categoryId], references: [id])
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Enterprise Sales
+model SalesLead {
+  id              String   @id @default(cuid())
+  companyName     String
+  contactName     String
+  contactEmail    String
+  contactPhone    String?
+  source          String   // website, referral, outbound, event, partner
+  estimatedValue  Float    @default(0)
+  currency        String   @default("USD")
+  stage           String   @default("lead") // lead, qualified, proposal, negotiation, closed_won, closed_lost
+  probability     Int      @default(10) // 0-100
+  assignedTo      String?  // sales rep user id
+  notes           String?
+  nextFollowUp    DateTime?
+  lostReason      String?
+  demoScheduledAt DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SalesCommission {
+  id              String   @id @default(cuid())
+  userId          String   // sales rep
+  leadId          String?
+  amount          Float
+  currency        String   @default("USD")
+  rate            Float    // commission percentage
+  status          String   @default("pending") // pending, approved, paid
+  paidAt          DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model EnterpriseContract {
+  id              String   @id @default(cuid())
+  leadId          String?
+  tenantId        String?
+  contractNumber  String   @unique
+  value           Float
+  currency        String   @default("USD")
+  duration        Int      // months
+  startDate       DateTime
+  endDate         DateTime
+  terms           String?  // JSON: contract terms
+  status          String   @default("draft") // draft, sent, signed, active, expired, terminated
+  signedBy        String?
+  signedAt        DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Compliance & Legal
+model ComplianceRecord {
+  id              String   @id @default(cuid())
+  type            String   // gdpr, cookie_consent, data_export, data_deletion, audit, policy
+  userId          String?
+  tenantId        String?
+  status          String   @default("pending") // pending, completed, failed, expired
+  details         String?  // JSON: compliance details
+  requestDate     DateTime @default(now())
+  completionDate  DateTime?
+  verifiedBy      String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model CookieConsent {
+  id              String   @id @default(cuid())
+  userId          String?
+  sessionId       String?
+  preferences     String   // JSON: { analytics, marketing, functional, necessary }
+  ip              String?
+  userAgent       String?
+  consentGiven    Boolean  @default(false)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model DataExportRequest {
+  id              String   @id @default(cuid())
+  userId          String
+  type            String   // full, orders, products, customers, analytics
+  format          String   @default("json") // json, csv
+  status          String   @default("pending") // pending, processing, completed, failed
+  downloadUrl     String?
+  expiresAt       DateTime?
+  fileSize        Int?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model PrivacyPolicy {
+  id              String   @id @default(cuid())
+  version         String   @unique
+  content         String
+  isActive        Boolean  @default(false)
+  effectiveDate   DateTime @default(now())
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model TermsOfService {
+  id              String   @id @default(cuid())
+  version         String   @unique
+  content         String
+  isActive        Boolean  @default(false)
+  effectiveDate   DateTime @default(now())
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Global Expansion
+model RegionConfig {
+  id              String   @id @default(cuid())
+  regionCode      String   @unique // US, EU, ASIA, MENA, LATAM
+  regionName      String
+  languages       String   // JSON: supported language codes
+  currencies      String   // JSON: supported currency codes
+  paymentMethods  String   // JSON: available payment methods
+  taxEngine       String?  // JSON: tax configuration
+  features        String?  // JSON: feature availability
+  complianceRules String?  // JSON: region-specific compliance
+  isActive        Boolean  @default(true)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Enterprise Reliability
+model DisasterRecoveryConfig {
+  id              String   @id @default(cuid())
+  name            String
+  rpo             Int      // Recovery Point Objective in minutes
+  rto             Int      // Recovery Time Objective in minutes
+  strategy        String   // backup, replication, active_active, active_passive
+  backupFrequency Int      // minutes
+  backupRetention Int      // days
+  lastBackupAt    DateTime?
+  lastTestAt      DateTime?
+  testResult      String?  // JSON: test results
+  isActive        Boolean  @default(true)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model CircuitBreaker {
+  id              String   @id @default(cuid())
+  serviceName     String   @unique
+  failureThreshold Int     @default(5)
+  resetTimeout    Int      @default(30000) // ms
+  halfOpenRequests Int     @default(3)
+  state           String   @default("closed") // closed, open, half_open
+  failureCount    Int      @default(0)
+  successCount    Int      @default(0)
+  lastFailureAt   DateTime?
+  lastStateChange DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Financial Intelligence
+model RevenueSnapshot {
+  id              String   @id @default(cuid())
+  date            DateTime
+  mrr             Float    @default(0)
+  arr             Float    @default(0)
+  newMrr          Float    @default(0)
+  expansionMrr    Float    @default(0)
+  churnedMrr      Float    @default(0)
+  contractionMrr  Float    @default(0)
+  totalRevenue    Float    @default(0)
+  totalExpenses   Float    @default(0)
+  grossMargin     Float    @default(0)
+  netMargin       Float    @default(0)
+  tenantCount     Int      @default(0)
+  activeTenants   Int      @default(0)
+  churnRate       Float    @default(0)
+  region          String   @default("global")
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ExpenseRecord {
+  id              String   @id @default(cuid())
+  category        String   // infrastructure, personnel, marketing, operations, support, tools
+  description     String
+  amount          Float
+  currency        String   @default("USD")
+  date            DateTime
+  recurring       Boolean  @default(false)
+  frequency       String?  // monthly, annual
+  vendor          String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Growth Analytics
+model CohortAnalysis {
+  id              String   @id @default(cuid())
+  cohortMonth     String   // "2024-01"
+  cohortSize      Int
+  period          Int      // month number (0, 1, 2, ...)
+  activeUsers     Int
+  retentionRate   Float
+  revenue         Float
+  churned         Int
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ActivationFunnelStep {
+  id              String   @id @default(cuid())
+  stepName        String   // signup, email_verified, store_created, first_product, first_order, first_payment
+  stepOrder       Int
+  users           Int      @default(0)
+  dropoff         Int      @default(0)
+  conversionRate  Float    @default(0)
+  avgTimeToComplete Float? // seconds
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model FeatureUsage {
+  id              String   @id @default(cuid())
+  featureKey      String
+  userId          String?
+  tenantId        String?
+  action          String   // view, click, create, update, delete
+  count           Int      @default(1)
+  date            DateTime
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Go-Live Checklist
+model GoLiveChecklist {
+  id              String   @id @default(cuid())
+  category        String   // domain, ssl, dns, database, cache, cdn, email, sms, monitoring, security
+  item            String
+  description     String?
+  status          String   @default("pending") // pending, passed, failed, warning, skipped
+  validatedAt     DateTime?
+  validatedBy     String?
+  notes           String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Security Validation
+model SecurityAuditResult {
+  id              String   @id @default(cuid())
+  testType        String   // penetration, ddos, auth_stress, role_escalation, api_abuse
+  status          String   @default("pending") // pending, passed, failed, warning
+  severity        String?  // critical, high, medium, low, info
+  description     String
+  remediation     String?
+  testedAt        DateTime?
+  testedBy        String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }

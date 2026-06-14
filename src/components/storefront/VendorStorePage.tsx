@@ -1,7 +1,5 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import Image from 'next/image';
 import {
   Star,
   MapPin,
@@ -19,23 +17,25 @@ import {
   MessageSquare,
   ChevronRight,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import Image from 'next/image';
+import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUIStore } from '@/stores/ui-store';
-import { useAuthStore } from '@/stores/auth-store';
-import { useCartStore } from '@/stores/cart-store';
-import { useWishlistStore } from '@/stores/wishlist-store';
-import { toast } from 'sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   formatPriceShort,
   getDiscountPercent,
   getStarRating,
   getProductImage,
 } from '@/lib/utils-ecommerce';
+import { useAuthStore } from '@/stores/auth-store';
+import { useCartStore } from '@/stores/cart-store';
+import { useUIStore } from '@/stores/ui-store';
+import { useWishlistStore } from '@/stores/wishlist-store';
 import type { Product, VendorProfile, VendorReview } from '@/types';
 
 // ============ VENDOR PRODUCT CARD ============
@@ -729,3 +729,5 @@ export function VendorStorePage() {
 function Label({ children, className }: { children: React.ReactNode; className?: string }) {
   return <p className={`font-medium ${className || ''}`}>{children}</p>;
 }
+
+export default VendorStorePage;

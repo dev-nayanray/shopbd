@@ -1,20 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useCartStore } from '@/stores/cart-store';
-import { useAuthStore } from '@/stores/auth-store';
-import { useUIStore } from '@/stores/ui-store';
-import { formatPriceShort } from '@/lib/utils-ecommerce';
 import { ArrowLeft, CreditCard, Truck, ShieldCheck, Check } from 'lucide-react';
+import Image from 'next/image';
+import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
-import { toast } from 'sonner';
-import Image from 'next/image';
+import { formatPriceShort } from '@/lib/utils-ecommerce';
+import { useAuthStore } from '@/stores/auth-store';
+import { useCartStore } from '@/stores/cart-store';
+import { useUIStore } from '@/stores/ui-store';
 
 export function CheckoutPage() {
   const { items, getSubtotal, clearCart } = useCartStore();
@@ -492,3 +492,5 @@ export function CheckoutPage() {
     </div>
   );
 }
+
+export default CheckoutPage;

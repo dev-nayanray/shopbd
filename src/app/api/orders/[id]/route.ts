@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function GET(
   request: NextRequest,
@@ -19,6 +19,8 @@ export async function GET(
         },
         statusHistory: { orderBy: { createdAt: 'desc' } },
         user: { select: { id: true, name: true, email: true, phone: true } },
+        shipment: true,
+        refund: true,
       },
     });
 
@@ -40,15 +42,17 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { status, comment, updatedBy } = body;
+    const { status, comment, updatedBy, trackingNumber } = body;
 
-    if (!status) {
-      return NextResponse.json({ error: 'status is required' }, { status: 400 });
+    if (!status && !trackingNumber) {
+      return NextResponse.json({ error: 'status or trackingNumber is required' }, { status: 400 });
     }
 
-    const validStatuses = ['pending', 'processing', 'confirmed', 'shipped', 'delivered', 'completed', 'refunded', 'cancelled'];
-    if (!validStatuses.includes(status)) {
-      return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+    if (status) {
+      const validStatuses = ['pending', 'processing', 'confirmed', 'shipped', 'delivered', 'completed', 'refunded', 'cancelled'];
+      if (!validStatuses.includes(status)) {
+        return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+      }
     }
 
     const order = await db.order.findUnique({ where: { id } });
@@ -56,28 +60,36 @@ export async function PATCH(
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    // Update order status
-    const updateData: Record<string, unknown> = { status };
-    if (status === 'shipped') updateData.shippedAt = new Date();
-    if (status === 'delivered' || status === 'completed') updateData.deliveredAt = new Date();
-    if (status === 'completed') updateData.paymentStatus = 'paid';
+    // Update order
+    const updateData: Record<string, unknown> = {};
+    if (status) {
+      updateData.status = status;
+      if (status === 'shipped') updateData.shippedAt = new Date();
+      if (status === 'delivered' || status === 'completed') updateData.deliveredAt = new Date();
+      if (status === 'completed') updateData.paymentStatus = 'paid';
+    }
+    if (trackingNumber) {
+      updateData.trackingNumber = trackingNumber;
+    }
 
     const updatedOrder = await db.order.update({
       where: { id },
       data: updateData,
     });
 
-    // Create status history entry
-    await db.orderStatusHistory.create({
-      data: {
-        orderId: id,
-        status,
-        comment: comment || `Order status updated to ${status}`,
-        updatedBy: updatedBy || 'system',
-      },
-    });
+    // Create status history entry if status changed
+    if (status) {
+      await db.orderStatusHistory.create({
+        data: {
+          orderId: id,
+          status,
+          comment: comment || `Order status updated to ${status}`,
+          updatedBy: updatedBy || 'admin',
+        },
+      });
+    }
 
-    return NextResponse.json({ order: updatedOrder, message: 'Order status updated' });
+    return NextResponse.json({ order: updatedOrder, message: 'Order updated' });
   } catch (error) {
     console.error('Error updating order:', error);
     return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });

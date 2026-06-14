@@ -1,0 +1,1126 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Globe,
+     5→  Languages,
+     6→  CreditCard,
+     7→  MapPin,
+     8→  ArrowRightLeft,
+     9→  Plus,
+    10→  Check,
+    11→  Clock,
+    12→  Building,
+    13→  Smartphone,
+    14→  ChevronDown,
+    15→  ChevronUp,
+    16→  DollarSign,
+    17→  Wallet,
+    18→  Truck,
+    19→  Landmark,
+    20→  ToggleLeft,
+    21→} from 'lucide-react';
+    22→import React, { useState } from 'react';
+    23→import { Badge } from '@/components/ui/badge';
+    24→import { Button } from '@/components/ui/button';
+    25→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+    26→import {
+    27→  Dialog,
+    28→  DialogContent,
+    29→  DialogDescription,
+    30→  DialogHeader,
+    31→  DialogTitle,
+    32→  DialogFooter,
+    33→} from '@/components/ui/dialog';
+    34→import { Input } from '@/components/ui/input';
+    35→import { Label } from '@/components/ui/label';
+    36→import { Progress } from '@/components/ui/progress';
+    37→import {
+    38→  Select,
+    39→  SelectContent,
+    40→  SelectItem,
+    41→  SelectTrigger,
+    42→  SelectValue,
+    43→} from '@/components/ui/select';
+    44→import {
+    45→  Table,
+    46→  TableBody,
+    47→  TableCell,
+    48→  TableHead,
+    49→  TableHeader,
+    50→  TableRow,
+    51→} from '@/components/ui/table';
+    52→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    53→
+    54→// ==================== DEMO DATA ====================
+    55→
+    56→interface RegionData {
+    57→  id: string;
+    58→  code: string;
+    59→  name: string;
+    60→  status: 'active' | 'planned';
+    61→  tenantCount: number;
+    62→  revenue: string;
+    63→  languages: number;
+    64→  currencies: number;
+    65→  paymentMethods: number;
+    66→  color: string;
+    67→  countries: string[];
+    68→  localCurrencies: string[];
+    69→  primaryLanguages: string[];
+    70→}
+    71→
+    72→const REGIONS_DATA: RegionData[] = [
+    73→  {
+    74→    id: 'us',
+    75→    code: 'US',
+    76→    name: 'North America',
+    77→    status: 'active',
+    78→    tenantCount: 342,
+    79→    revenue: '$4.2M',
+    80→    languages: 3,
+    81→    currencies: 2,
+    82→    paymentMethods: 6,
+    83→    color: 'bg-emerald-500',
+    84→    countries: ['United States', 'Canada', 'Mexico'],
+    85→    localCurrencies: ['USD', 'CAD'],
+    86→    primaryLanguages: ['English', 'Spanish', 'French'],
+    87→  },
+    88→  {
+    89→    id: 'eu',
+    90→    code: 'EU',
+    91→    name: 'Europe',
+    92→    status: 'active',
+    93→    tenantCount: 218,
+    94→    revenue: '$3.1M',
+    95→    languages: 8,
+    96→    currencies: 3,
+    97→    paymentMethods: 7,
+    98→    color: 'bg-teal-500',
+    99→    countries: ['United Kingdom', 'Germany', 'France', 'Spain', 'Italy', 'Netherlands'],
+   100→    localCurrencies: ['EUR', 'GBP', 'CHF'],
+   101→    primaryLanguages: ['English', 'German', 'French', 'Spanish', 'Italian', 'Dutch'],
+   102→  },
+   103→  {
+   104→    id: 'asia',
+   105→    code: 'ASIA',
+   106→    name: 'Asia Pacific',
+   107→    status: 'active',
+   108→    tenantCount: 487,
+   109→    revenue: '$5.8M',
+   110→    languages: 10,
+   111→    currencies: 5,
+   112→    paymentMethods: 9,
+   113→    color: 'bg-green-500',
+   114→    countries: ['China', 'Japan', 'South Korea', 'India', 'Bangladesh', 'Singapore', 'Australia'],
+   115→    localCurrencies: ['CNY', 'JPY', 'KRW', 'INR', 'BDT', 'SGD', 'AUD'],
+   116→    primaryLanguages: ['Chinese', 'Japanese', 'Korean', 'Hindi', 'Bengali', 'English'],
+   117→  },
+   118→  {
+   119→    id: 'mena',
+   120→    code: 'MENA',
+   121→    name: 'Middle East & North Africa',
+   122→    status: 'planned',
+   123→    tenantCount: 0,
+   124→    revenue: '$0',
+   125→    languages: 4,
+   126→    currencies: 3,
+   127→    paymentMethods: 3,
+   128→    color: 'bg-amber-500',
+   129→    countries: ['UAE', 'Saudi Arabia', 'Egypt', 'Qatar', 'Kuwait'],
+   130→    localCurrencies: ['AED', 'SAR', 'EGP'],
+   131→    primaryLanguages: ['Arabic', 'English', 'French'],
+   132→  },
+   133→  {
+   134→    id: 'latam',
+   135→    code: 'LATAM',
+   136→    name: 'Latin America',
+   137→    status: 'planned',
+   138→    tenantCount: 0,
+   139→    revenue: '$0',
+   140→    languages: 3,
+   141→    currencies: 3,
+   142→    paymentMethods: 4,
+   143→    color: 'bg-lime-600',
+   144→    countries: ['Brazil', 'Argentina', 'Colombia', 'Chile', 'Peru'],
+   145→    localCurrencies: ['BRL', 'ARS', 'COP'],
+   146→    primaryLanguages: ['Portuguese', 'Spanish', 'English'],
+   147→  },
+   148→];
+   149→
+   150→interface LanguageData {
+   151→  id: string;
+   152→  name: string;
+   153→  code: string;
+   154→  direction: 'LTR' | 'RTL';
+   155→  completion: number;
+   156→  status: 'active' | 'in-progress' | 'planned';
+   157→  tenantCoverage: number;
+   158→}
+   159→
+   160→const LANGUAGES_DATA: LanguageData[] = [
+   161→  { id: '1', name: 'English', code: 'en', direction: 'LTR', completion: 100, status: 'active', tenantCoverage: 1047 },
+   162→  { id: '2', name: 'Bengali', code: 'bn', direction: 'LTR', completion: 100, status: 'active', tenantCoverage: 389 },
+   163→  { id: '3', name: 'Hindi', code: 'hi', direction: 'LTR', completion: 98, status: 'active', tenantCoverage: 312 },
+   164→  { id: '4', name: 'Arabic', code: 'ar', direction: 'RTL', completion: 92, status: 'active', tenantCoverage: 156 },
+   165→  { id: '5', name: 'Chinese (Simplified)', code: 'zh', direction: 'LTR', completion: 95, status: 'active', tenantCoverage: 278 },
+   166→  { id: '6', name: 'Spanish', code: 'es', direction: 'LTR', completion: 88, status: 'active', tenantCoverage: 234 },
+   167→  { id: '7', name: 'Portuguese', code: 'pt', direction: 'LTR', completion: 85, status: 'active', tenantCoverage: 198 },
+   168→  { id: '8', name: 'French', code: 'fr', direction: 'LTR', completion: 82, status: 'active', tenantCoverage: 187 },
+   169→  { id: '9', name: 'German', code: 'de', direction: 'LTR', completion: 78, status: 'active', tenantCoverage: 145 },
+   170→  { id: '10', name: 'Japanese', code: 'ja', direction: 'LTR', completion: 75, status: 'active', tenantCoverage: 132 },
+   171→  { id: '11', name: 'Korean', code: 'ko', direction: 'LTR', completion: 72, status: 'in-progress', tenantCoverage: 98 },
+   172→  { id: '12', name: 'Urdu', code: 'ur', direction: 'RTL', completion: 60, status: 'in-progress', tenantCoverage: 67 },
+   173→  { id: '13', name: 'Turkish', code: 'tr', direction: 'LTR', completion: 45, status: 'in-progress', tenantCoverage: 34 },
+   174→  { id: '14', name: 'Vietnamese', code: 'vi', direction: 'LTR', completion: 38, status: 'in-progress', tenantCoverage: 22 },
+   175→  { id: '15', name: 'Thai', code: 'th', direction: 'LTR', completion: 25, status: 'in-progress', tenantCoverage: 18 },
+   176→  { id: '16', name: 'Indonesian', code: 'id', direction: 'LTR', completion: 20, status: 'in-progress', tenantCoverage: 14 },
+   177→  { id: '17', name: 'Malay', code: 'ms', direction: 'LTR', completion: 12, status: 'planned', tenantCoverage: 8 },
+   178→  { id: '18', name: 'Swahili', code: 'sw', direction: 'LTR', completion: 8, status: 'planned', tenantCoverage: 5 },
+   179→  { id: '19', name: 'Farsi', code: 'fa', direction: 'RTL', completion: 5, status: 'planned', tenantCoverage: 3 },
+   180→  { id: '20', name: 'Hebrew', code: 'he', direction: 'RTL', completion: 3, status: 'planned', tenantCoverage: 2 },
+   181→];
+   182→
+   183→interface PaymentMethodData {
+   184→  id: string;
+   185→  name: string;
+   186→  type: 'card' | 'mobile-banking' | 'bank-transfer' | 'e-wallet' | 'cod';
+   187→  icon: string;
+   188→  regions: string[];
+   189→  isActive: boolean;
+   190→  transactionFee: string;
+   191→  avgProcessingTime: string;
+   192→}
+   193→
+   194→const PAYMENT_METHODS_DATA: PaymentMethodData[] = [
+   195→  { id: '1', name: 'Visa / Mastercard', type: 'card', icon: 'credit-card', regions: ['US', 'EU', 'ASIA'], isActive: true, transactionFee: '2.9% + $0.30', avgProcessingTime: 'Instant' },
+   196→  { id: '2', name: 'American Express', type: 'card', icon: 'credit-card', regions: ['US', 'EU'], isActive: true, transactionFee: '3.5% + $0.30', avgProcessingTime: 'Instant' },
+   197→  { id: '3', name: 'bKash', type: 'mobile-banking', icon: 'smartphone', regions: ['ASIA'], isActive: true, transactionFee: '1.5%', avgProcessingTime: 'Instant' },
+   198→  { id: '4', name: 'Nagad', type: 'mobile-banking', icon: 'smartphone', regions: ['ASIA'], isActive: true, transactionFee: '1.2%', avgProcessingTime: 'Instant' },
+   199→  { id: '5', name: 'Rocket', type: 'mobile-banking', icon: 'smartphone', regions: ['ASIA'], isActive: true, transactionFee: '1.3%', avgProcessingTime: '5 min' },
+   200→  { id: '6', name: 'Alipay', type: 'e-wallet', icon: 'wallet', regions: ['ASIA'], isActive: true, transactionFee: '1.0%', avgProcessingTime: 'Instant' },
+   201→  { id: '7', name: 'WeChat Pay', type: 'e-wallet', icon: 'wallet', regions: ['ASIA'], isActive: true, transactionFee: '1.0%', avgProcessingTime: 'Instant' },
+   202→  { id: '8', name: 'PayPal', type: 'e-wallet', icon: 'wallet', regions: ['US', 'EU'], isActive: true, transactionFee: '3.4% + $0.30', avgProcessingTime: 'Instant' },
+   203→  { id: '9', name: 'SEPA Bank Transfer', type: 'bank-transfer', icon: 'landmark', regions: ['EU'], isActive: true, transactionFee: '0.5%', avgProcessingTime: '1-2 days' },
+   204→  { id: '10', name: 'ACH Transfer', type: 'bank-transfer', icon: 'landmark', regions: ['US'], isActive: true, transactionFee: '0.8%', avgProcessingTime: '2-3 days' },
+   205→  { id: '11', name: 'Cash on Delivery', type: 'cod', icon: 'truck', regions: ['ASIA', 'MENA'], isActive: true, transactionFee: 'Flat $2.00', avgProcessingTime: 'On delivery' },
+   206→  { id: '12', name: 'M-Pesa', type: 'mobile-banking', icon: 'smartphone', regions: ['MENA'], isActive: false, transactionFee: '1.8%', avgProcessingTime: 'Instant' },
+   207→  { id: '13', name: 'Stripe', type: 'card', icon: 'credit-card', regions: ['US', 'EU', 'ASIA'], isActive: true, transactionFee: '2.9% + $0.30', avgProcessingTime: 'Instant' },
+   208→  { id: '14', name: 'GrabPay', type: 'e-wallet', icon: 'wallet', regions: ['ASIA'], isActive: false, transactionFee: '1.5%', avgProcessingTime: 'Instant' },
+   209→  { id: '15', name: 'Pix', type: 'e-wallet', icon: 'wallet', regions: ['LATAM'], isActive: false, transactionFee: '0.5%', avgProcessingTime: 'Instant' },
+   210→  { id: '16', name: 'OXXO', type: 'cod', icon: 'truck', regions: ['LATAM'], isActive: false, transactionFee: 'Flat $1.50', avgProcessingTime: '1-2 days' },
+   211→];
+   212→
+   213→// ==================== MAIN COMPONENT ====================
+   214→
+   215→type ExpansionTab = 'regions' | 'languages' | 'payments';
+   216→
+   217→export function AdminGlobalExpansion() {
+   218→  const [activeTab, setActiveTab] = useState<ExpansionTab>('regions');
+   219→
+   220→  return (
+   221→    <div className="p-4 lg:p-6 space-y-6">
+   222→      {/* Header */}
+   223→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   224→        <div>
+   225→          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+   226→            <Globe className="h-6 w-6 text-emerald-600" />
+   227→            Global Expansion
+   228→          </h1>
+   229→          <p className="text-muted-foreground">Manage regions, languages, and local payment routing</p>
+   230→        </div>
+   231→        <div className="flex items-center gap-2">
+   232→          <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50">
+   233→            <Check className="h-3 w-3 mr-1" />
+   234→            3 Active Regions
+   235→          </Badge>
+   236→          <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50">
+   237→            <Clock className="h-3 w-3 mr-1" />
+   238→            2 Planned
+   239→          </Badge>
+   240→        </div>
+   241→      </div>
+   242→
+   243→      {/* Summary Cards */}
+   244→      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+   245→        <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50 to-white">
+   246→          <CardContent className="p-4">
+   247→            <div className="flex items-center gap-2 text-emerald-600 mb-1">
+   248→              <MapPin className="h-4 w-4" />
+   249→              <span className="text-sm font-medium">Regions</span>
+   250→            </div>
+   251→            <p className="text-2xl font-bold">5</p>
+   252→            <p className="text-xs text-muted-foreground">3 active, 2 planned</p>
+   253→          </CardContent>
+   254→        </Card>
+   255→        <Card className="border-emerald-200 bg-gradient-to-br from-teal-50 to-white">
+   256→          <CardContent className="p-4">
+   257→            <div className="flex items-center gap-2 text-teal-600 mb-1">
+   258→              <Languages className="h-4 w-4" />
+   259→              <span className="text-sm font-medium">Languages</span>
+   260→            </div>
+   261→            <p className="text-2xl font-bold">20</p>
+   262→            <p className="text-xs text-muted-foreground">10 active, 10 in progress</p>
+   263→          </CardContent>
+   264→        </Card>
+   265→        <Card className="border-emerald-200 bg-gradient-to-br from-green-50 to-white">
+   266→          <CardContent className="p-4">
+   267→            <div className="flex items-center gap-2 text-green-600 mb-1">
+   268→              <CreditCard className="h-4 w-4" />
+   269→              <span className="text-sm font-medium">Payment Methods</span>
+   270→            </div>
+   271→            <p className="text-2xl font-bold">16</p>
+   272→            <p className="text-xs text-muted-foreground">12 active, 4 inactive</p>
+   273→          </CardContent>
+   274→        </Card>
+   275→        <Card className="border-emerald-200 bg-gradient-to-br from-lime-50 to-white">
+   276→          <CardContent className="p-4">
+   277→            <div className="flex items-center gap-2 text-lime-600 mb-1">
+   278→              <DollarSign className="h-4 w-4" />
+   279→              <span className="text-sm font-medium">Global Revenue</span>
+   280→            </div>
+   281→            <p className="text-2xl font-bold">$13.1M</p>
+   282→            <p className="text-xs text-muted-foreground">1,047 tenants worldwide</p>
+   283→          </CardContent>
+   284→        </Card>
+   285→      </div>
+   286→
+   287→      {/* Tabs */}
+   288→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ExpansionTab)}>
+   289→        <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid">
+   290→          <TabsTrigger value="regions" className="gap-1.5">
+   291→            <MapPin className="h-4 w-4" />
+   292→            <span className="hidden sm:inline">Regions</span>
+   293→          </TabsTrigger>
+   294→          <TabsTrigger value="languages" className="gap-1.5">
+   295→            <Languages className="h-4 w-4" />
+   296→            <span className="hidden sm:inline">Languages</span>
+   297→          </TabsTrigger>
+   298→          <TabsTrigger value="payments" className="gap-1.5">
+   299→            <CreditCard className="h-4 w-4" />
+   300→            <span className="hidden sm:inline">Payments</span>
+   301→          </TabsTrigger>
+   302→        </TabsList>
+   303→
+   304→        <TabsContent value="regions" className="mt-4">
+   305→          <RegionsTab />
+   306→        </TabsContent>
+   307→        <TabsContent value="languages" className="mt-4">
+   308→          <LanguagesTab />
+   309→        </TabsContent>
+   310→        <TabsContent value="payments" className="mt-4">
+   311→          <PaymentsTab />
+   312→        </TabsContent>
+   313→      </Tabs>
+   314→    </div>
+   315→  );
+   316→}
+   317→
+   318→// ==================== REGIONS TAB ====================
+   319→
+   320→function RegionsTab() {
+   321→  const [expandedRegion, setExpandedRegion] = useState<string | null>(null);
+   322→  const [addRegionOpen, setAddRegionOpen] = useState(false);
+   323→  const [newRegion, setNewRegion] = useState({
+   324→    name: '',
+   325→    code: '',
+   326→    countries: '',
+   327→    currencies: '',
+   328→    languages: '',
+   329→  });
+   330→
+   331→  const toggleExpand = (id: string) => {
+   332→    setExpandedRegion(expandedRegion === id ? null : id);
+   333→  };
+   334→
+   335→  const statusIcon = (status: string) => {
+   336→    if (status === 'active') return <Check className="h-3.5 w-3.5 text-emerald-500" />;
+   337→    return <Clock className="h-3.5 w-3.5 text-amber-500" />;
+   338→  };
+   339→
+   340→  return (
+   341→    <div className="space-y-4">
+   342→      <div className="flex items-center justify-between">
+   343→        <h2 className="text-lg font-semibold">Regional Configuration</h2>
+   344→        <Button
+   345→          onClick={() => setAddRegionOpen(true)}
+   346→          className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   347→        >
+   348→          <Plus className="h-4 w-4 mr-1" />
+   349→          Add Region
+   350→        </Button>
+   351→      </div>
+   352→
+   353→      {/* World Map Visualization - Simplified as colored region cards */}
+   354→      <Card className="border-dashed border-2 border-emerald-200 bg-emerald-50/30">
+   355→        <CardContent className="p-4">
+   356→          <div className="flex items-center gap-2 mb-3">
+   357→            <Globe className="h-5 w-5 text-emerald-600" />
+   358→            <span className="text-sm font-medium text-emerald-700">Global Coverage Map</span>
+   359→          </div>
+   360→          <div className="grid grid-cols-5 gap-2">
+   361→            {REGIONS_DATA.map((region) => (
+   362→              <div
+   363→                key={region.id}
+   364→                onClick={() => toggleExpand(region.id)}
+   365→                className={`relative cursor-pointer rounded-lg p-3 text-center transition-all hover:scale-105 ${
+   366→                  region.status === 'active'
+   367→                    ? 'bg-emerald-100 border border-emerald-300'
+   368→                    : 'bg-gray-100 border border-gray-300 border-dashed'
+   369→                } ${expandedRegion === region.id ? 'ring-2 ring-emerald-500 ring-offset-1' : ''}`}
+   370→              >
+   371→                <div className={`mx-auto mb-1.5 h-2 w-8 rounded-full ${region.color}`} />
+   372→                <p className="text-xs font-bold">{region.code}</p>
+   373→                <p className="text-[10px] text-muted-foreground mt-0.5">{region.name}</p>
+   374→                <Badge
+   375→                  variant={region.status === 'active' ? 'default' : 'secondary'}
+   376→                  className={`mt-1 text-[9px] px-1 py-0 ${
+   377→                    region.status === 'active'
+   378→                      ? 'bg-emerald-600 text-white'
+   379→                      : 'bg-amber-100 text-amber-700'
+   380→                  }`}
+   381→                >
+   382→                  {region.status}
+   383→                </Badge>
+   384→              </div>
+   385→            ))}
+   386→          </div>
+   387→        </CardContent>
+   388→      </Card>
+   389→
+   390→      {/* Region Detail Cards */}
+   391→      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+   392→        {REGIONS_DATA.map((region) => (
+   393→          <Card
+   394→            key={region.id}
+   395→            className={`transition-all cursor-pointer hover:shadow-md ${
+   396→              region.status === 'active' ? 'border-emerald-200' : 'border-dashed border-gray-300'
+   397→            }`}
+   398→            onClick={() => toggleExpand(region.id)}
+   399→          >
+   400→            <CardHeader className="pb-3">
+   401→              <div className="flex items-center justify-between">
+   402→                <div className="flex items-center gap-2">
+   403→                  <div className={`h-3 w-3 rounded-full ${region.color}`} />
+   404→                  <CardTitle className="text-base">{region.name}</CardTitle>
+   405→                </div>
+   406→                <div className="flex items-center gap-2">
+   407→                  <Badge
+   408→                    variant="outline"
+   409→                    className={`text-xs ${
+   410→                      region.status === 'active'
+   411→                        ? 'text-emerald-600 border-emerald-200 bg-emerald-50'
+   412→                        : 'text-amber-600 border-amber-200 bg-amber-50'
+   413→                    }`}
+   414→                  >
+   415→                    {statusIcon(region.status)}
+   416→                    <span className="ml-1 capitalize">{region.status}</span>
+   417→                  </Badge>
+   418→                  {expandedRegion === region.id ? (
+   419→                    <ChevronUp className="h-4 w-4 text-muted-foreground" />
+   420→                  ) : (
+   421→                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+   422→                  )}
+   423→                </div>
+   424→              </div>
+   425→            </CardHeader>
+   426→            <CardContent className="pt-0">
+   427→              <div className="grid grid-cols-2 gap-3">
+   428→                <div className="space-y-0.5">
+   429→                  <p className="text-xs text-muted-foreground">Tenants</p>
+   430→                  <p className="text-lg font-semibold">{region.tenantCount || '—'}</p>
+   431→                </div>
+   432→                <div className="space-y-0.5">
+   433→                  <p className="text-xs text-muted-foreground">Revenue</p>
+   434→                  <p className="text-lg font-semibold">{region.revenue || '—'}</p>
+   435→                </div>
+   436→                <div className="space-y-0.5">
+   437→                  <p className="text-xs text-muted-foreground">Languages</p>
+   438→                  <p className="text-lg font-semibold">{region.languages}</p>
+   439→                </div>
+   440→                <div className="space-y-0.5">
+   441→                  <p className="text-xs text-muted-foreground">Currencies</p>
+   442→                  <p className="text-lg font-semibold">{region.currencies}</p>
+   443→                </div>
+   444→              </div>
+   445→              <div className="mt-3 pt-3 border-t">
+   446→                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+   447→                  <CreditCard className="h-3 w-3" />
+   448→                  <span>{region.paymentMethods} payment methods</span>
+   449→                </div>
+   450→              </div>
+   451→
+   452→              {/* Expanded Details */}
+   453→              {expandedRegion === region.id && (
+   454→                <div className="mt-4 pt-4 border-t space-y-3 animate-in fade-in-0 duration-200">
+   455→                  <div>
+   456→                    <p className="text-xs font-medium text-muted-foreground mb-1.5">Countries</p>
+   457→                    <div className="flex flex-wrap gap-1">
+   458→                      {region.countries.map((country) => (
+   459→                        <Badge key={country} variant="secondary" className="text-xs">
+   460→                          <MapPin className="h-2.5 w-2.5 mr-0.5" />
+   461→                          {country}
+   462→                        </Badge>
+   463→                      ))}
+   464→                    </div>
+   465→                  </div>
+   466→                  <div>
+   467→                    <p className="text-xs font-medium text-muted-foreground mb-1.5">Local Currencies</p>
+   468→                    <div className="flex flex-wrap gap-1">
+   469→                      {region.localCurrencies.map((cur) => (
+   470→                        <Badge key={cur} variant="outline" className="text-xs">
+   471→                          <DollarSign className="h-2.5 w-2.5 mr-0.5" />
+   472→                          {cur}
+   473→                        </Badge>
+   474→                      ))}
+   475→                    </div>
+   476→                  </div>
+   477→                  <div>
+   478→                    <p className="text-xs font-medium text-muted-foreground mb-1.5">Primary Languages</p>
+   479→                    <div className="flex flex-wrap gap-1">
+   480→                      {region.primaryLanguages.map((lang) => (
+   481→                        <Badge key={lang} variant="outline" className="text-xs border-emerald-200">
+   482→                          <Languages className="h-2.5 w-2.5 mr-0.5" />
+   483→                          {lang}
+   484→                        </Badge>
+   485→                      ))}
+   486→                    </div>
+   487→                  </div>
+   488→                  <div className="flex items-center gap-2 pt-2">
+   489→                    <Button size="sm" variant="outline" className="text-xs">
+   490→                      <ArrowRightLeft className="h-3 w-3 mr-1" />
+   491→                      Configure Routing
+   492→                    </Button>
+   493→                    <Button size="sm" variant="outline" className="text-xs">
+   494→                      <Building className="h-3 w-3 mr-1" />
+   495→                      Manage Tenants
+   496→                    </Button>
+   497→                  </div>
+   498→                </div>
+   499→              )}
+   500→            </CardContent>
+   501→          </Card>
+   502→        ))}
+   503→      </div>
+   504→
+   505→      {/* Add Region Dialog */}
+   506→      <Dialog open={addRegionOpen} onOpenChange={setAddRegionOpen}>
+   507→        <DialogContent>
+   508→          <DialogHeader>
+   509→            <DialogTitle className="flex items-center gap-2">
+   510→              <Globe className="h-5 w-5 text-emerald-600" />
+   511→              Add New Region
+   512→            </DialogTitle>
+   513→            <DialogDescription>
+   514→              Configure a new region for global expansion.
+   515→            </DialogDescription>
+   516→          </DialogHeader>
+   517→          <div className="space-y-4 py-2">
+   518→            <div className="space-y-2">
+   519→              <Label htmlFor="region-name">Region Name</Label>
+   520→              <Input
+   521→                id="region-name"
+   522→                placeholder="e.g. Sub-Saharan Africa"
+   523→                value={newRegion.name}
+   524→                onChange={(e) => setNewRegion({ ...newRegion, name: e.target.value })}
+   525→              />
+   526→            </div>
+   527→            <div className="space-y-2">
+   528→              <Label htmlFor="region-code">Region Code</Label>
+   529→              <Input
+   530→                id="region-code"
+   531→                placeholder="e.g. SSA"
+   532→                value={newRegion.code}
+   533→                onChange={(e) => setNewRegion({ ...newRegion, code: e.target.value.toUpperCase() })}
+   534→              />
+   535→            </div>
+   536→            <div className="space-y-2">
+   537→              <Label htmlFor="region-countries">Countries (comma separated)</Label>
+   538→              <Input
+   539→                id="region-countries"
+   540→                placeholder="e.g. Nigeria, Kenya, South Africa"
+   541→                value={newRegion.countries}
+   542→                onChange={(e) => setNewRegion({ ...newRegion, countries: e.target.value })}
+   543→              />
+   544→            </div>
+   545→            <div className="space-y-2">
+   546→              <Label htmlFor="region-currencies">Currencies (comma separated)</Label>
+   547→              <Input
+   548→                id="region-currencies"
+   549→                placeholder="e.g. NGN, KES, ZAR"
+   550→                value={newRegion.currencies}
+   551→                onChange={(e) => setNewRegion({ ...newRegion, currencies: e.target.value })}
+   552→              />
+   553→            </div>
+   554→            <div className="space-y-2">
+   555→              <Label htmlFor="region-languages">Languages (comma separated)</Label>
+   556→              <Input
+   557→                id="region-languages"
+   558→                placeholder="e.g. English, Swahili, Yoruba"
+   559→                value={newRegion.languages}
+   560→                onChange={(e) => setNewRegion({ ...newRegion, languages: e.target.value })}
+   561→              />
+   562→            </div>
+   563→          </div>
+   564→          <DialogFooter>
+   565→            <Button variant="outline" onClick={() => setAddRegionOpen(false)}>
+   566→              Cancel
+   567→            </Button>
+   568→            <Button
+   569→              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   570→              onClick={() => setAddRegionOpen(false)}
+   571→            >
+   572→              <Plus className="h-4 w-4 mr-1" />
+   573→              Add Region
+   574→            </Button>
+   575→          </DialogFooter>
+   576→        </DialogContent>
+   577→      </Dialog>
+   578→    </div>
+   579→  );
+   580→}
+   581→
+   582→// ==================== LANGUAGES TAB ====================
+   583→
+   584→function LanguagesTab() {
+   585→  const [addLanguageOpen, setAddLanguageOpen] = useState(false);
+   586→  const [newLanguage, setNewLanguage] = useState({
+   587→    name: '',
+   588→    code: '',
+   589→    direction: 'LTR' as 'LTR' | 'RTL',
+   590→  });
+   591→  const [filterStatus, setFilterStatus] = useState<string>('all');
+   592→
+   593→  const filteredLanguages = LANGUAGES_DATA.filter((lang) => {
+   594→    if (filterStatus === 'all') return true;
+   595→    return lang.status === filterStatus;
+   596→  });
+   597→
+   598→  const statusBadge = (status: string) => {
+   599→    switch (status) {
+   600→      case 'active':
+   601→        return (
+   602→          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-0 text-xs">
+   603→            <Check className="h-3 w-3 mr-0.5" /> Active
+   604→          </Badge>
+   605→        );
+   606→      case 'in-progress':
+   607→        return (
+   608→          <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-0 text-xs">
+   609→            <Clock className="h-3 w-3 mr-0.5" /> In Progress
+   610→          </Badge>
+   611→        );
+   612→      case 'planned':
+   613→        return (
+   614→          <Badge className="bg-gray-100 text-gray-600 hover:bg-gray-100 border-0 text-xs">
+   615→            <Clock className="h-3 w-3 mr-0.5" /> Planned
+   616→          </Badge>
+   617→        );
+   618→      default:
+   619→        return null;
+   620→    }
+   621→  };
+   622→
+   623→  const totalActive = LANGUAGES_DATA.filter((l) => l.status === 'active').length;
+   624→  const totalInProgress = LANGUAGES_DATA.filter((l) => l.status === 'in-progress').length;
+   625→  const totalPlanned = LANGUAGES_DATA.filter((l) => l.status === 'planned').length;
+   626→  const avgCompletion = Math.round(
+   627→    LANGUAGES_DATA.reduce((sum, l) => sum + l.completion, 0) / LANGUAGES_DATA.length
+   628→  );
+   629→
+   630→  return (
+   631→    <div className="space-y-4">
+   632→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   633→        <h2 className="text-lg font-semibold">Multi-Language Management</h2>
+   634→        <Button
+   635→          onClick={() => setAddLanguageOpen(true)}
+   636→          className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   637→        >
+   638→          <Plus className="h-4 w-4 mr-1" />
+   639→          Add Language
+   640→        </Button>
+   641→      </div>
+   642→
+   643→      {/* Language Stats */}
+   644→      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+   645→        <Card>
+   646→          <CardContent className="p-3 text-center">
+   647→            <p className="text-2xl font-bold text-emerald-600">{totalActive}</p>
+   648→            <p className="text-xs text-muted-foreground">Active</p>
+   649→          </CardContent>
+   650→        </Card>
+   651→        <Card>
+   652→          <CardContent className="p-3 text-center">
+   653→            <p className="text-2xl font-bold text-blue-600">{totalInProgress}</p>
+   654→            <p className="text-xs text-muted-foreground">In Progress</p>
+   655→          </CardContent>
+   656→        </Card>
+   657→        <Card>
+   658→          <CardContent className="p-3 text-center">
+   659→            <p className="text-2xl font-bold text-gray-500">{totalPlanned}</p>
+   660→            <p className="text-xs text-muted-foreground">Planned</p>
+   661→          </CardContent>
+   662→        </Card>
+   663→        <Card>
+   664→          <CardContent className="p-3 text-center">
+   665→            <p className="text-2xl font-bold text-teal-600">{avgCompletion}%</p>
+   666→            <p className="text-xs text-muted-foreground">Avg. Completion</p>
+   667→          </CardContent>
+   668→        </Card>
+   669→      </div>
+   670→
+   671→      {/* Filter */}
+   672→      <div className="flex items-center gap-2">
+   673→        <Label className="text-sm text-muted-foreground">Filter:</Label>
+   674→        <Select value={filterStatus} onValueChange={setFilterStatus}>
+   675→          <SelectTrigger className="w-[160px] h-8 text-xs">
+   676→            <SelectValue />
+   677→          </SelectTrigger>
+   678→          <SelectContent>
+   679→            <SelectItem value="all">All Languages</SelectItem>
+   680→            <SelectItem value="active">Active</SelectItem>
+   681→            <SelectItem value="in-progress">In Progress</SelectItem>
+   682→            <SelectItem value="planned">Planned</SelectItem>
+   683→          </SelectContent>
+   684→        </Select>
+   685→      </div>
+   686→
+   687→      {/* Language Table */}
+   688→      <Card>
+   689→        <CardContent className="p-0">
+   690→          <div className="max-h-[520px] overflow-y-auto">
+   691→            <Table>
+   692→              <TableHeader>
+   693→                <TableRow>
+   694→                  <TableHead className="w-[200px]">Language</TableHead>
+   695→                  <TableHead className="w-[80px]">Code</TableHead>
+   696→                  <TableHead className="w-[80px]">Direction</TableHead>
+   697→                  <TableHead className="w-[200px]">Completion</TableHead>
+   698→                  <TableHead className="w-[120px]">Status</TableHead>
+   699→                  <TableHead className="w-[100px] text-right">Tenant Coverage</TableHead>
+   700→                </TableRow>
+   701→              </TableHeader>
+   702→              <TableBody>
+   703→                {filteredLanguages.map((lang) => (
+   704→                  <TableRow key={lang.id}>
+   705→                    <TableCell className="font-medium">
+   706→                      <div className="flex items-center gap-2">
+   707→                        <Languages className="h-3.5 w-3.5 text-emerald-500" />
+   708→                        {lang.name}
+   709→                      </div>
+   710→                    </TableCell>
+   711→                    <TableCell>
+   712→                      <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{lang.code}</code>
+   713→                    </TableCell>
+   714→                    <TableCell>
+   715→                      <Badge
+   716→                        variant="outline"
+   717→                        className={`text-xs ${
+   718→                          lang.direction === 'RTL'
+   719→                            ? 'border-amber-200 text-amber-700 bg-amber-50'
+   720→                            : 'border-gray-200 text-gray-600'
+   721→                        }`}
+   722→                      >
+   723→                        <ArrowRightLeft className="h-2.5 w-2.5 mr-0.5" />
+   724→                        {lang.direction}
+   725→                      </Badge>
+   726→                    </TableCell>
+   727→                    <TableCell>
+   728→                      <div className="space-y-1">
+   729→                        <div className="flex items-center justify-between text-xs">
+   730→                          <span>{lang.completion}%</span>
+   731→                        </div>
+   732→                        <Progress value={lang.completion} className="h-2" />
+   733→                      </div>
+   734→                    </TableCell>
+   735→                    <TableCell>{statusBadge(lang.status)}</TableCell>
+   736→                    <TableCell className="text-right">
+   737→                      <span className="text-sm font-medium">{lang.tenantCoverage}</span>
+   738→                    </TableCell>
+   739→                  </TableRow>
+   740→                ))}
+   741→              </TableBody>
+   742→            </Table>
+   743→          </div>
+   744→        </CardContent>
+   745→      </Card>
+   746→
+   747→      {/* Add Language Dialog */}
+   748→      <Dialog open={addLanguageOpen} onOpenChange={setAddLanguageOpen}>
+   749→        <DialogContent>
+   750→          <DialogHeader>
+   751→            <DialogTitle className="flex items-center gap-2">
+   752→              <Languages className="h-5 w-5 text-emerald-600" />
+   753→              Add New Language
+   754→            </DialogTitle>
+   755→            <DialogDescription>
+   756→              Add a new language for multi-language support.
+   757→            </DialogDescription>
+   758→          </DialogHeader>
+   759→          <div className="space-y-4 py-2">
+   760→            <div className="space-y-2">
+   761→              <Label htmlFor="lang-name">Language Name</Label>
+   762→              <Input
+   763→                id="lang-name"
+   764→                placeholder="e.g. Polish"
+   765→                value={newLanguage.name}
+   766→                onChange={(e) => setNewLanguage({ ...newLanguage, name: e.target.value })}
+   767→              />
+   768→            </div>
+   769→            <div className="space-y-2">
+   770→              <Label htmlFor="lang-code">Language Code (ISO 639-1)</Label>
+   771→              <Input
+   772→                id="lang-code"
+   773→                placeholder="e.g. pl"
+   774→                value={newLanguage.code}
+   775→                onChange={(e) =>
+   776→                  setNewLanguage({ ...newLanguage, code: e.target.value.toLowerCase() })
+   777→                }
+   778→              />
+   779→            </div>
+   780→            <div className="space-y-2">
+   781→              <Label>Text Direction</Label>
+   782→              <Select
+   783→                value={newLanguage.direction}
+   784→                onValueChange={(v) =>
+   785→                  setNewLanguage({ ...newLanguage, direction: v as 'LTR' | 'RTL' })
+   786→                }
+   787→              >
+   788→                <SelectTrigger>
+   789→                  <SelectValue />
+   790→                </SelectTrigger>
+   791→                <SelectContent>
+   792→                  <SelectItem value="LTR">LTR (Left to Right)</SelectItem>
+   793→                  <SelectItem value="RTL">RTL (Right to Left)</SelectItem>
+   794→                </SelectContent>
+   795→              </Select>
+   796→            </div>
+   797→          </div>
+   798→          <DialogFooter>
+   799→            <Button variant="outline" onClick={() => setAddLanguageOpen(false)}>
+   800→              Cancel
+   801→            </Button>
+   802→            <Button
+   803→              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   804→              onClick={() => setAddLanguageOpen(false)}
+   805→            >
+   806→              <Plus className="h-4 w-4 mr-1" />
+   807→              Add Language
+   808→            </Button>
+   809→          </DialogFooter>
+   810→        </DialogContent>
+   811→      </Dialog>
+   812→    </div>
+   813→  );
+   814→}
+   815→
+   816→// ==================== PAYMENTS TAB ====================
+   817→
+   818→function PaymentsTab() {
+   819→  const [addPaymentOpen, setAddPaymentOpen] = useState(false);
+   820→  const [selectedRegion, setSelectedRegion] = useState<string>('all');
+   821→  const [newPayment, setNewPayment] = useState({
+   822→    name: '',
+   823→    type: 'card',
+   824→    regions: '',
+   825→    transactionFee: '',
+   826→    processingTime: '',
+   827→  });
+   828→
+   829→  const regionCodes = ['US', 'EU', 'ASIA', 'MENA', 'LATAM'];
+   830→
+   831→  const typeIcon = (type: string) => {
+   832→    switch (type) {
+   833→      case 'card':
+   834→        return <CreditCard className="h-4 w-4 text-emerald-500" />;
+   835→      case 'mobile-banking':
+   836→        return <Smartphone className="h-4 w-4 text-blue-500" />;
+   837→      case 'bank-transfer':
+   838→        return <Landmark className="h-4 w-4 text-purple-500" />;
+   839→      case 'e-wallet':
+   840→        return <Wallet className="h-4 w-4 text-teal-500" />;
+   841→      case 'cod':
+   842→        return <Truck className="h-4 w-4 text-amber-500" />;
+   843→      default:
+   844→        return <CreditCard className="h-4 w-4 text-emerald-500" />;
+   845→    }
+   846→  };
+   847→
+   848→  const typeLabel = (type: string) => {
+   849→    switch (type) {
+   850→      case 'card': return 'Card';
+   851→      case 'mobile-banking': return 'Mobile Banking';
+   852→      case 'bank-transfer': return 'Bank Transfer';
+   853→      case 'e-wallet': return 'E-Wallet';
+   854→      case 'cod': return 'Cash on Delivery';
+   855→      default: return type;
+   856→    }
+   857→  };
+   858→
+   859→  const filteredMethods =
+   860→    selectedRegion === 'all'
+   861→      ? PAYMENT_METHODS_DATA
+   862→      : PAYMENT_METHODS_DATA.filter((pm) => pm.regions.includes(selectedRegion));
+   863→
+   864→  // Group by region for the regional view
+   865→  const methodsByRegion = regionCodes.map((code) => {
+   866→    const region = REGIONS_DATA.find((r) => r.code === code);
+   867→    const methods = PAYMENT_METHODS_DATA.filter((pm) => pm.regions.includes(code));
+   868→    return { code, region, methods };
+   869→  });
+   870→
+   871→  return (
+   872→    <div className="space-y-4">
+   873→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   874→        <h2 className="text-lg font-semibold">Local Payment Method Routing</h2>
+   875→        <Button
+   876→          onClick={() => setAddPaymentOpen(true)}
+   877→          className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   878→        >
+   879→          <Plus className="h-4 w-4 mr-1" />
+   880→          Add Payment Method
+   881→        </Button>
+   882→      </div>
+   883→
+   884→      {/* Region Filter */}
+   885→      <div className="flex items-center gap-2">
+   886→        <Label className="text-sm text-muted-foreground">Filter by Region:</Label>
+   887→        <Select value={selectedRegion} onValueChange={setSelectedRegion}>
+   888→          <SelectTrigger className="w-[180px] h-8 text-xs">
+   889→            <SelectValue />
+   890→          </SelectTrigger>
+   891→          <SelectContent>
+   892→            <SelectItem value="all">All Regions</SelectItem>
+   893→            {regionCodes.map((code) => (
+   894→              <SelectItem key={code} value={code}>
+   895→                {REGIONS_DATA.find((r) => r.code === code)?.name ?? code}
+   896→              </SelectItem>
+   897→            ))}
+   898→          </SelectContent>
+   899→        </Select>
+   900→      </div>
+   901→
+   902→      {/* Payment Methods by Region (Card View) */}
+   903→      {selectedRegion === 'all' ? (
+   904→        <div className="space-y-6">
+   905→          {methodsByRegion.map(({ code, region, methods }) => (
+   906→            <Card key={code} className={region?.status === 'active' ? 'border-emerald-200' : 'border-dashed'}>
+   907→              <CardHeader className="pb-3">
+   908→                <div className="flex items-center justify-between">
+   909→                  <div className="flex items-center gap-2">
+   910→                    <div className={`h-3 w-3 rounded-full ${region?.color ?? 'bg-gray-400'}`} />
+   911→                    <CardTitle className="text-base">{region?.name ?? code}</CardTitle>
+   912→                    <Badge
+   913→                      variant="outline"
+   914→                      className={`text-xs ${
+   915→                        region?.status === 'active'
+   916→                          ? 'text-emerald-600 border-emerald-200'
+   917→                          : 'text-amber-600 border-amber-200'
+   918→                      }`}
+   919→                    >
+   920→                      {region?.status === 'active' ? 'Active' : 'Planned'}
+   921→                    </Badge>
+   922→                  </div>
+   923→                  <span className="text-xs text-muted-foreground">
+   924→                    {methods.length} payment method{methods.length !== 1 ? 's' : ''}
+   925→                  </span>
+   926→                </div>
+   927→              </CardHeader>
+   928→              <CardContent className="pt-0">
+   929→                {methods.length === 0 ? (
+   930→                  <p className="text-sm text-muted-foreground text-center py-4">
+   931→                    No payment methods configured for this region.
+   932→                  </p>
+   933→                ) : (
+   934→                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+   935→                    {methods.map((pm) => (
+   936→                      <div
+   937→                        key={pm.id}
+   938→                        className={`rounded-lg border p-3 transition-all ${
+   939→                          pm.isActive
+   940→                            ? 'border-emerald-200 bg-emerald-50/30 hover:border-emerald-300'
+   941→                            : 'border-gray-200 bg-gray-50/30 opacity-60'
+   942→                        }`}
+   943→                      >
+   944→                        <div className="flex items-center justify-between mb-2">
+   945→                          <div className="flex items-center gap-2">
+   946→                            {typeIcon(pm.type)}
+   947→                            <span className="text-sm font-medium">{pm.name}</span>
+   948→                          </div>
+   949→                          <ToggleLeft
+   950→                            className={`h-5 w-5 ${
+   951→                              pm.isActive ? 'text-emerald-500' : 'text-gray-300'
+   952→                            }`}
+   953→                          />
+   954→                        </div>
+   955→                        <div className="space-y-1">
+   956→                          <div className="flex items-center justify-between text-xs">
+   957→                            <span className="text-muted-foreground">Type</span>
+   958→                            <Badge variant="secondary" className="text-[10px] px-1 py-0">
+   959→                              {typeLabel(pm.type)}
+   960→                            </Badge>
+   961→                          </div>
+   962→                          <div className="flex items-center justify-between text-xs">
+   963→                            <span className="text-muted-foreground">Fee</span>
+   964→                            <span className="font-medium">{pm.transactionFee}</span>
+   965→                          </div>
+   966→                          <div className="flex items-center justify-between text-xs">
+   967→                            <span className="text-muted-foreground">Processing</span>
+   968→                            <span>{pm.avgProcessingTime}</span>
+   969→                          </div>
+   970→                        </div>
+   971→                      </div>
+   972→                    ))}
+   973→                  </div>
+   974→                )}
+   975→              </CardContent>
+   976→            </Card>
+   977→          ))}
+   978→        </div>
+   979→      ) : (
+   980→        /* Table view when a specific region is selected */
+   981→        <Card>
+   982→          <CardContent className="p-0">
+   983→            <div className="max-h-[520px] overflow-y-auto">
+   984→              <Table>
+   985→                <TableHeader>
+   986→                  <TableRow>
+   987→                    <TableHead>Payment Method</TableHead>
+   988→                    <TableHead>Type</TableHead>
+   989→                    <TableHead>Transaction Fee</TableHead>
+   990→                    <TableHead>Processing Time</TableHead>
+   991→                    <TableHead>Status</TableHead>
+   992→                  </TableRow>
+   993→                </TableHeader>
+   994→                <TableBody>
+   995→                  {filteredMethods.map((pm) => (
+   996→                    <TableRow key={pm.id}>
+   997→                      <TableCell>
+   998→                        <div className="flex items-center gap-2">
+   999→                          {typeIcon(pm.type)}
+  1000→                          <span className="font-medium">{pm.name}</span>
+  1001→                        </div>
+  1002→                      </TableCell>
+  1003→                      <TableCell>
+  1004→                        <Badge variant="secondary" className="text-xs">
+  1005→                          {typeLabel(pm.type)}
+  1006→                        </Badge>
+  1007→                      </TableCell>
+  1008→                      <TableCell className="text-sm">{pm.transactionFee}</TableCell>
+  1009→                      <TableCell className="text-sm">{pm.avgProcessingTime}</TableCell>
+  1010→                      <TableCell>
+  1011→                        {pm.isActive ? (
+  1012→                          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-0 text-xs">
+  1013→                            <Check className="h-3 w-3 mr-0.5" /> Active
+  1014→                          </Badge>
+  1015→                        ) : (
+  1016→                          <Badge variant="secondary" className="text-xs">
+  1017→                            <Clock className="h-3 w-3 mr-0.5" /> Inactive
+  1018→                          </Badge>
+  1019→                        )}
+  1020→                      </TableCell>
+  1021→                    </TableRow>
+  1022→                  ))}
+  1023→                  {filteredMethods.length === 0 && (
+  1024→                    <TableRow>
+  1025→                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+  1026→                        No payment methods available for this region.
+  1027→                      </TableCell>
+  1028→                    </TableRow>
+  1029→                  )}
+  1030→                </TableBody>
+  1031→              </Table>
+  1032→            </div>
+  1033→          </CardContent>
+  1034→        </Card>
+  1035→      )}
+  1036→
+  1037→      {/* Add Payment Method Dialog */}
+  1038→      <Dialog open={addPaymentOpen} onOpenChange={setAddPaymentOpen}>
+  1039→        <DialogContent>
+  1040→          <DialogHeader>
+  1041→            <DialogTitle className="flex items-center gap-2">
+  1042→              <CreditCard className="h-5 w-5 text-emerald-600" />
+  1043→              Add Payment Method
+  1044→            </DialogTitle>
+  1045→            <DialogDescription>
+  1046→              Configure a new local payment method for a region.
+  1047→            </DialogDescription>
+  1048→          </DialogHeader>
+  1049→          <div className="space-y-4 py-2">
+  1050→            <div className="space-y-2">
+  1051→              <Label htmlFor="pm-name">Payment Method Name</Label>
+  1052→              <Input
+  1053→                id="pm-name"
+  1054→                placeholder="e.g. bKash"
+  1055→                value={newPayment.name}
+  1056→                onChange={(e) => setNewPayment({ ...newPayment, name: e.target.value })}
+  1057→              />
+  1058→            </div>
+  1059→            <div className="space-y-2">
+  1060→              <Label>Type</Label>
+  1061→              <Select
+  1062→                value={newPayment.type}
+  1063→                onValueChange={(v) => setNewPayment({ ...newPayment, type: v })}
+  1064→              >
+  1065→                <SelectTrigger>
+  1066→                  <SelectValue />
+  1067→                </SelectTrigger>
+  1068→                <SelectContent>
+  1069→                  <SelectItem value="card">Card</SelectItem>
+  1070→                  <SelectItem value="mobile-banking">Mobile Banking</SelectItem>
+  1071→                  <SelectItem value="bank-transfer">Bank Transfer</SelectItem>
+  1072→                  <SelectItem value="e-wallet">E-Wallet</SelectItem>
+  1073→                  <SelectItem value="cod">Cash on Delivery</SelectItem>
+  1074→                </SelectContent>
+  1075→              </Select>
+  1076→            </div>
+  1077→            <div className="space-y-2">
+  1078→              <Label htmlFor="pm-regions">Regions (comma separated codes)</Label>
+  1079→              <Input
+  1080→                id="pm-regions"
+  1081→                placeholder="e.g. ASIA, MENA"
+  1082→                value={newPayment.regions}
+  1083→                onChange={(e) =>
+  1084→                  setNewPayment({ ...newPayment, regions: e.target.value.toUpperCase() })
+  1085→                }
+  1086→              />
+  1087→            </div>
+  1088→            <div className="space-y-2">
+  1089→              <Label htmlFor="pm-fee">Transaction Fee</Label>
+  1090→              <Input
+  1091→                id="pm-fee"
+  1092→                placeholder="e.g. 2.9% + $0.30"
+  1093→                value={newPayment.transactionFee}
+  1094→                onChange={(e) => setNewPayment({ ...newPayment, transactionFee: e.target.value })}
+  1095→              />
+  1096→            </div>
+  1097→            <div className="space-y-2">
+  1098→              <Label htmlFor="pm-time">Average Processing Time</Label>
+  1099→              <Input
+  1100→                id="pm-time"
+  1101→                placeholder="e.g. Instant, 1-2 days"
+  1102→                value={newPayment.processingTime}
+  1103→                onChange={(e) => setNewPayment({ ...newPayment, processingTime: e.target.value })}
+  1104→              />
+  1105→            </div>
+  1106→          </div>
+  1107→          <DialogFooter>
+  1108→            <Button variant="outline" onClick={() => setAddPaymentOpen(false)}>
+  1109→              Cancel
+  1110→            </Button>
+  1111→            <Button
+  1112→              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+  1113→              onClick={() => setAddPaymentOpen(false)}
+  1114→            >
+  1115→              <Plus className="h-4 w-4 mr-1" />
+  1116→              Add Payment Method
+  1117→            </Button>
+  1118→          </DialogFooter>
+  1119→        </DialogContent>
+  1120→      </Dialog>
+  1121→    </div>
+  1122→  );
+  1123→}
+  1124→
+  1125→export default AdminGlobalExpansion;
+  1126→

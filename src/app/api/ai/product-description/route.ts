@@ -1,6 +1,6 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 import ZAI from 'z-ai-web-dev-sdk';
+import { db } from '@/lib/db';
 
 export async function POST(request: NextRequest) {
   try {

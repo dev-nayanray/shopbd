@@ -1,0 +1,1228 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  ArrowLeft,
+     5→  ArrowRight,
+     6→  Camera,
+     7→  Check,
+     8→  FileSpreadsheet,
+     9→  Import,
+    10→  Layout,
+    11→  Palette,
+    12→  Rocket,
+    13→  ShoppingBag,
+    14→  Sparkles,
+    15→  Store,
+    16→  Wand2,
+    17→} from 'lucide-react';
+    18→import React, { useCallback, useEffect, useRef, useState } from 'react';
+    19→import { Badge } from '@/components/ui/badge';
+    20→import { Button } from '@/components/ui/button';
+    21→import {
+    22→  Card,
+    23→  CardContent,
+    24→  CardDescription,
+    25→  CardHeader,
+    26→  CardTitle,
+    27→} from '@/components/ui/card';
+    28→import {
+    29→  Dialog,
+    30→  DialogContent,
+    31→  DialogHeader,
+    32→  DialogTitle,
+    33→  DialogTrigger,
+    34→} from '@/components/ui/dialog';
+    35→import { Input } from '@/components/ui/input';
+    36→import { Label } from '@/components/ui/label';
+    37→import { Progress } from '@/components/ui/progress';
+    38→import {
+    39→  Select,
+    40→  SelectContent,
+    41→  SelectItem,
+    42→  SelectTrigger,
+    43→  SelectValue,
+    44→} from '@/components/ui/select';
+    45→import { Separator } from '@/components/ui/separator';
+    46→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    47→
+    48→// ─── Types ───────────────────────────────────────────────────────────────────
+    49→
+    50→interface WizardStep {
+    51→  id: number;
+    52→  title: string;
+    53→  description: string;
+    54→  icon: React.ReactNode;
+    55→}
+    56→
+    57→interface ImportPlatform {
+    58→  id: string;
+    59→  name: string;
+    60→  description: string;
+    61→  icon: React.ReactNode;
+    62→  color: string;
+    63→  lastImport: string | null;
+    64→  status: 'idle' | 'importing' | 'completed' | 'failed';
+    65→  recordsImported: number;
+    66→  totalRecords: number;
+    67→}
+    68→
+    69→interface StoreTemplate {
+    70→  id: string;
+    71→  name: string;
+    72→  category: string;
+    73→  description: string;
+    74→  productCount: number;
+    75→  popularity: 'trending' | 'popular' | 'new';
+    76→  icon: React.ReactNode;
+    77→  color: string;
+    78→}
+    79→
+    80→// ─── Demo Data ───────────────────────────────────────────────────────────────
+    81→
+    82→const WIZARD_STEPS: WizardStep[] = [
+    83→  { id: 1, title: 'Welcome', description: 'Get started with ShopBD', icon: <Rocket className="h-5 w-5" /> },
+    84→  { id: 2, title: 'Store Details', description: 'Configure your store', icon: <Store className="h-5 w-5" /> },
+    85→  { id: 3, title: 'Template', description: 'Choose a design', icon: <Palette className="h-5 w-5" /> },
+    86→  { id: 4, title: 'Import', description: 'Bring your data', icon: <Import className="h-5 w-5" /> },
+    87→  { id: 5, title: 'First Product', description: 'Add your first item', icon: <ShoppingBag className="h-5 w-5" /> },
+    88→  { id: 6, title: 'Launch', description: 'Go live!', icon: <Rocket className="h-5 w-5" /> },
+    89→];
+    90→
+    91→const INITIAL_IMPORT_PLATFORMS: ImportPlatform[] = [
+    92→  {
+    93→    id: 'shopify',
+    94→    name: 'Shopify',
+    95→    description: 'Import products, orders, customers, and collections from your Shopify store.',
+    96→    icon: <ShoppingBag className="h-8 w-8" />,
+    97→    color: 'emerald',
+    98→    lastImport: '2024-12-15',
+    99→    status: 'completed',
+   100→    recordsImported: 1247,
+   101→    totalRecords: 1247,
+   102→  },
+   103→  {
+   104→    id: 'woocommerce',
+   105→    name: 'WooCommerce',
+   106→    description: 'Migrate your WordPress/WooCommerce store data including products and settings.',
+   107→    icon: <Store className="h-8 w-8" />,
+   108→    color: 'purple',
+   109→    lastImport: null,
+   110→    status: 'idle',
+   111→    recordsImported: 0,
+   112→    totalRecords: 0,
+   113→  },
+   114→  {
+   115→    id: 'magento',
+   116→    name: 'Magento',
+   117→    description: 'Transfer your Magento catalog, customer data, and order history seamlessly.',
+   118→    icon: <Layout className="h-8 w-8" />,
+   119→    color: 'orange',
+   120→    lastImport: '2024-11-20',
+   121→    status: 'idle',
+   122→    recordsImported: 0,
+   123→    totalRecords: 3500,
+   124→  },
+   125→  {
+   126→    id: 'csv',
+   127→    name: 'CSV / Excel',
+   128→    description: 'Upload CSV or Excel files to bulk import products, inventory, or customer lists.',
+   129→    icon: <FileSpreadsheet className="h-8 w-8" />,
+   130→    color: 'teal',
+   131→    lastImport: '2025-01-03',
+   132→    status: 'completed',
+   133→    recordsImported: 532,
+   134→    totalRecords: 532,
+   135→  },
+   136→];
+   137→
+   138→const STORE_TEMPLATES: StoreTemplate[] = [
+   139→  {
+   140→    id: 'fashion',
+   141→    name: 'Fashion Store',
+   142→    category: 'Apparel & Accessories',
+   143→    description: 'Stylish storefront with lookbook galleries, size guides, and seasonal collections. Perfect for clothing and fashion brands.',
+   144→    productCount: 24,
+   145→    popularity: 'trending',
+   146→    icon: <Camera className="h-6 w-6" />,
+   147→    color: 'emerald',
+   148→  },
+   149→  {
+   150→    id: 'electronics',
+   151→    name: 'Electronics',
+   152→    category: 'Tech & Gadgets',
+   153→    description: 'Tech-focused layout with comparison tables, spec sheets, and review sections. Ideal for gadgets and electronics.',
+   154→    productCount: 18,
+   155→    popularity: 'popular',
+   156→    icon: <Sparkles className="h-6 w-6" />,
+   157→    color: 'blue',
+   158→  },
+   159→  {
+   160→    id: 'food',
+   161→    name: 'Food & Grocery',
+   162→    category: 'Food & Beverage',
+   163→    description: 'Fresh and organized layout with categories, nutritional info, and delivery zones. Built for food commerce.',
+   164→    productCount: 32,
+   165→    popularity: 'trending',
+   166→    icon: <ShoppingBag className="h-6 w-6" />,
+   167→    color: 'orange',
+   168→  },
+   169→  {
+   170→    id: 'bookstore',
+   171→    name: 'Bookstore',
+   172→    category: 'Books & Media',
+   173→    description: 'Literary-themed design with author pages, reading lists, and book previews. Great for publishers and bookshops.',
+   174→    productCount: 20,
+   175→    popularity: 'popular',
+   176→    icon: <FileSpreadsheet className="h-6 w-6" />,
+   177→    color: 'amber',
+   178→  },
+   179→  {
+   180→    id: 'handmade',
+   181→    name: 'Handmade & Crafts',
+   182→    category: 'Artisan & Handmade',
+   183→    description: 'Warm, artisanal feel with maker stories, custom ordering, and craft categories. For handmade businesses.',
+   184→    productCount: 15,
+   185→    popularity: 'new',
+   186→    icon: <Palette className="h-6 w-6" />,
+   187→    color: 'rose',
+   188→  },
+   189→  {
+   190→    id: 'general',
+   191→    name: 'General Store',
+   192→    category: 'Multi-purpose',
+   193→    description: 'Versatile all-purpose layout with flexible categories, featured sections, and promotional banners. Fits any niche.',
+   194→    productCount: 28,
+   195→    popularity: 'popular',
+   196→    icon: <Layout className="h-6 w-6" />,
+   197→    color: 'slate',
+   198→  },
+   199→];
+   200→
+   201→// ─── Helper: Circular Progress Indicator ─────────────────────────────────────
+   202→
+   203→function CircularProgress({
+   204→  value,
+   205→  size = 80,
+   206→  strokeWidth = 6,
+   207→}: {
+   208→  value: number;
+   209→  size?: number;
+   210→  strokeWidth?: number;
+   211→}) {
+   212→  const radius = (size - strokeWidth) / 2;
+   213→  const circumference = radius * 2 * Math.PI;
+   214→  const offset = circumference - (value / 100) * circumference;
+   215→
+   216→  return (
+   217→    <div className="relative inline-flex items-center justify-center">
+   218→      <svg className="-rotate-90" height={size} width={size}>
+   219→        <circle
+   220→          className="text-muted/30"
+   221→          cx={size / 2}
+   222→          cy={size / 2}
+   223→          fill="none"
+   224→          r={radius}
+   225→          stroke="currentColor"
+   226→          strokeWidth={strokeWidth}
+   227→        />
+   228→        <circle
+   229→          className="text-emerald-500"
+   230→          cx={size / 2}
+   231→          cy={size / 2}
+   232→          fill="none"
+   233→          r={radius}
+   234→          stroke="currentColor"
+   235→          strokeDasharray={circumference}
+   236→          strokeDashoffset={offset}
+   237→          strokeLinecap="round"
+   238→          strokeWidth={strokeWidth}
+   239→          style={{ transition: 'stroke-dashoffset 0.6s ease' }}
+   240→        />
+   241→      </svg>
+   242→      <span className="absolute text-sm font-bold text-emerald-600">{value}%</span>
+   243→    </div>
+   244→  );
+   245→}
+   246→
+   247→// ─── Sub-Components ──────────────────────────────────────────────────────────
+   248→
+   249→function SetupWizardTab() {
+   250→  const [currentStep, setCurrentStep] = useState(1);
+   251→  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+   252→  const [storeName, setStoreName] = useState('');
+   253→  const [storeUrl, setStoreUrl] = useState('');
+   254→  const [storeCategory, setStoreCategory] = useState('');
+   255→  const [storeCurrency, setStoreCurrency] = useState('USD');
+   256→  const [selectedTemplate, setSelectedTemplate] = useState('');
+   257→  const [productName, setProductName] = useState('');
+   258→  const [productPrice, setProductPrice] = useState('');
+   259→  const [productDesc, setProductDesc] = useState('');
+   260→  const [launchReady, setLaunchReady] = useState(false);
+   261→
+   262→  const totalSteps = WIZARD_STEPS.length;
+   263→  const progressPercent = Math.round(((currentStep - 1) / (totalSteps - 1)) * 100);
+   264→  const completionScore = Math.round((completedSteps.length / totalSteps) * 100);
+   265→
+   266→  const handleNext = useCallback(() => {
+   267→    if (!completedSteps.includes(currentStep)) {
+   268→      setCompletedSteps((prev) => [...prev, currentStep]);
+   269→    }
+   270→    if (currentStep < totalSteps) {
+   271→      setCurrentStep((s) => s + 1);
+   272→    }
+   273→  }, [currentStep, completedSteps, totalSteps]);
+   274→
+   275→  const handleBack = useCallback(() => {
+   276→    if (currentStep > 1) {
+   277→      setCurrentStep((s) => s - 1);
+   278→    }
+   279→  }, [currentStep]);
+   280→
+   281→  const handleStepClick = useCallback(
+   282→    (stepId: number) => {
+   283→      if (completedSteps.includes(stepId) || stepId === currentStep || stepId <= Math.max(...completedSteps, 0) + 1) {
+   284→        setCurrentStep(stepId);
+   285→      }
+   286→    },
+   287→    [completedSteps, currentStep],
+   288→  );
+   289→
+   290→  const handleLaunch = useCallback(() => {
+   291→    setCompletedSteps([1, 2, 3, 4, 5, 6]);
+   292→    setLaunchReady(true);
+   293→  }, []);
+   294→
+   295→  const renderStepContent = () => {
+   296→    switch (currentStep) {
+   297→      case 1:
+   298→        return (
+   299→          <div className="space-y-6 py-4">
+   300→            <div className="text-center space-y-3">
+   301→              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
+   302→                <Rocket className="h-10 w-10 text-emerald-600" />
+   303→              </div>
+   304→              <h3 className="text-2xl font-bold text-foreground">Welcome to ShopBD!</h3>
+   305→              <p className="text-muted-foreground max-w-md mx-auto">
+   306→                Let&apos;s set up your store in just a few steps. We&apos;ll guide you through everything you need to get started and launch your online business.
+   307→              </p>
+   308→            </div>
+   309→            <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto">
+   310→              {[
+   311→                { icon: <Store className="h-5 w-5" />, label: '5 min setup' },
+   312→                { icon: <Palette className="h-5 w-5" />, label: '6 templates' },
+   313→                { icon: <Sparkles className="h-5 w-5" />, label: 'AI-powered' },
+   314→              ].map((item) => (
+   315→                <div key={item.label} className="flex flex-col items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+   316→                  <span className="text-emerald-600">{item.icon}</span>
+   317→                  <span className="text-xs font-medium text-emerald-700">{item.label}</span>
+   318→                </div>
+   319→              ))}
+   320→            </div>
+   321→          </div>
+   322→        );
+   323→      case 2:
+   324→        return (
+   325→          <div className="space-y-5 py-4 max-w-lg">
+   326→            <h3 className="text-lg font-semibold text-foreground">Store Details</h3>
+   327→            <p className="text-sm text-muted-foreground">Tell us about your store so we can personalize your experience.</p>
+   328→            <div className="space-y-4">
+   329→              <div className="space-y-2">
+   330→                <Label htmlFor="storeName">Store Name</Label>
+   331→                <Input id="storeName" placeholder="My Awesome Store" value={storeName} onChange={(e) => setStoreName(e.target.value)} />
+   332→              </div>
+   333→              <div className="space-y-2">
+   334→                <Label htmlFor="storeUrl">Store URL</Label>
+   335→                <div className="flex items-center gap-2">
+   336→                  <Input id="storeUrl" placeholder="my-store" value={storeUrl} onChange={(e) => setStoreUrl(e.target.value)} />
+   337→                  <span className="text-sm text-muted-foreground whitespace-nowrap">.shopbd.com</span>
+   338→                </div>
+   339→              </div>
+   340→              <div className="space-y-2">
+   341→                <Label>Category</Label>
+   342→                <Select value={storeCategory} onValueChange={setStoreCategory}>
+   343→                  <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+   344→                  <SelectContent>
+   345→                    <SelectItem value="fashion">Fashion & Apparel</SelectItem>
+   346→                    <SelectItem value="electronics">Electronics</SelectItem>
+   347→                    <SelectItem value="food">Food & Grocery</SelectItem>
+   348→                    <SelectItem value="books">Books & Media</SelectItem>
+   349→                    <SelectItem value="handmade">Handmade & Crafts</SelectItem>
+   350→                    <SelectItem value="general">General</SelectItem>
+   351→                  </SelectContent>
+   352→                </Select>
+   353→              </div>
+   354→              <div className="space-y-2">
+   355→                <Label>Currency</Label>
+   356→                <Select value={storeCurrency} onValueChange={setStoreCurrency}>
+   357→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   358→                  <SelectContent>
+   359→                    <SelectItem value="USD">USD ($)</SelectItem>
+   360→                    <SelectItem value="EUR">EUR (€)</SelectItem>
+   361→                    <SelectItem value="GBP">GBP (£)</SelectItem>
+   362→                    <SelectItem value="BDT">BDT (৳)</SelectItem>
+   363→                  </SelectContent>
+   364→                </Select>
+   365→              </div>
+   366→            </div>
+   367→          </div>
+   368→        );
+   369→      case 3:
+   370→        return (
+   371→          <div className="space-y-5 py-4">
+   372→            <h3 className="text-lg font-semibold text-foreground">Choose a Template</h3>
+   373→            <p className="text-sm text-muted-foreground">Pick a starting template for your store design. You can customize it later.</p>
+   374→            <div className="grid grid-cols-2 gap-3">
+   375→              {STORE_TEMPLATES.map((tpl) => (
+   376→                <button
+   377→                  key={tpl.id}
+   378→                  type="button"
+   379→                  onClick={() => setSelectedTemplate(tpl.id)}
+   380→                  className={`flex items-start gap-3 rounded-lg border-2 p-3 text-left transition-all hover:border-emerald-400 ${
+   381→                    selectedTemplate === tpl.id ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500' : 'border-border'
+   382→                  }`}
+   383→                >
+   384→                  <div className={`rounded-md p-2 ${
+   385→                    selectedTemplate === tpl.id ? 'bg-emerald-200 text-emerald-700' : 'bg-muted text-muted-foreground'
+   386→                  }`}>
+   387→                    {tpl.icon}
+   388→                  </div>
+   389→                  <div className="min-w-0 flex-1">
+   390→                    <p className="font-medium text-sm truncate">{tpl.name}</p>
+   391→                    <p className="text-xs text-muted-foreground truncate">{tpl.category}</p>
+   392→                  </div>
+   393→                  {selectedTemplate === tpl.id && <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />}
+   394→                </button>
+   395→              ))}
+   396→            </div>
+   397→          </div>
+   398→        );
+   399→      case 4:
+   400→        return (
+   401→          <div className="space-y-5 py-4 max-w-lg">
+   402→            <h3 className="text-lg font-semibold text-foreground">Import Your Data</h3>
+   403→            <p className="text-sm text-muted-foreground">Already have a store? Import your existing products and data.</p>
+   404→            <div className="space-y-3">
+   405→              {INITIAL_IMPORT_PLATFORMS.map((platform) => (
+   406→                <div key={platform.id} className="flex items-center justify-between rounded-lg border p-3">
+   407→                  <div className="flex items-center gap-3">
+   408→                    <span className="text-muted-foreground">{platform.icon}</span>
+   409→                    <div>
+   410→                      <p className="text-sm font-medium">{platform.name}</p>
+   411→                      <p className="text-xs text-muted-foreground">{platform.recordsImported > 0 ? `${platform.recordsImported} records imported` : 'No imports yet'}</p>
+   412→                    </div>
+   413→                  </div>
+   414→                  <Badge variant={platform.status === 'completed' ? 'default' : 'outline'} className={
+   415→                    platform.status === 'completed' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : ''
+   416→                  }>
+   417→                    {platform.status === 'completed' ? 'Done' : 'Available'}
+   418→                  </Badge>
+   419→                </div>
+   420→              ))}
+   421→            </div>
+   422→            <p className="text-xs text-muted-foreground">You can also skip this step and import later from the Import Center.</p>
+   423→          </div>
+   424→        );
+   425→      case 5:
+   426→        return (
+   427→          <div className="space-y-5 py-4 max-w-lg">
+   428→            <h3 className="text-lg font-semibold text-foreground">Add Your First Product</h3>
+   429→            <p className="text-sm text-muted-foreground">Start building your catalog with your first product listing.</p>
+   430→            <div className="space-y-4">
+   431→              <div className="space-y-2">
+   432→                <Label htmlFor="productName">Product Name</Label>
+   433→                <Input id="productName" placeholder="e.g. Organic Cotton T-Shirt" value={productName} onChange={(e) => setProductName(e.target.value)} />
+   434→              </div>
+   435→              <div className="space-y-2">
+   436→                <Label htmlFor="productPrice">Price</Label>
+   437→                <Input id="productPrice" type="number" placeholder="29.99" value={productPrice} onChange={(e) => setProductPrice(e.target.value)} />
+   438→              </div>
+   439→              <div className="space-y-2">
+   440→                <Label htmlFor="productDesc">Description</Label>
+   441→                <Input id="productDesc" placeholder="A brief description of your product..." value={productDesc} onChange={(e) => setProductDesc(e.target.value)} />
+   442→              </div>
+   443→              <div className="rounded-lg border-2 border-dashed border-emerald-300 bg-emerald-50/50 p-6 text-center">
+   444→                <Camera className="h-8 w-8 text-emerald-400 mx-auto mb-2" />
+   445→                <p className="text-sm text-emerald-600 font-medium">Click to upload product images</p>
+   446→                <p className="text-xs text-emerald-500">PNG, JPG up to 5MB</p>
+   447→              </div>
+   448→            </div>
+   449→          </div>
+   450→        );
+   451→      case 6:
+   452→        return (
+   453→          <div className="space-y-6 py-4">
+   454→            <div className="text-center space-y-3">
+   455→              <div className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full ${
+   456→                launchReady ? 'bg-emerald-100' : 'bg-amber-100'
+   457→              }`}>
+   458→                <Rocket className={`h-10 w-10 ${launchReady ? 'text-emerald-600' : 'text-amber-600'}`} />
+   459→              </div>
+   460→              <h3 className="text-2xl font-bold text-foreground">
+   461→                {launchReady ? '🎉 Your Store is Live!' : 'Ready to Launch?'}
+   462→              </h3>
+   463→              <p className="text-muted-foreground max-w-md mx-auto">
+   464→                {launchReady
+   465→                  ? 'Congratulations! Your store is now live and ready to accept customers.'
+   466→                  : 'Review your setup and hit the launch button when you\'re ready to go live.'}
+   467→              </p>
+   468→            </div>
+   469→            <div className="max-w-sm mx-auto space-y-3">
+   470→              {completedSteps.map((stepId) => {
+   471→                const step = WIZARD_STEPS.find((s) => s.id === stepId);
+   472→                return step ? (
+   473→                  <div key={stepId} className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+   474→                    <Check className="h-4 w-4 text-emerald-600" />
+   475→                    <span className="text-sm font-medium text-emerald-700">{step.title} — Complete</span>
+   476→                  </div>
+   477→                ) : null;
+   478→              })}
+   479→            </div>
+   480→            {!launchReady && (
+   481→              <div className="flex justify-center">
+   482→                <Button size="lg" className="bg-emerald-600 hover:bg-emerald-700 text-white px-8" onClick={handleLaunch}>
+   483→                  <Rocket className="h-5 w-5 mr-2" /> Launch Store
+   484→                </Button>
+   485→              </div>
+   486→            )}
+   487→          </div>
+   488→        );
+   489→      default:
+   490→        return null;
+   491→    }
+   492→  };
+   493→
+   494→  return (
+   495→    <div className="space-y-6">
+   496→      {/* Progress & Completion Score */}
+   497→      <div className="flex items-center gap-6">
+   498→        <div className="flex-1">
+   499→          <div className="flex items-center justify-between mb-2">
+   500→            <span className="text-sm font-medium text-foreground">Setup Progress</span>
+   501→            <span className="text-sm text-muted-foreground">Step {currentStep} of {totalSteps}</span>
+   502→          </div>
+   503→          <Progress value={progressPercent} className="h-2 [&>div]:bg-emerald-500" />
+   504→        </div>
+   505→        <div className="text-center">
+   506→          <CircularProgress value={completionScore} />
+   507→          <p className="text-xs text-muted-foreground mt-1">Complete</p>
+   508→        </div>
+   509→      </div>
+   510→
+   511→      {/* Step Indicators */}
+   512→      <div className="flex items-center justify-between">
+   513→        {WIZARD_STEPS.map((step, index) => {
+   514→          const isCompleted = completedSteps.includes(step.id);
+   515→          const isCurrent = step.id === currentStep;
+   516→          const isClickable = isCompleted || isCurrent || step.id <= Math.max(...completedSteps, 0) + 1;
+   517→
+   518→          return (
+   519→            <React.Fragment key={step.id}>
+   520→              <button
+   521→                type="button"
+   522→                onClick={() => isClickable && handleStepClick(step.id)}
+   523→                className={`flex flex-col items-center gap-1.5 transition-all ${
+   524→                  isClickable ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'
+   525→                }`}
+   526→              >
+   527→                <div
+   528→                  className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all ${
+   529→                    isCompleted
+   530→                      ? 'border-emerald-500 bg-emerald-500 text-white'
+   531→                      : isCurrent
+   532→                        ? 'border-emerald-500 bg-emerald-50 text-emerald-600'
+   533→                        : 'border-muted-foreground/30 text-muted-foreground'
+   534→                  }`}
+   535→                >
+   536→                  {isCompleted ? <Check className="h-5 w-5" /> : step.icon}
+   537→                </div>
+   538→                <span
+   539→                  className={`text-xs font-medium ${
+   540→                    isCompleted ? 'text-emerald-600' : isCurrent ? 'text-emerald-600' : 'text-muted-foreground'
+   541→                  }`}
+   542→                >
+   543→                  {step.title}
+   544→                </span>
+   545→              </button>
+   546→              {index < WIZARD_STEPS.length - 1 && (
+   547→                <div
+   548→                  className={`flex-1 h-0.5 mx-1 mt-[-20px] ${
+   549→                    completedSteps.includes(step.id) && completedSteps.includes(WIZARD_STEPS[index + 1].id)
+   550→                      ? 'bg-emerald-500'
+   551→                      : completedSteps.includes(step.id)
+   552→                        ? 'bg-emerald-300'
+   553→                        : 'bg-muted'
+   554→                  }`}
+   555→                />
+   556→              )}
+   557→            </React.Fragment>
+   558→          );
+   559→        })}
+   560→      </div>
+   561→
+   562→      <Separator />
+   563→
+   564→      {/* Step Content */}
+   565→      <Card>
+   566→        <CardContent className="pt-6">
+   567→          {renderStepContent()}
+   568→
+   569→          {/* Navigation */}
+   570→          <div className="flex items-center justify-between mt-6 pt-4 border-t">
+   571→            <Button
+   572→              variant="outline"
+   573→              onClick={handleBack}
+   574→              disabled={currentStep === 1}
+   575→              className="gap-2"
+   576→            >
+   577→              <ArrowLeft className="h-4 w-4" /> Back
+   578→            </Button>
+   579→            {currentStep < totalSteps && (
+   580→              <Button onClick={handleNext} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+   581→                Next <ArrowRight className="h-4 w-4" />
+   582→              </Button>
+   583→            )}
+   584→            {currentStep === totalSteps && !launchReady && (
+   585→              <Button onClick={handleLaunch} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+   586→                <Rocket className="h-4 w-4" /> Launch Now
+   587→              </Button>
+   588→            )}
+   589→            {currentStep === totalSteps && launchReady && (
+   590→              <Button variant="outline" className="gap-2 border-emerald-500 text-emerald-600 hover:bg-emerald-50">
+   591→                <Check className="h-4 w-4" /> Store is Live
+   592→              </Button>
+   593→            )}
+   594→          </div>
+   595→        </CardContent>
+   596→      </Card>
+   597→    </div>
+   598→  );
+   599→}
+   600→
+   601→function ImportCenterTab() {
+   602→  const [platforms, setPlatforms] = useState<ImportPlatform[]>(INITIAL_IMPORT_PLATFORMS);
+   603→  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+   604→
+   605→  useEffect(() => {
+   606→    return () => {
+   607→      if (intervalRef.current) clearInterval(intervalRef.current);
+   608→    };
+   609→  }, []);
+   610→
+   611→  const startImport = useCallback((platformId: string) => {
+   612→    setPlatforms((prev) =>
+   613→      prev.map((p) => {
+   614→        if (p.id !== platformId) return p;
+   615→        return {
+   616→          ...p,
+   617→          status: 'importing' as const,
+   618→          totalRecords: p.totalRecords || Math.floor(Math.random() * 2000) + 500,
+   619→          recordsImported: 0,
+   620→        };
+   621→      }),
+   622→    );
+   623→
+   624→    if (intervalRef.current) clearInterval(intervalRef.current);
+   625→
+   626→    intervalRef.current = setInterval(() => {
+   627→      setPlatforms((prev) => {
+   628→        const allDone = prev.every((p) => p.status !== 'importing');
+   629→        if (allDone && intervalRef.current) {
+   630→          clearInterval(intervalRef.current);
+   631→          intervalRef.current = null;
+   632→          return prev;
+   633→        }
+   634→
+   635→        return prev.map((p) => {
+   636→          if (p.status !== 'importing') return p;
+   637→          const newImported = Math.min(p.totalRecords, p.recordsImported + Math.floor(Math.random() * 150) + 50);
+   638→          const isComplete = newImported >= p.totalRecords;
+   639→          return {
+   640→            ...p,
+   641→            recordsImported: newImported,
+   642→            status: isComplete ? ('completed' as const) : ('importing' as const),
+   643→            lastImport: isComplete ? new Date().toISOString().split('T')[0] : p.lastImport,
+   644→          };
+   645→        });
+   646→      });
+   647→    }, 600);
+   648→  }, []);
+   649→
+   650→  const getStatusBadge = (status: ImportPlatform['status']) => {
+   651→    switch (status) {
+   652→      case 'completed':
+   653→        return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Completed</Badge>;
+   654→      case 'importing':
+   655→        return <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100">Importing...</Badge>;
+   656→      case 'failed':
+   657→        return <Badge variant="destructive">Failed</Badge>;
+   658→      default:
+   659→        return <Badge variant="outline">Ready</Badge>;
+   660→    }
+   661→  };
+   662→
+   663→  return (
+   664→    <div className="space-y-6">
+   665→      {/* Quick Stats */}
+   666→      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+   667→        {[
+   668→          { label: 'Platforms Connected', value: platforms.filter((p) => p.status === 'completed').length.toString(), icon: <Store className="h-4 w-4" /> },
+   669→          { label: 'Total Records', value: platforms.reduce((s, p) => s + p.recordsImported, 0).toLocaleString(), icon: <FileSpreadsheet className="h-4 w-4" /> },
+   670→          { label: 'In Progress', value: platforms.filter((p) => p.status === 'importing').length.toString(), icon: <Import className="h-4 w-4" /> },
+   671→          { label: 'Available', value: platforms.filter((p) => p.status === 'idle').length.toString(), icon: <Sparkles className="h-4 w-4" /> },
+   672→        ].map((stat) => (
+   673→          <Card key={stat.label}>
+   674→            <CardContent className="p-4 flex items-center gap-3">
+   675→              <div className="rounded-md bg-emerald-100 p-2 text-emerald-600">{stat.icon}</div>
+   676→              <div>
+   677→                <p className="text-xl font-bold text-foreground">{stat.value}</p>
+   678→                <p className="text-xs text-muted-foreground">{stat.label}</p>
+   679→              </div>
+   680→            </CardContent>
+   681→          </Card>
+   682→        ))}
+   683→      </div>
+   684→
+   685→      {/* Import Cards */}
+   686→      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   687→        {platforms.map((platform) => {
+   688→          const importProgress = platform.status === 'importing' && platform.totalRecords > 0
+   689→            ? Math.round((platform.recordsImported / platform.totalRecords) * 100)
+   690→            : platform.status === 'completed' ? 100 : 0;
+   691→
+   692→          return (
+   693→            <Card key={platform.id} className="relative overflow-hidden">
+   694→              <CardHeader className="pb-3">
+   695→                <div className="flex items-start justify-between">
+   696→                  <div className="flex items-center gap-3">
+   697→                    <div className={`rounded-lg p-2.5 ${
+   698→                      platform.status === 'completed' ? 'bg-emerald-100 text-emerald-600' :
+   699→                      platform.status === 'importing' ? 'bg-amber-100 text-amber-600' :
+   700→                      'bg-muted text-muted-foreground'
+   701→                    }`}>
+   702→                      {platform.icon}
+   703→                    </div>
+   704→                    <div>
+   705→                      <CardTitle className="text-base">{platform.name}</CardTitle>
+   706→                      {platform.lastImport && (
+   707→                        <p className="text-xs text-muted-foreground mt-0.5">Last import: {platform.lastImport}</p>
+   708→                      )}
+   709→                    </div>
+   710→                  </div>
+   711→                  {getStatusBadge(platform.status)}
+   712→                </div>
+   713→              </CardHeader>
+   714→              <CardContent className="space-y-3">
+   715→                <CardDescription>{platform.description}</CardDescription>
+   716→
+   717→                {platform.status === 'importing' && (
+   718→                  <div className="space-y-1.5">
+   719→                    <div className="flex items-center justify-between text-xs">
+   720→                      <span className="text-muted-foreground">{platform.recordsImported.toLocaleString()} / {platform.totalRecords.toLocaleString()} records</span>
+   721→                      <span className="font-medium text-emerald-600">{importProgress}%</span>
+   722→                    </div>
+   723→                    <Progress value={importProgress} className="h-2 [&>div]:bg-emerald-500" />
+   724→                  </div>
+   725→                )}
+   726→
+   727→                {platform.status === 'completed' && (
+   728→                  <div className="flex items-center gap-2 text-xs text-emerald-600">
+   729→                    <Check className="h-3.5 w-3.5" />
+   730→                    <span>{platform.recordsImported.toLocaleString()} records imported successfully</span>
+   731→                  </div>
+   732→                )}
+   733→
+   734→                <div className="pt-1">
+   735→                  {platform.status === 'idle' && (
+   736→                    <Button
+   737→                      size="sm"
+   738→                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   739→                      onClick={() => startImport(platform.id)}
+   740→                    >
+   741→                      <Import className="h-3.5 w-3.5 mr-1.5" /> Start Import
+   742→                    </Button>
+   743→                  )}
+   744→                  {platform.status === 'importing' && (
+   745→                    <Button size="sm" variant="outline" disabled>
+   746→                      <span className="animate-pulse">Importing...</span>
+   747→                    </Button>
+   748→                  )}
+   749→                  {platform.status === 'completed' && (
+   750→                    <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-600 hover:bg-emerald-50" onClick={() => startImport(platform.id)}>
+   751→                      Re-import
+   752→                    </Button>
+   753→                  )}
+   754→                </div>
+   755→              </CardContent>
+   756→            </Card>
+   757→          );
+   758→        })}
+   759→      </div>
+   760→    </div>
+   761→  );
+   762→}
+   763→
+   764→function TemplatesTab() {
+   765→  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+   766→  const [previewOpen, setPreviewOpen] = useState(false);
+   767→
+   768→  const getPopularityBadge = (popularity: StoreTemplate['popularity']) => {
+   769→    switch (popularity) {
+   770→      case 'trending':
+   771→        return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">🔥 Trending</Badge>;
+   772→      case 'popular':
+   773→        return <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100">⭐ Popular</Badge>;
+   774→      case 'new':
+   775→        return <Badge className="bg-sky-100 text-sky-700 hover:bg-sky-100">✨ New</Badge>;
+   776→    }
+   777→  };
+   778→
+   779→  const handleUseTemplate = useCallback((templateId: string) => {
+   780→    setSelectedTemplateId(templateId);
+   781→  }, []);
+   782→
+   783→  return (
+   784→    <div className="space-y-6">
+   785→      {/* Header */}
+   786→      <div className="flex items-center justify-between">
+   787→        <div>
+   788→          <h3 className="text-lg font-semibold text-foreground">Store Templates</h3>
+   789→          <p className="text-sm text-muted-foreground">Choose a template to kickstart your store design. Each comes with pre-built pages and sample products.</p>
+   790→        </div>
+   791→      </div>
+   792→
+   793→      {/* Template Grid */}
+   794→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   795→        {STORE_TEMPLATES.map((tpl) => {
+   796→          const isSelected = selectedTemplateId === tpl.id;
+   797→
+   798→          return (
+   799→            <Card
+   800→              key={tpl.id}
+   801→              className={`relative transition-all hover:shadow-md ${
+   802→                isSelected ? 'ring-2 ring-emerald-500 border-emerald-500' : ''
+   803→              }`}
+   804→            >
+   805→              {/* Template Preview Placeholder */}
+   806→              <div className={`h-32 rounded-t-lg flex items-center justify-center ${
+   807→                tpl.id === 'fashion' ? 'bg-gradient-to-br from-emerald-100 to-emerald-50' :
+   808→                tpl.id === 'electronics' ? 'bg-gradient-to-br from-slate-100 to-slate-50' :
+   809→                tpl.id === 'food' ? 'bg-gradient-to-br from-orange-100 to-orange-50' :
+   810→                tpl.id === 'bookstore' ? 'bg-gradient-to-br from-amber-100 to-amber-50' :
+   811→                tpl.id === 'handmade' ? 'bg-gradient-to-br from-rose-100 to-rose-50' :
+   812→                'bg-gradient-to-br from-gray-100 to-gray-50'
+   813→              }`}>
+   814→                <div className="text-center">
+   815→                  <div className={`mx-auto mb-2 rounded-lg p-3 ${
+   816→                    tpl.id === 'fashion' ? 'bg-emerald-200 text-emerald-700' :
+   817→                    tpl.id === 'electronics' ? 'bg-slate-200 text-slate-700' :
+   818→                    tpl.id === 'food' ? 'bg-orange-200 text-orange-700' :
+   819→                    tpl.id === 'bookstore' ? 'bg-amber-200 text-amber-700' :
+   820→                    tpl.id === 'handmade' ? 'bg-rose-200 text-rose-700' :
+   821→                    'bg-gray-200 text-gray-700'
+   822→                  }`}>
+   823→                    {tpl.icon}
+   824→                  </div>
+   825→                  <p className="text-xs text-muted-foreground font-medium">{tpl.category}</p>
+   826→                </div>
+   827→              </div>
+   828→
+   829→              <CardHeader className="pb-2">
+   830→                <div className="flex items-start justify-between">
+   831→                  <CardTitle className="text-base">{tpl.name}</CardTitle>
+   832→                  {getPopularityBadge(tpl.popularity)}
+   833→                </div>
+   834→              </CardHeader>
+   835→              <CardContent className="space-y-3">
+   836→                <p className="text-sm text-muted-foreground line-clamp-2">{tpl.description}</p>
+   837→                <div className="flex items-center justify-between">
+   838→                  <span className="text-xs text-muted-foreground">{tpl.productCount} sample products</span>
+   839→                  <Dialog open={previewOpen && selectedTemplateId === tpl.id} onOpenChange={(open) => {
+   840→                    setPreviewOpen(open);
+   841→                    if (open) setSelectedTemplateId(tpl.id);
+   842→                  }}>
+   843→                    <DialogTrigger asChild>
+   844→                      <Button variant="ghost" size="sm" className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 h-7 text-xs">
+   845→                        Preview
+   846→                      </Button>
+   847→                    </DialogTrigger>
+   848→                    <DialogContent>
+   849→                      <DialogHeader>
+   850→                        <DialogTitle>{tpl.name} Preview</DialogTitle>
+   851→                      </DialogHeader>
+   852→                      <div className={`h-48 rounded-lg flex items-center justify-center ${
+   853→                        tpl.id === 'fashion' ? 'bg-gradient-to-br from-emerald-200 to-emerald-100' :
+   854→                        tpl.id === 'electronics' ? 'bg-gradient-to-br from-slate-200 to-slate-100' :
+   855→                        tpl.id === 'food' ? 'bg-gradient-to-br from-orange-200 to-orange-100' :
+   856→                        tpl.id === 'bookstore' ? 'bg-gradient-to-br from-amber-200 to-amber-100' :
+   857→                        tpl.id === 'handmade' ? 'bg-gradient-to-br from-rose-200 to-rose-100' :
+   858→                        'bg-gradient-to-br from-gray-200 to-gray-100'
+   859→                      }`}>
+   860→                        <div className="text-center space-y-2">
+   861→                          <div className={`mx-auto rounded-xl p-4 ${
+   862→                            tpl.id === 'fashion' ? 'bg-emerald-300 text-emerald-800' :
+   863→                            tpl.id === 'electronics' ? 'bg-slate-300 text-slate-800' :
+   864→                            tpl.id === 'food' ? 'bg-orange-300 text-orange-800' :
+   865→                            tpl.id === 'bookstore' ? 'bg-amber-300 text-amber-800' :
+   866→                            tpl.id === 'handmade' ? 'bg-rose-300 text-rose-800' :
+   867→                            'bg-gray-300 text-gray-800'
+   868→                          }`}>
+   869→                            {tpl.icon}
+   870→                          </div>
+   871→                          <p className="text-sm font-medium">{tpl.name} Template Preview</p>
+   872→                          <p className="text-xs text-muted-foreground max-w-xs">{tpl.description}</p>
+   873→                        </div>
+   874→                      </div>
+   875→                      <div className="flex items-center justify-between mt-2">
+   876→                        <span className="text-sm text-muted-foreground">{tpl.productCount} sample products included</span>
+   877→                        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { handleUseTemplate(tpl.id); setPreviewOpen(false); }}>
+   878→                          Use This Template
+   879→                        </Button>
+   880→                      </div>
+   881→                    </DialogContent>
+   882→                  </Dialog>
+   883→                </div>
+   884→                <Button
+   885→                  size="sm"
+   886→                  className={`w-full ${isSelected ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'}`}
+   887→                  onClick={() => handleUseTemplate(tpl.id)}
+   888→                >
+   889→                  {isSelected ? <><Check className="h-3.5 w-3.5 mr-1.5" /> Template Selected</> : 'Use Template'}
+   890→                </Button>
+   891→              </CardContent>
+   892→            </Card>
+   893→          );
+   894→        })}
+   895→      </div>
+   896→    </div>
+   897→  );
+   898→}
+   899→
+   900→function AIGeneratorTab() {
+   901→  const [storeName, setStoreName] = useState('');
+   902→  const [category, setCategory] = useState('');
+   903→  const [targetAudience, setTargetAudience] = useState('');
+   904→  const [style, setStyle] = useState('');
+   905→  const [isGenerating, setIsGenerating] = useState(false);
+   906→  const [generationProgress, setGenerationProgress] = useState(0);
+   907→  const [generationComplete, setGenerationComplete] = useState(false);
+   908→  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+   909→
+   910→  useEffect(() => {
+   911→    return () => {
+   912→      if (intervalRef.current) clearInterval(intervalRef.current);
+   913→    };
+   914→  }, []);
+   915→
+   916→  const handleGenerate = useCallback(() => {
+   917→    if (!storeName || !category) return;
+   918→
+   919→    setIsGenerating(true);
+   920→    setGenerationProgress(0);
+   921→    setGenerationComplete(false);
+   922→
+   923→    intervalRef.current = setInterval(() => {
+   924→      setGenerationProgress((prev) => {
+   925→        const increment = Math.random() * 12 + 3;
+   926→        const next = Math.min(100, prev + increment);
+   927→        if (next >= 100) {
+   928→          if (intervalRef.current) clearInterval(intervalRef.current);
+   929→          intervalRef.current = null;
+   930→          setTimeout(() => {
+   931→            setIsGenerating(false);
+   932→            setGenerationComplete(true);
+   933→          }, 400);
+   934→        }
+   935→        return next;
+   936→      });
+   937→    }, 500);
+   938→  }, [storeName, category]);
+   939→
+   940→  const generationSteps = [
+   941→    { label: 'Analyzing store requirements', threshold: 15 },
+   942→    { label: 'Designing store layout', threshold: 35 },
+   943→    { label: 'Generating product catalog', threshold: 55 },
+   944→    { label: 'Configuring settings & policies', threshold: 75 },
+   945→    { label: 'Applying brand styling', threshold: 90 },
+   946→    { label: 'Finalizing store', threshold: 100 },
+   947→  ];
+   948→
+   949→  return (
+   950→    <div className="space-y-6">
+   951→      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+   952→        {/* Generator Form */}
+   953→        <Card>
+   954→          <CardHeader>
+   955→            <div className="flex items-center gap-2">
+   956→              <div className="rounded-md bg-emerald-100 p-2 text-emerald-600">
+   957→                <Wand2 className="h-5 w-5" />
+   958→              </div>
+   959→              <div>
+   960→                <CardTitle className="text-base">AI Store Generator</CardTitle>
+   961→                <CardDescription>Describe your store and let AI create it for you</CardDescription>
+   962→              </div>
+   963→            </div>
+   964→          </CardHeader>
+   965→          <CardContent className="space-y-4">
+   966→            <div className="space-y-2">
+   967→              <Label htmlFor="aiStoreName">Store Name</Label>
+   968→              <Input
+   969→                id="aiStoreName"
+   970→                placeholder="e.g. GreenLeaf Organics"
+   971→                value={storeName}
+   972→                onChange={(e) => setStoreName(e.target.value)}
+   973→                disabled={isGenerating}
+   974→              />
+   975→            </div>
+   976→            <div className="space-y-2">
+   977→              <Label>Category</Label>
+   978→              <Select value={category} onValueChange={setCategory} disabled={isGenerating}>
+   979→                <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+   980→                <SelectContent>
+   981→                  <SelectItem value="fashion">Fashion & Apparel</SelectItem>
+   982→                  <SelectItem value="electronics">Electronics & Tech</SelectItem>
+   983→                  <SelectItem value="food">Food & Grocery</SelectItem>
+   984→                  <SelectItem value="health">Health & Beauty</SelectItem>
+   985→                  <SelectItem value="home">Home & Garden</SelectItem>
+   986→                  <SelectItem value="sports">Sports & Outdoors</SelectItem>
+   987→                </SelectContent>
+   988→              </Select>
+   989→            </div>
+   990→            <div className="space-y-2">
+   991→              <Label htmlFor="aiAudience">Target Audience</Label>
+   992→              <Input
+   993→                id="aiAudience"
+   994→                placeholder="e.g. Eco-conscious millennials"
+   995→                value={targetAudience}
+   996→                onChange={(e) => setTargetAudience(e.target.value)}
+   997→                disabled={isGenerating}
+   998→              />
+   999→            </div>
+  1000→            <div className="space-y-2">
+  1001→              <Label>Style Preference</Label>
+  1002→              <Select value={style} onValueChange={setStyle} disabled={isGenerating}>
+  1003→                <SelectTrigger><SelectValue placeholder="Choose a style" /></SelectTrigger>
+  1004→                <SelectContent>
+  1005→                  <SelectItem value="modern">Modern</SelectItem>
+  1006→                  <SelectItem value="classic">Classic</SelectItem>
+  1007→                  <SelectItem value="minimal">Minimal</SelectItem>
+  1008→                </SelectContent>
+  1009→              </Select>
+  1010→            </div>
+  1011→
+  1012→            <Button
+  1013→              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+  1014→              onClick={handleGenerate}
+  1015→              disabled={isGenerating || !storeName || !category}
+  1016→            >
+  1017→              {isGenerating ? (
+  1018→                <>
+  1019→                  <span className="animate-spin"><Sparkles className="h-4 w-4" /></span> Generating...
+  1020→                </>
+  1021→              ) : (
+  1022→                <>
+  1023→                  <Wand2 className="h-4 w-4" /> Generate Store
+  1024→                </>
+  1025→              )}
+  1026→            </Button>
+  1027→          </CardContent>
+  1028→        </Card>
+  1029→
+  1030→        {/* Generation Progress / Preview */}
+  1031→        <Card>
+  1032→          <CardHeader>
+  1033→            <div className="flex items-center gap-2">
+  1034→              <div className={`rounded-md p-2 ${
+  1035→                generationComplete ? 'bg-emerald-100 text-emerald-600' :
+  1036→                isGenerating ? 'bg-amber-100 text-amber-600' :
+  1037→                'bg-muted text-muted-foreground'
+  1038→              }`}>
+  1039→                {generationComplete ? <Check className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+  1040→              </div>
+  1041→              <div>
+  1042→                <CardTitle className="text-base">
+  1043→                  {generationComplete ? 'Store Generated!' : isGenerating ? 'Generating...' : 'Preview'}
+  1044→                </CardTitle>
+  1045→                <CardDescription>
+  1046→                  {generationComplete ? 'Your AI-generated store is ready' : isGenerating ? 'AI is creating your store' : 'Generated store will appear here'}
+  1047→                </CardDescription>
+  1048→              </div>
+  1049→            </div>
+  1050→          </CardHeader>
+  1051→          <CardContent>
+  1052→            {isGenerating && (
+  1053→              <div className="space-y-4">
+  1054→                <div className="space-y-1.5">
+  1055→                  <div className="flex items-center justify-between text-sm">
+  1056→                    <span className="text-muted-foreground">Progress</span>
+  1057→                    <span className="font-medium text-emerald-600">{Math.round(generationProgress)}%</span>
+  1058→                  </div>
+  1059→                  <Progress value={generationProgress} className="h-2.5 [&>div]:bg-emerald-500" />
+  1060→                </div>
+  1061→                <div className="space-y-2">
+  1062→                  {generationSteps.map((step, index) => {
+  1063→                    const isStepComplete = generationProgress >= step.threshold;
+  1064→                    const isCurrentStep = !isStepComplete && (index === 0 || generationProgress >= generationSteps[index - 1].threshold);
+  1065→
+  1066→                    return (
+  1067→                      <div key={step.label} className={`flex items-center gap-2 text-sm transition-all ${
+  1068→                        isStepComplete ? 'text-emerald-600' : isCurrentStep ? 'text-foreground font-medium' : 'text-muted-foreground'
+  1069→                      }`}>
+  1070→                        {isStepComplete ? (
+  1071→                          <Check className="h-4 w-4 text-emerald-500 shrink-0" />
+  1072→                        ) : isCurrentStep ? (
+  1073→                          <span className="animate-spin shrink-0"><Sparkles className="h-4 w-4 text-emerald-500" /></span>
+  1074→                        ) : (
+  1075→                          <span className="h-4 w-4 rounded-full border border-muted-foreground/30 shrink-0" />
+  1076→                        )}
+  1077→                        <span className={isCurrentStep && !isStepComplete ? 'animate-pulse' : ''}>{step.label}</span>
+  1078→                      </div>
+  1079→                    );
+  1080→                  })}
+  1081→                </div>
+  1082→              </div>
+  1083→            )}
+  1084→
+  1085→            {generationComplete && (
+  1086→              <div className="space-y-4">
+  1087→                {/* Generated Store Preview */}
+  1088→                <div className="rounded-lg border-2 border-emerald-200 overflow-hidden">
+  1089→                  <div className="bg-gradient-to-r from-emerald-500 to-emerald-600 p-4 text-white">
+  1090→                    <h4 className="font-bold text-lg">{storeName || 'My Store'}</h4>
+  1091→                    <p className="text-emerald-100 text-sm">{category ? category.charAt(0).toUpperCase() + category.slice(1) : 'General'} Store</p>
+  1092→                  </div>
+  1093→                  <div className="bg-white p-4 space-y-3">
+  1094→                    <div className="grid grid-cols-3 gap-2">
+  1095→                      {['Featured', 'New Arrivals', 'Best Sellers'].map((section) => (
+  1096→                        <div key={section} className="rounded-md bg-emerald-50 p-2 text-center">
+  1097→                          <p className="text-xs font-medium text-emerald-700">{section}</p>
+  1098→                        </div>
+  1099→                      ))}
+  1100→                    </div>
+  1101→                    <div className="grid grid-cols-2 gap-2">
+  1102→                      {[1, 2, 3, 4].map((i) => (
+  1103→                        <div key={i} className="rounded-md bg-muted/30 p-3 text-center">
+  1104→                          <div className="h-8 w-8 rounded bg-muted/50 mx-auto mb-1" />
+  1105→                          <div className="h-2 w-12 rounded bg-muted/40 mx-auto mb-1" />
+  1106→                          <div className="h-2 w-8 rounded bg-emerald-200 mx-auto" />
+  1107→                        </div>
+  1108→                      ))}
+  1109→                    </div>
+  1110→                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+  1111→                      <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">
+  1112→                        {style ? style.charAt(0).toUpperCase() + style.slice(1) : 'Modern'} Style
+  1113→                      </Badge>
+  1114→                      <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">
+  1115→                        AI-Generated
+  1116→                      </Badge>
+  1117→                      {targetAudience && (
+  1118→                        <Badge variant="outline" className="text-[10px]">{targetAudience}</Badge>
+  1119→                      )}
+  1120→                    </div>
+  1121→                  </div>
+  1122→                </div>
+  1123→                <div className="flex gap-2">
+  1124→                  <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+  1125→                    <Rocket className="h-4 w-4" /> Launch Store
+  1126→                  </Button>
+  1127→                  <Button variant="outline" className="gap-2" onClick={() => { setGenerationComplete(false); setGenerationProgress(0); }}>
+  1128→                    <Palette className="h-4 w-4" /> Customize
+  1129→                  </Button>
+  1130→                </div>
+  1131→              </div>
+  1132→            )}
+  1133→
+  1134→            {!isGenerating && !generationComplete && (
+  1135→              <div className="flex flex-col items-center justify-center py-12 text-center">
+  1136→                <div className="rounded-full bg-muted p-4 mb-4">
+  1137→                  <Wand2 className="h-8 w-8 text-muted-foreground" />
+  1138→                </div>
+  1139→                <p className="text-sm text-muted-foreground">Fill in the form and click &quot;Generate Store&quot; to see your AI-created store preview here.</p>
+  1140→              </div>
+  1141→            )}
+  1142→          </CardContent>
+  1143→        </Card>
+  1144→      </div>
+  1145→
+  1146→      {/* AI Features Info */}
+  1147→      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+  1148→        {[
+  1149→          { icon: <Sparkles className="h-4 w-4" />, title: 'Smart Layouts', desc: 'AI-designed page structures' },
+  1150→          { icon: <Palette className="h-4 w-4" />, title: 'Brand Colors', desc: 'Auto-generated palettes' },
+  1151→          { icon: <ShoppingBag className="h-4 w-4" />, title: 'Sample Products', desc: 'Category-matched items' },
+  1152→          { icon: <Layout className="h-4 w-4" />, title: 'SEO Optimized', desc: 'Built-in best practices' },
+  1153→        ].map((feature) => (
+  1154→          <Card key={feature.title}>
+  1155→            <CardContent className="p-4 flex items-center gap-3">
+  1156→              <div className="rounded-md bg-emerald-100 p-1.5 text-emerald-600">{feature.icon}</div>
+  1157→              <div>
+  1158→                <p className="text-sm font-medium text-foreground">{feature.title}</p>
+  1159→                <p className="text-xs text-muted-foreground">{feature.desc}</p>
+  1160→              </div>
+  1161→            </CardContent>
+  1162→          </Card>
+  1163→        ))}
+  1164→      </div>
+  1165→    </div>
+  1166→  );
+  1167→}
+  1168→
+  1169→// ─── Main Component ──────────────────────────────────────────────────────────
+  1170→
+  1171→export function AdminOnboarding() {
+  1172→  return (
+  1173→    <div className="space-y-6 p-1">
+  1174→      {/* Header */}
+  1175→      <div className="flex items-center justify-between">
+  1176→        <div className="flex items-center gap-3">
+  1177→          <div className="rounded-lg bg-emerald-100 p-2.5 text-emerald-600">
+  1178→            <Rocket className="h-6 w-6" />
+  1179→          </div>
+  1180→          <div>
+  1181→            <h2 className="text-xl font-bold text-foreground">Enterprise Onboarding</h2>
+  1182→            <p className="text-sm text-muted-foreground">Set up, import, template, and launch your store</p>
+  1183→          </div>
+  1184→        </div>
+  1185→        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Phase 6</Badge>
+  1186→      </div>
+  1187→
+  1188→      <Separator />
+  1189→
+  1190→      {/* Tabs */}
+  1191→      <Tabs defaultValue="wizard" className="space-y-4">
+  1192→        <TabsList className="grid w-full grid-cols-4">
+  1193→          <TabsTrigger value="wizard" className="gap-1.5 text-xs sm:text-sm">
+  1194→            <Rocket className="h-3.5 w-3.5 hidden sm:block" /> Setup Wizard
+  1195→          </TabsTrigger>
+  1196→          <TabsTrigger value="import" className="gap-1.5 text-xs sm:text-sm">
+  1197→            <Import className="h-3.5 w-3.5 hidden sm:block" /> Import Center
+  1198→          </TabsTrigger>
+  1199→          <TabsTrigger value="templates" className="gap-1.5 text-xs sm:text-sm">
+  1200→            <Palette className="h-3.5 w-3.5 hidden sm:block" /> Templates
+  1201→          </TabsTrigger>
+  1202→          <TabsTrigger value="ai" className="gap-1.5 text-xs sm:text-sm">
+  1203→            <Sparkles className="h-3.5 w-3.5 hidden sm:block" /> AI Generator
+  1204→          </TabsTrigger>
+  1205→        </TabsList>
+  1206→
+  1207→        <TabsContent value="wizard">
+  1208→          <SetupWizardTab />
+  1209→        </TabsContent>
+  1210→
+  1211→        <TabsContent value="import">
+  1212→          <ImportCenterTab />
+  1213→        </TabsContent>
+  1214→
+  1215→        <TabsContent value="templates">
+  1216→          <TemplatesTab />
+  1217→        </TabsContent>
+  1218→
+  1219→        <TabsContent value="ai">
+  1220→          <AIGeneratorTab />
+  1221→        </TabsContent>
+  1222→      </Tabs>
+  1223→    </div>
+  1224→  );
+  1225→}
+  1226→
+  1227→export default AdminOnboarding;
+  1228→

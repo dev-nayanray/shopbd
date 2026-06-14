@@ -1,0 +1,17 @@
+{{/*
+=============================================================================
+ShopBD CommerceOS - Helm ConfigMap Template
+=============================================================================
+*/}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "commerceos.fullname" . }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "commerceos.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+data:
+  {{- range $key, $value := .Values.env }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}

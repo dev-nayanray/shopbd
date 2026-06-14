@@ -1,0 +1,750 @@
+     1→'use client';
+     2→
+     3→import React, { useState } from 'react';
+     4→import {
+     5→  DollarSign,
+     6→  TrendingUp,
+     7→  TrendingDown,
+     8→  BarChart3,
+     9→  PieChart,
+    10→  Calculator,
+    11→  ArrowUpRight,
+    12→  ArrowDownRight,
+    13→  Plus,
+    14→  Calendar,
+    15→  FileText,
+    16→  Target,
+    17→} from 'lucide-react';
+    18→import {
+    19→  BarChart,
+    20→  Bar,
+    21→  XAxis,
+    22→  YAxis,
+    23→  CartesianGrid,
+    24→  Tooltip,
+    25→  ResponsiveContainer,
+    26→  LineChart,
+    27→  Line,
+    28→  AreaChart,
+    29→  Area,
+    30→  Legend,
+    31→} from 'recharts';
+    32→import { Badge } from '@/components/ui/badge';
+    33→import { Button } from '@/components/ui/button';
+    34→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+    35→import {
+    36→  Dialog,
+    37→  DialogContent,
+    38→  DialogHeader,
+    39→  DialogTitle,
+    40→} from '@/components/ui/dialog';
+    41→import { Input } from '@/components/ui/input';
+    42→import { Label } from '@/components/ui/label';
+    43→import { Progress } from '@/components/ui/progress';
+    44→import { Separator } from '@/components/ui/separator';
+    45→import {
+    46→  Select,
+    47→  SelectContent,
+    48→  SelectItem,
+    49→  SelectTrigger,
+    50→  SelectValue,
+    51→} from '@/components/ui/select';
+    52→import {
+    53→  Table,
+    54→  TableBody,
+    55→  TableCell,
+    56→  TableHead,
+    57→  TableHeader,
+    58→  TableRow,
+    59→} from '@/components/ui/table';
+    60→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    61→
+    62→// ─── Demo Data ────────────────────────────────────────────────────────
+    63→
+    64→const revenueExpenseData = [
+    65→  { month: 'Mar', revenue: 38000, expenses: 17500 },
+    66→  { month: 'Apr', revenue: 41000, expenses: 18200 },
+    67→  { month: 'May', revenue: 43500, expenses: 19000 },
+    68→  { month: 'Jun', revenue: 44200, expenses: 19300 },
+    69→  { month: 'Jul', revenue: 46800, expenses: 19800 },
+    70→  { month: 'Aug', revenue: 45200, expenses: 19500 },
+    71→  { month: 'Sep', revenue: 48500, expenses: 20100 },
+    72→  { month: 'Oct', revenue: 50100, expenses: 20800 },
+    73→  { month: 'Nov', revenue: 52300, expenses: 21500 },
+    74→  { month: 'Dec', revenue: 49800, expenses: 21200 },
+    75→  { month: 'Jan', revenue: 54200, expenses: 22100 },
+    76→  { month: 'Feb', revenue: 56700, expenses: 23400 },
+    77→];
+    78→
+    79→const monthlyExpenseTrend = [
+    80→  { month: 'Sep', amount: 20100 },
+    81→  { month: 'Oct', amount: 20800 },
+    82→  { month: 'Nov', amount: 21500 },
+    83→  { month: 'Dec', amount: 21200 },
+    84→  { month: 'Jan', amount: 22100 },
+    85→  { month: 'Feb', amount: 23400 },
+    86→];
+    87→
+    88→const expenseCategories = [
+    89→  { name: 'Infrastructure', amount: 62400, percent: 26.7, trend: 'up', icon: '🏗️' },
+    90→  { name: 'Personnel', amount: 81900, percent: 35.0, trend: 'up', icon: '👥' },
+    91→  { name: 'Marketing', amount: 37400, percent: 16.0, trend: 'down', icon: '📣' },
+    92→  { name: 'Operations', amount: 25740, percent: 11.0, trend: 'up', icon: '⚙️' },
+    93→  { name: 'Support', amount: 16380, percent: 7.0, trend: 'down', icon: '🎧' },
+    94→  { name: 'Tools', amount: 10180, percent: 4.3, trend: 'up', icon: '🔧' },
+    95→];
+    96→
+    97→interface ExpenseRecord {
+    98→  id: string;
+    99→  category: string;
+   100→  description: string;
+   101→  amount: number;
+   102→  date: string;
+   103→  recurring: boolean;
+   104→  frequency: string;
+   105→  vendor: string;
+   106→}
+   107→
+   108→const expenseRecords: ExpenseRecord[] = [
+   109→  { id: 'EXP-001', category: 'Infrastructure', description: 'AWS Cloud Hosting', amount: 12400, date: '2025-02-28', recurring: true, frequency: 'Monthly', vendor: 'Amazon Web Services' },
+   110→  { id: 'EXP-002', category: 'Personnel', description: 'Engineering Team Salaries', amount: 42500, date: '2025-02-28', recurring: true, frequency: 'Monthly', vendor: 'Internal' },
+   111→  { id: 'EXP-003', category: 'Marketing', description: 'Google Ads Campaign', amount: 8200, date: '2025-02-15', recurring: true, frequency: 'Monthly', vendor: 'Google Ads' },
+   112→  { id: 'EXP-004', category: 'Infrastructure', description: 'Database Clusters', amount: 6800, date: '2025-02-28', recurring: true, frequency: 'Monthly', vendor: 'MongoDB Atlas' },
+   113→  { id: 'EXP-005', category: 'Operations', description: 'Office Lease Payment', amount: 5400, date: '2025-02-01', recurring: true, frequency: 'Monthly', vendor: 'WeWork' },
+   114→  { id: 'EXP-006', category: 'Tools', description: 'GitHub Enterprise', amount: 2100, date: '2025-02-15', recurring: true, frequency: 'Monthly', vendor: 'GitHub' },
+   115→  { id: 'EXP-007', category: 'Support', description: 'Zendesk Support Platform', amount: 3400, date: '2025-02-28', recurring: true, frequency: 'Monthly', vendor: 'Zendesk' },
+   116→  { id: 'EXP-008', category: 'Marketing', description: 'Content Creation Agency', amount: 5600, date: '2025-02-10', recurring: true, frequency: 'Monthly', vendor: 'ContentCraft' },
+   117→  { id: 'EXP-009', category: 'Personnel', description: 'Designer Contract', amount: 8900, date: '2025-02-28', recurring: true, frequency: 'Monthly', vendor: 'DesignHub Freelance' },
+   118→  { id: 'EXP-010', category: 'Infrastructure', description: 'CDN & Edge Computing', amount: 4200, date: '2025-02-28', recurring: true, frequency: 'Monthly', vendor: 'Cloudflare' },
+   119→  { id: 'EXP-011', category: 'Operations', description: 'Legal & Compliance Audit', amount: 8500, date: '2025-02-20', recurring: false, frequency: 'One-time', vendor: 'LegalShield Co.' },
+   120→  { id: 'EXP-012', category: 'Tools', description: 'Slack Business+ Plan', amount: 1580, date: '2025-02-15', recurring: true, frequency: 'Monthly', vendor: 'Slack' },
+   121→];
+   122→
+   123→const mrrForecastData = [
+   124→  { month: 'Sep', actual: 48500, conservative: null, base: null, optimistic: null },
+   125→  { month: 'Oct', actual: 50100, conservative: null, base: null, optimistic: null },
+   126→  { month: 'Nov', actual: 52300, conservative: null, base: null, optimistic: null },
+   127→  { month: 'Dec', actual: 49800, conservative: null, base: null, optimistic: null },
+   128→  { month: 'Jan', actual: 54200, conservative: null, base: null, optimistic: null },
+   129→  { month: 'Feb', actual: 56700, conservative: null, base: null, optimistic: null },
+   130→  { month: 'Mar', actual: null, conservative: 57200, base: 58800, optimistic: 61500 },
+   131→  { month: 'Apr', actual: null, conservative: 58100, base: 60900, optimistic: 65200 },
+   132→  { month: 'May', actual: null, conservative: 59000, base: 63100, optimistic: 69400 },
+   133→  { month: 'Jun', actual: null, conservative: 59900, base: 65400, optimistic: 73900 },
+   134→  { month: 'Jul', actual: null, conservative: 60800, base: 67800, optimistic: 78800 },
+   135→  { month: 'Aug', actual: null, conservative: 61700, base: 70300, optimistic: 84100 },
+   136→];
+   137→
+   138→const forecastScenarios = [
+   139→  { name: 'Conservative', mrr6: '$61.7K', arr: '$740K', growth: '8.8%', color: 'text-amber-600', bg: 'bg-amber-50 border-amber-200' },
+   140→  { name: 'Base', mrr6: '$70.3K', arr: '$844K', growth: '24.0%', color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
+   141→  { name: 'Optimistic', mrr6: '$84.1K', arr: '$1.01M', growth: '48.3%', color: 'text-sky-600', bg: 'bg-sky-50 border-sky-200' },
+   142→];
+   143→
+   144→const planMargins = [
+   145→  { plan: 'Free', margin: -5, tenants: 320, color: '#94a3b8' },
+   146→  { plan: 'Starter', margin: 18, tenants: 480, color: '#34d399' },
+   147→  { plan: 'Growth', margin: 52, tenants: 390, color: '#10b981' },
+   148→  { plan: 'Pro', margin: 142, tenants: 210, color: '#059669' },
+   149→  { plan: 'Enterprise', margin: 890, tenants: 48, color: '#047857' },
+   150→];
+   151→
+   152→// ─── Helpers ──────────────────────────────────────────────────────────
+   153→
+   154→function formatCurrency(value: number): string {
+   155→  if (value >= 1000) {
+   156→    return `$${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}K`;
+   157→  }
+   158→  return `$${value}`;
+   159→}
+   160→
+   161→function formatCurrencyFull(value: number): string {
+   162→  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
+   163→}
+   164→
+   165→// ─── Component ────────────────────────────────────────────────────────
+   166→
+   167→export function AdminFinance() {
+   168→  const [addExpenseOpen, setAddExpenseOpen] = useState(false);
+   169→  const [activeTab, setActiveTab] = useState('dashboard');
+   170→
+   171→  // ─── Dashboard Tab ──────────────────────────────────────────────────
+   172→
+   173→  const kpiCards = [
+   174→    { title: 'Total Revenue', value: '$567K', change: '+12.4%', up: true, icon: DollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+   175→    { title: 'Total Expenses', value: '$234K', change: '+5.8%', up: true, icon: TrendingDown, color: 'text-rose-600', bg: 'bg-rose-50' },
+   176→    { title: 'Gross Margin', value: '58.7%', change: '+2.1%', up: true, icon: BarChart3, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+   177→    { title: 'Net Margin', value: '24.3%', change: '+1.8%', up: true, icon: Calculator, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+   178→    { title: 'MRR', value: '$47.2K', change: '+4.6%', up: true, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+   179→    { title: 'ARR', value: '$567K', change: '+12.4%', up: true, icon: Target, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+   180→  ];
+   181→
+   182→  const unitEconomics = [
+   183→    { label: 'Revenue / Tenant', value: '$380', icon: DollarSign },
+   184→    { label: 'Cost / Tenant', value: '$157', icon: TrendingDown },
+   185→    { label: 'Margin / Tenant', value: '$223', icon: TrendingUp },
+   186→    { label: 'LTV', value: '$4,560', icon: Target },
+   187→    { label: 'CAC', value: '$127', icon: PieChart },
+   188→  ];
+   189→
+   190→  const DashboardTab = () => (
+   191→    <div className="space-y-6">
+   192→      {/* KPI Cards */}
+   193→      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+   194→        {kpiCards.map((kpi) => (
+   195→          <Card key={kpi.title} className="relative overflow-hidden">
+   196→            <CardContent className="p-4">
+   197→              <div className="flex items-center justify-between mb-2">
+   198→                <div className={`p-1.5 rounded-md ${kpi.bg}`}>
+   199→                  <kpi.icon className={`h-4 w-4 ${kpi.color}`} />
+   200→                </div>
+   201→                <Badge variant="secondary" className={`text-xs ${kpi.up ? 'text-emerald-600' : 'text-rose-600'}`}>
+   202→                  {kpi.up ? <ArrowUpRight className="h-3 w-3 mr-0.5" /> : <ArrowDownRight className="h-3 w-3 mr-0.5" />}
+   203→                  {kpi.change}
+   204→                </Badge>
+   205→              </div>
+   206→              <div className="text-2xl font-bold tracking-tight">{kpi.value}</div>
+   207→              <div className="text-xs text-muted-foreground mt-1">{kpi.title}</div>
+   208→            </CardContent>
+   209→          </Card>
+   210→        ))}
+   211→      </div>
+   212→
+   213→      {/* Revenue vs Expenses Chart */}
+   214→      <Card>
+   215→        <CardHeader className="pb-2">
+   216→          <CardTitle className="text-base flex items-center gap-2">
+   217→            <BarChart3 className="h-4 w-4 text-emerald-600" />
+   218→            Revenue vs Expenses (Last 12 Months)
+   219→          </CardTitle>
+   220→        </CardHeader>
+   221→        <CardContent className="pt-0">
+   222→          <div className="h-80">
+   223→            <ResponsiveContainer width="100%" height="100%">
+   224→              <BarChart data={revenueExpenseData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+   225→                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
+   226→                <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" />
+   227→                <YAxis tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" tickFormatter={(v) => `$${v / 1000}K`} />
+   228→                <Tooltip
+   229→                  formatter={(value: number) => formatCurrencyFull(value)}
+   230→                  contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
+   231→                />
+   232→                <Legend />
+   233→                <Bar dataKey="revenue" name="Revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
+   234→                <Bar dataKey="expenses" name="Expenses" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+   235→              </BarChart>
+   236→            </ResponsiveContainer>
+   237→          </div>
+   238→        </CardContent>
+   239→      </Card>
+   240→
+   241→      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+   242→        {/* Profit & Loss Summary */}
+   243→        <Card>
+   244→          <CardHeader className="pb-2">
+   245→            <CardTitle className="text-base flex items-center gap-2">
+   246→              <FileText className="h-4 w-4 text-emerald-600" />
+   247→              Profit & Loss Summary
+   248→            </CardTitle>
+   249→          </CardHeader>
+   250→          <CardContent className="pt-0">
+   251→            <div className="space-y-3">
+   252→              <div className="flex justify-between items-center">
+   253→                <span className="text-sm text-muted-foreground">Revenue</span>
+   254→                <span className="font-semibold text-emerald-600">$567,000</span>
+   255→              </div>
+   256→              <Separator />
+   257→              <div className="space-y-2">
+   258→                <div className="flex justify-between items-center text-sm">
+   259→                  <span className="text-muted-foreground ml-4">Cost of Goods Sold</span>
+   260→                  <span className="text-rose-600">-$142,800</span>
+   261→                </div>
+   262→                <div className="flex justify-between items-center text-sm">
+   263→                  <span className="text-muted-foreground ml-4">Operating Expenses</span>
+   264→                  <span className="text-rose-600">-$187,200</span>
+   265→                </div>
+   266→                <div className="flex justify-between items-center text-sm">
+   267→                  <span className="text-muted-foreground ml-4">Depreciation & Amort.</span>
+   268→                  <span className="text-rose-600">-$23,400</span>
+   269→                </div>
+   270→              </div>
+   271→              <Separator />
+   272→              <div className="flex justify-between items-center">
+   273→                <span className="text-sm font-medium">Gross Profit</span>
+   274→                <span className="font-semibold">$424,200</span>
+   275→              </div>
+   276→              <div className="flex justify-between items-center">
+   277→                <span className="text-sm font-medium">Operating Income</span>
+   278→                <span className="font-semibold">$213,600</span>
+   279→              </div>
+   280→              <Separator />
+   281→              <div className="flex justify-between items-center">
+   282→                <span className="text-sm">Interest & Other</span>
+   283→                <span className="text-sm">-$4,500</span>
+   284→              </div>
+   285→              <div className="flex justify-between items-center bg-emerald-50 dark:bg-emerald-950/30 p-3 rounded-lg">
+   286→                <span className="font-bold text-emerald-700 dark:text-emerald-400">Net Income</span>
+   287→                <span className="font-bold text-emerald-700 dark:text-emerald-400">$137,800</span>
+   288→              </div>
+   289→              <div className="flex justify-between items-center text-xs text-muted-foreground">
+   290→                <span>Net Margin</span>
+   291→                <span className="font-medium text-emerald-600">24.3%</span>
+   292→              </div>
+   293→            </div>
+   294→          </CardContent>
+   295→        </Card>
+   296→
+   297→        {/* Unit Economics */}
+   298→        <Card>
+   299→          <CardHeader className="pb-2">
+   300→            <CardTitle className="text-base flex items-center gap-2">
+   301→              <Calculator className="h-4 w-4 text-emerald-600" />
+   302→              Unit Economics Per Tenant
+   303→            </CardTitle>
+   304→          </CardHeader>
+   305→          <CardContent className="pt-0">
+   306→            <div className="space-y-4">
+   307→              {unitEconomics.map((item) => (
+   308→                <div key={item.label} className="flex items-center justify-between">
+   309→                  <div className="flex items-center gap-3">
+   310→                    <div className="p-2 rounded-md bg-emerald-50 dark:bg-emerald-950/30">
+   311→                      <item.icon className="h-4 w-4 text-emerald-600" />
+   312→                    </div>
+   313→                    <span className="text-sm text-muted-foreground">{item.label}</span>
+   314→                  </div>
+   315→                  <span className={`font-semibold ${item.label === 'Cost / Tenant' ? 'text-rose-600' : 'text-emerald-600'}`}>
+   316→                    {item.value}
+   317→                  </span>
+   318→                </div>
+   319→              ))}
+   320→              <Separator />
+   321→              <div className="flex justify-between items-center bg-emerald-50 dark:bg-emerald-950/30 p-3 rounded-lg">
+   322→                <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">LTV:CAC Ratio</span>
+   323→                <span className="font-bold text-emerald-700 dark:text-emerald-400">35.9x</span>
+   324→              </div>
+   325→            </div>
+   326→          </CardContent>
+   327→        </Card>
+   328→      </div>
+   329→
+   330→      {/* Margin Analysis by Plan */}
+   331→      <Card>
+   332→        <CardHeader className="pb-2">
+   333→          <CardTitle className="text-base flex items-center gap-2">
+   334→            <Target className="h-4 w-4 text-emerald-600" />
+   335→            Margin Analysis by Plan
+   336→          </CardTitle>
+   337→        </CardHeader>
+   338→        <CardContent className="pt-0">
+   339→          <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
+   340→            {planMargins.map((plan) => (
+   341→              <div
+   342→                key={plan.plan}
+   343→                className={`rounded-lg border p-4 text-center ${
+   344→                  plan.margin < 0
+   345→                    ? 'border-rose-200 bg-rose-50 dark:bg-rose-950/30'
+   346→                    : 'border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30'
+   347→                }`}
+   348→              >
+   349→                <div className="text-sm font-medium text-muted-foreground mb-1">{plan.plan}</div>
+   350→                <div className={`text-2xl font-bold ${plan.margin < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+   351→                  {plan.margin < 0 ? '-' : '$'}{Math.abs(plan.margin)}
+   352→                </div>
+   353→                <div className="text-xs text-muted-foreground mt-1">margin/tenant/mo</div>
+   354→                <Separator className="my-2" />
+   355→                <div className="text-xs text-muted-foreground">{plan.tenants} tenants</div>
+   356→              </div>
+   357→            ))}
+   358→          </div>
+   359→        </CardContent>
+   360→      </Card>
+   361→    </div>
+   362→  );
+   363→
+   364→  // ─── Expenses Tab ───────────────────────────────────────────────────
+   365→
+   366→  const ExpensesTab = () => (
+   367→    <div className="space-y-6">
+   368→      {/* Expense Categories */}
+   369→      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+   370→        {expenseCategories.map((cat) => (
+   371→          <Card key={cat.name} className="relative overflow-hidden">
+   372→            <CardContent className="p-4">
+   373→              <div className="flex items-center justify-between mb-2">
+   374→                <span className="text-lg">{cat.icon}</span>
+   375→                <Badge variant="secondary" className={`text-xs ${cat.trend === 'up' ? 'text-rose-600' : 'text-emerald-600'}`}>
+   376→                  {cat.trend === 'up' ? <ArrowUpRight className="h-3 w-3 mr-0.5" /> : <ArrowDownRight className="h-3 w-3 mr-0.5" />}
+   377→                  {cat.trend === 'up' ? 'Up' : 'Down'}
+   378→                </Badge>
+   379→              </div>
+   380→              <div className="text-lg font-bold">{formatCurrency(cat.amount)}</div>
+   381→              <div className="text-xs text-muted-foreground mt-0.5">{cat.name}</div>
+   382→              <Progress value={cat.percent} className="mt-2 h-1.5" />
+   383→              <div className="text-xs text-muted-foreground mt-1">{cat.percent}% of total</div>
+   384→            </CardContent>
+   385→          </Card>
+   386→        ))}
+   387→      </div>
+   388→
+   389→      {/* Monthly Expense Trend */}
+   390→      <Card>
+   391→        <CardHeader className="pb-2">
+   392→          <CardTitle className="text-base flex items-center gap-2">
+   393→            <TrendingUp className="h-4 w-4 text-emerald-600" />
+   394→            Monthly Expense Trend
+   395→          </CardTitle>
+   396→        </CardHeader>
+   397→        <CardContent className="pt-0">
+   398→          <div className="h-64">
+   399→            <ResponsiveContainer width="100%" height="100%">
+   400→              <LineChart data={monthlyExpenseTrend} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+   401→                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
+   402→                <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" />
+   403→                <YAxis tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" tickFormatter={(v) => `$${v / 1000}K`} />
+   404→                <Tooltip
+   405→                  formatter={(value: number) => formatCurrencyFull(value)}
+   406→                  contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
+   407→                />
+   408→                <Line type="monotone" dataKey="amount" name="Expenses" stroke="#f43f5e" strokeWidth={2} dot={{ fill: '#f43f5e', r: 4 }} activeDot={{ r: 6 }} />
+   409→              </LineChart>
+   410→            </ResponsiveContainer>
+   411→          </div>
+   412→        </CardContent>
+   413→      </Card>
+   414→
+   415→      {/* Expense Table */}
+   416→      <Card>
+   417→        <CardHeader className="pb-2">
+   418→          <div className="flex items-center justify-between">
+   419→            <CardTitle className="text-base flex items-center gap-2">
+   420→              <FileText className="h-4 w-4 text-emerald-600" />
+   421→              Expense Records
+   422→            </CardTitle>
+   423→            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setAddExpenseOpen(true)}>
+   424→              <Plus className="h-4 w-4 mr-1" /> Add Expense
+   425→            </Button>
+   426→          </div>
+   427→        </CardHeader>
+   428→        <CardContent className="pt-0">
+   429→          <div className="max-h-96 overflow-y-auto rounded-md border">
+   430→            <Table>
+   431→              <TableHeader>
+   432→                <TableRow>
+   433→                  <TableHead className="text-xs">ID</TableHead>
+   434→                  <TableHead className="text-xs">Category</TableHead>
+   435→                  <TableHead className="text-xs">Description</TableHead>
+   436→                  <TableHead className="text-xs text-right">Amount</TableHead>
+   437→                  <TableHead className="text-xs">Date</TableHead>
+   438→                  <TableHead className="text-xs">Recurring</TableHead>
+   439→                  <TableHead className="text-xs">Frequency</TableHead>
+   440→                  <TableHead className="text-xs">Vendor</TableHead>
+   441→                </TableRow>
+   442→              </TableHeader>
+   443→              <TableBody>
+   444→                {expenseRecords.map((rec) => (
+   445→                  <TableRow key={rec.id}>
+   446→                    <TableCell className="text-xs font-mono">{rec.id}</TableCell>
+   447→                    <TableCell>
+   448→                      <Badge variant="outline" className="text-xs">{rec.category}</Badge>
+   449→                    </TableCell>
+   450→                    <TableCell className="text-sm">{rec.description}</TableCell>
+   451→                    <TableCell className="text-sm font-medium text-right text-rose-600">
+   452→                      {formatCurrencyFull(rec.amount)}
+   453→                    </TableCell>
+   454→                    <TableCell className="text-xs text-muted-foreground">{rec.date}</TableCell>
+   455→                    <TableCell>
+   456→                      {rec.recurring ? (
+   457→                        <Badge className="text-xs bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300">Yes</Badge>
+   458→                      ) : (
+   459→                        <Badge variant="secondary" className="text-xs">No</Badge>
+   460→                      )}
+   461→                    </TableCell>
+   462→                    <TableCell className="text-xs">{rec.frequency}</TableCell>
+   463→                    <TableCell className="text-xs text-muted-foreground">{rec.vendor}</TableCell>
+   464→                  </TableRow>
+   465→                ))}
+   466→              </TableBody>
+   467→            </Table>
+   468→          </div>
+   469→        </CardContent>
+   470→      </Card>
+   471→
+   472→      {/* Add Expense Dialog */}
+   473→      <Dialog open={addExpenseOpen} onOpenChange={setAddExpenseOpen}>
+   474→        <DialogContent className="sm:max-w-[500px]">
+   475→          <DialogHeader>
+   476→            <DialogTitle className="flex items-center gap-2">
+   477→              <Plus className="h-4 w-4 text-emerald-600" />
+   478→              Add New Expense
+   479→            </DialogTitle>
+   480→          </DialogHeader>
+   481→          <div className="grid gap-4 py-4">
+   482→            <div className="grid grid-cols-2 gap-4">
+   483→              <div className="space-y-2">
+   484→                <Label htmlFor="exp-category">Category</Label>
+   485→                <Select>
+   486→                  <SelectTrigger>
+   487→                    <SelectValue placeholder="Select category" />
+   488→                  </SelectTrigger>
+   489→                  <SelectContent>
+   490→                    {expenseCategories.map((c) => (
+   491→                      <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>
+   492→                    ))}
+   493→                  </SelectContent>
+   494→                </Select>
+   495→              </div>
+   496→              <div className="space-y-2">
+   497→                <Label htmlFor="exp-amount">Amount ($)</Label>
+   498→                <Input id="exp-amount" type="number" placeholder="0.00" />
+   499→              </div>
+   500→            </div>
+   501→            <div className="space-y-2">
+   502→              <Label htmlFor="exp-desc">Description</Label>
+   503→              <Input id="exp-desc" placeholder="Enter expense description" />
+   504→            </div>
+   505→            <div className="grid grid-cols-2 gap-4">
+   506→              <div className="space-y-2">
+   507→                <Label htmlFor="exp-date">Date</Label>
+   508→                <Input id="exp-date" type="date" />
+   509→              </div>
+   510→              <div className="space-y-2">
+   511→                <Label htmlFor="exp-vendor">Vendor</Label>
+   512→                <Input id="exp-vendor" placeholder="Vendor name" />
+   513→              </div>
+   514→            </div>
+   515→            <div className="grid grid-cols-2 gap-4">
+   516→              <div className="space-y-2">
+   517→                <Label htmlFor="exp-recurring">Recurring</Label>
+   518→                <Select>
+   519→                  <SelectTrigger>
+   520→                    <SelectValue placeholder="Select" />
+   521→                  </SelectTrigger>
+   522→                  <SelectContent>
+   523→                    <SelectItem value="yes">Yes</SelectItem>
+   524→                    <SelectItem value="no">No</SelectItem>
+   525→                  </SelectContent>
+   526→                </Select>
+   527→              </div>
+   528→              <div className="space-y-2">
+   529→                <Label htmlFor="exp-frequency">Frequency</Label>
+   530→                <Select>
+   531→                  <SelectTrigger>
+   532→                    <SelectValue placeholder="Select frequency" />
+   533→                  </SelectTrigger>
+   534→                  <SelectContent>
+   535→                    <SelectItem value="monthly">Monthly</SelectItem>
+   536→                    <SelectItem value="quarterly">Quarterly</SelectItem>
+   537→                    <SelectItem value="annually">Annually</SelectItem>
+   538→                    <SelectItem value="one-time">One-time</SelectItem>
+   539→                  </SelectContent>
+   540→                </Select>
+   541→              </div>
+   542→            </div>
+   543→            <Button className="w-full bg-emerald-600 hover:bg-emerald-700 mt-2" onClick={() => setAddExpenseOpen(false)}>
+   544→              Add Expense
+   545→            </Button>
+   546→          </div>
+   547→        </DialogContent>
+   548→      </Dialog>
+   549→    </div>
+   550→  );
+   551→
+   552→  // ─── Forecasting Tab ────────────────────────────────────────────────
+   553→
+   554→  // Merge actual + forecast for the area chart
+   555→  const forecastChartData = mrrForecastData.map((d) => ({
+   556→    month: d.month,
+   557→    actual: d.actual,
+   558→    conservative: d.conservative,
+   559→    base: d.base,
+   560→    optimistic: d.optimistic,
+   561→  }));
+   562→
+   563→  const ForecastingTab = () => (
+   564→    <div className="space-y-6">
+   565→      {/* Forecast Scenarios */}
+   566→      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+   567→        {forecastScenarios.map((s) => (
+   568→          <Card key={s.name} className={`border ${s.bg}`}>
+   569→            <CardContent className="p-4">
+   570→              <div className="flex items-center justify-between mb-3">
+   571→                <span className="font-semibold text-sm">{s.name}</span>
+   572→                <Badge variant="outline" className={`${s.color} border-current text-xs`}>
+   573→                  {s.growth} growth
+   574→                </Badge>
+   575→              </div>
+   576→              <div className="space-y-2">
+   577→                <div className="flex justify-between text-sm">
+   578→                  <span className="text-muted-foreground">Projected MRR (6mo)</span>
+   579→                  <span className={`font-bold ${s.color}`}>{s.mrr6}</span>
+   580→                </div>
+   581→                <div className="flex justify-between text-sm">
+   582→                  <span className="text-muted-foreground">Projected ARR</span>
+   583→                  <span className={`font-bold ${s.color}`}>{s.arr}</span>
+   584→                </div>
+   585→              </div>
+   586→            </CardContent>
+   587→          </Card>
+   588→        ))}
+   589→      </div>
+   590→
+   591→      {/* Revenue Forecast Chart */}
+   592→      <Card>
+   593→        <CardHeader className="pb-2">
+   594→          <CardTitle className="text-base flex items-center gap-2">
+   595→            <TrendingUp className="h-4 w-4 text-emerald-600" />
+   596→            Revenue Forecast (6-Month Projection)
+   597→          </CardTitle>
+   598→        </CardHeader>
+   599→        <CardContent className="pt-0">
+   600→          <div className="h-80">
+   601→            <ResponsiveContainer width="100%" height="100%">
+   602→              <AreaChart data={forecastChartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
+   603→                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
+   604→                <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" />
+   605→                <YAxis tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" tickFormatter={(v) => `$${v / 1000}K`} />
+   606→                <Tooltip
+   607→                  formatter={(value: number | null) => (value != null ? formatCurrencyFull(value) : '—')}
+   608→                  contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
+   609→                />
+   610→                <Legend />
+   611→                <Area type="monotone" dataKey="actual" name="Actual MRR" stroke="#10b981" fill="#10b981" fillOpacity={0.15} strokeWidth={2} dot={{ r: 3 }} />
+   612→                <Area type="monotone" dataKey="optimistic" name="Optimistic" stroke="#0ea5e9" fill="#0ea5e9" fillOpacity={0.08} strokeWidth={1.5} strokeDasharray="5 5" dot={false} />
+   613→                <Area type="monotone" dataKey="base" name="Base" stroke="#10b981" fill="#10b981" fillOpacity={0.1} strokeWidth={1.5} strokeDasharray="5 5" dot={false} />
+   614→                <Area type="monotone" dataKey="conservative" name="Conservative" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.08} strokeWidth={1.5} strokeDasharray="5 5" dot={false} />
+   615→              </AreaChart>
+   616→            </ResponsiveContainer>
+   617→          </div>
+   618→        </CardContent>
+   619→      </Card>
+   620→
+   621→      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+   622→        {/* Key Assumptions */}
+   623→        <Card>
+   624→          <CardHeader className="pb-2">
+   625→            <CardTitle className="text-base flex items-center gap-2">
+   626→              <Calculator className="h-4 w-4 text-emerald-600" />
+   627→              Key Assumptions
+   628→            </CardTitle>
+   629→          </CardHeader>
+   630→          <CardContent className="pt-0">
+   631→            <div className="space-y-3">
+   632→              {[
+   633→                { label: 'Monthly churn rate', value: '2.1%', note: 'based on trailing 6mo avg' },
+   634→                { label: 'Expansion MRR rate', value: '4.8%', note: 'from plan upgrades' },
+   635→                { label: 'New MRR growth', value: '6.2% /mo', note: 'conservative estimate' },
+   636→                { label: 'ARPU growth', value: '+3.5%', note: 'quarterly projection' },
+   637→                { label: 'Payment failure rate', value: '1.2%', note: 'dunning recovery incl.' },
+   638→                { label: 'Seasonal adjustment', value: 'Q4 +8%', note: 'historical pattern' },
+   639→              ].map((a) => (
+   640→                <div key={a.label} className="flex items-center justify-between">
+   641→                  <div>
+   642→                    <div className="text-sm font-medium">{a.label}</div>
+   643→                    <div className="text-xs text-muted-foreground">{a.note}</div>
+   644→                  </div>
+   645→                  <span className="font-semibold text-emerald-600">{a.value}</span>
+   646→                </div>
+   647→              ))}
+   648→            </div>
+   649→          </CardContent>
+   650→        </Card>
+   651→
+   652→        {/* Churn & Expansion Projections */}
+   653→        <Card>
+   654→          <CardHeader className="pb-2">
+   655→            <CardTitle className="text-base flex items-center gap-2">
+   656→              <BarChart3 className="h-4 w-4 text-emerald-600" />
+   657→              Churn & Expansion Projection
+   658→            </CardTitle>
+   659→          </CardHeader>
+   660→          <CardContent className="pt-0">
+   661→            <div className="space-y-4">
+   662→              <div>
+   663→                <div className="flex items-center justify-between mb-2">
+   664→                  <span className="text-sm font-medium">Churn MRR (Monthly)</span>
+   665→                  <span className="text-sm text-rose-600 font-semibold">-$994</span>
+   666→                </div>
+   667→                <Progress value={21} className="h-2 bg-rose-100 [&>div]:bg-rose-500" />
+   668→                <div className="text-xs text-muted-foreground mt-1">2.1% of current MRR</div>
+   669→              </div>
+   670→              <Separator />
+   671→              <div>
+   672→                <div className="flex items-center justify-between mb-2">
+   673→                  <span className="text-sm font-medium">Expansion MRR (Monthly)</span>
+   674→                  <span className="text-sm text-emerald-600 font-semibold">+$2,266</span>
+   675→                </div>
+   676→                <Progress value={48} className="h-2 bg-emerald-100 [&>div]:bg-emerald-500" />
+   677→                <div className="text-xs text-muted-foreground mt-1">4.8% of current MRR</div>
+   678→              </div>
+   679→              <Separator />
+   680→              <div>
+   681→                <div className="flex items-center justify-between mb-2">
+   682→                  <span className="text-sm font-medium">New MRR (Monthly)</span>
+   683→                  <span className="text-sm text-emerald-600 font-semibold">+$2,926</span>
+   684→                </div>
+   685→                <Progress value={62} className="h-2 bg-emerald-100 [&>div]:bg-emerald-500" />
+   686→                <div className="text-xs text-muted-foreground mt-1">6.2% month-over-month growth</div>
+   687→              </div>
+   688→              <Separator />
+   689→              <div className="flex items-center justify-between bg-emerald-50 dark:bg-emerald-950/30 p-3 rounded-lg">
+   690→                <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">Net MRR Growth</span>
+   691→                <span className="text-lg font-bold text-emerald-700 dark:text-emerald-400">+$4,198</span>
+   692→              </div>
+   693→              <div className="text-xs text-muted-foreground text-center">
+   694→                Net = Expansion + New − Churn
+   695→              </div>
+   696→            </div>
+   697→          </CardContent>
+   698→        </Card>
+   699→      </div>
+   700→    </div>
+   701→  );
+   702→
+   703→  // ─── Main Render ────────────────────────────────────────────────────
+   704→
+   705→  return (
+   706→    <div className="space-y-4">
+   707→      <div className="flex items-center justify-between">
+   708→        <div>
+   709→          <h2 className="text-2xl font-bold tracking-tight">Financial Intelligence</h2>
+   710→          <p className="text-muted-foreground text-sm">CFO Dashboard — Revenue, expenses, and forecasting</p>
+   711→        </div>
+   712→        <div className="flex items-center gap-2">
+   713→          <Badge variant="outline" className="text-emerald-600 border-emerald-300">
+   714→            <Calendar className="h-3 w-3 mr-1" />
+   715→            FY 2025
+   716→          </Badge>
+   717→        </div>
+   718→      </div>
+   719→
+   720→      <Tabs value={activeTab} onValueChange={setActiveTab}>
+   721→        <TabsList className="grid w-full grid-cols-3 max-w-md">
+   722→          <TabsTrigger value="dashboard" className="gap-1.5">
+   723→            <BarChart3 className="h-3.5 w-3.5" />
+   724→            Dashboard
+   725→          </TabsTrigger>
+   726→          <TabsTrigger value="expenses" className="gap-1.5">
+   727→            <DollarSign className="h-3.5 w-3.5" />
+   728→            Expenses
+   729→          </TabsTrigger>
+   730→          <TabsTrigger value="forecasting" className="gap-1.5">
+   731→            <TrendingUp className="h-3.5 w-3.5" />
+   732→            Forecasting
+   733→          </TabsTrigger>
+   734→        </TabsList>
+   735→        <TabsContent value="dashboard" className="mt-4">
+   736→          <DashboardTab />
+   737→        </TabsContent>
+   738→        <TabsContent value="expenses" className="mt-4">
+   739→          <ExpensesTab />
+   740→        </TabsContent>
+   741→        <TabsContent value="forecasting" className="mt-4">
+   742→          <ForecastingTab />
+   743→        </TabsContent>
+   744→      </Tabs>
+   745→    </div>
+   746→  );
+   747→}
+   748→
+   749→export default AdminFinance;
+   750→

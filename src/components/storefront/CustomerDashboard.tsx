@@ -1,28 +1,28 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useAuthStore } from '@/stores/auth-store';
-import { useUIStore } from '@/stores/ui-store';
-import { useWishlistStore } from '@/stores/wishlist-store';
-import { formatPriceShort, formatDate, getStatusColor, getStarRating } from '@/lib/utils-ecommerce';
-import type { Order, Address } from '@/types';
 import {
   User, Package, Heart, MapPin, Bell, Settings, LogOut,
   ChevronRight, Star, Eye, Truck, Clock, CheckCircle2,
   Phone, Mail, Edit2, Plus
 } from 'lucide-react';
+import Image from 'next/image';
+import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { toast } from 'sonner';
-import Image from 'next/image';
+import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { formatPriceShort, formatDate, getStatusColor, getStarRating } from '@/lib/utils-ecommerce';
+import { useAuthStore } from '@/stores/auth-store';
+import { useUIStore } from '@/stores/ui-store';
+import { useWishlistStore } from '@/stores/wishlist-store';
+import type { Order, Address } from '@/types';
 
 export function CustomerDashboard() {
   const { user, logout } = useAuthStore();
@@ -418,3 +418,5 @@ export function CustomerDashboard() {
     </div>
   );
 }
+
+export default CustomerDashboard;

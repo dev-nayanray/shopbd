@@ -1,0 +1,200 @@
+# =============================================================================
+# ShopBD CommerceOS - Failover Configuration
+# =============================================================================
+# Automated failover policies for multi-region high availability.
+# Defines health monitoring, failover triggers, and recovery procedures.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Global Failover Settings
+# ---------------------------------------------------------------------------
+failover:
+  # Automatic failover enabled (set to false for manual-only)
+  automatic: true
+
+  # Health monitoring configuration
+  health_monitoring:
+    # Check interval for regional health
+    check_interval_seconds: 10
+
+    # Number of consecutive failures before triggering failover
+    failure_threshold: 3
+
+    # Health check endpoints per service
+    endpoints:
+      - service: web
+        path: /api/health
+        port: 443
+        protocol: https
+        expected_status: 200
+        timeout_seconds: 5
+
+      - service: api
+        path: /api/health
+        port: 443
+        protocol: https
+        expected_status: 200
+        timeout_seconds: 5
+
+      - service: database
+        type: tcp
+        port: 5432
+        timeout_seconds: 3
+
+      - service: redis
+        type: tcp
+        port: 6379
+        timeout_seconds: 2
+
+  # ---------------------------------------------------------------------------
+  # Failover Triggers
+  # ---------------------------------------------------------------------------
+  triggers:
+    # Complete region outage
+    - name: region_outage
+      description: "Complete region unavailability (all health checks failing)"
+      conditions:
+        - all_endpoints_failing: true
+        - consecutive_failures: 3
+      actions:
+        - type: dns_failover
+          description: "Shift DNS to secondary region"
+          ttl: 60  # Low TTL for quick DNS switch
+        - type: scale_up
+          target_region: secondary
+          description: "Scale up secondary region capacity"
+          scaling_factor: 2.0
+        - type: notify
+          channels: ["pagerduty", "slack"]
+          severity: critical
+
+    # Database failure only
+    - name: database_failure
+      description: "Primary database unreachable or degraded"
+      conditions:
+        - service_failing: database
+        - consecutive_failures: 3
+      actions:
+        - type: promote_read_replica
+          description: "Promote read replica to primary"
+          wait_for_data_sync: true
+          max_sync_wait_seconds: 300
+        - type: update_connection_strings
+          description: "Update application database URL"
+        - type: notify
+          channels: ["pagerduty", "slack"]
+          severity: critical
+
+    # Cache failure
+    - name: cache_failure
+      description: "Redis cluster unavailable"
+      conditions:
+        - service_failing: redis
+        - consecutive_failures: 5
+      actions:
+        - type: enable_fallback_cache
+          description: "Enable in-memory fallback caching"
+        - type: restart_cluster
+          description: "Attempt Redis cluster restart"
+        - type: notify
+          channels: ["slack"]
+          severity: warning
+
+    # Elevated error rate (>5% 5xx responses)
+    - name: elevated_errors
+      description: "Error rate above threshold"
+      conditions:
+        - metric: http_5xx_rate
+          operator: ">"
+          threshold: 5  # percent
+          window_seconds: 300
+      actions:
+        - type: traffic_shift
+          description: "Shift 50% traffic to secondary"
+          weight: 50
+        - type: notify
+          channels: ["slack"]
+          severity: warning
+
+    # Latency degradation (>2s p99)
+    - name: latency_degradation
+      description: "P99 latency above acceptable threshold"
+      conditions:
+        - metric: http_latency_p99
+          operator: ">"
+          threshold: 2000  # milliseconds
+          window_seconds: 300
+      actions:
+        - type: traffic_shift
+          description: "Shift 25% traffic to secondary"
+          weight: 25
+        - type: notify
+          channels: ["slack"]
+          severity: warning
+
+  # ---------------------------------------------------------------------------
+  # Failover Priority Chain
+  # ---------------------------------------------------------------------------
+  # Order of regions to fail over to (per primary region)
+  priority_chains:
+    us-east:
+      - eu-west      # First fallback
+      - ap-southeast # Second fallback
+    eu-west:
+      - us-east
+      - ap-southeast
+    ap-southeast:
+      - us-east
+      - eu-west
+
+  # ---------------------------------------------------------------------------
+  # Recovery (Failback) Configuration
+  # ---------------------------------------------------------------------------
+  recovery:
+    # Automatic failback enabled
+    automatic: false  # Manual failback for safety
+
+    # Conditions for healthy region (before failback)
+    health_requirements:
+      - all_endpoints_healthy: true
+        duration_seconds: 600  # Must be healthy for 10 min
+
+    # Failback procedure
+    procedure:
+      - step: 1
+        action: pre_warm
+        description: "Pre-warm primary region resources"
+      - step: 2
+        action: sync_data
+        description: "Sync data from secondary to primary"
+        verify_consistency: true
+      - step: 3
+        action: canary_traffic
+        description: "Route 10% traffic to primary"
+        observation_seconds: 600
+      - step: 4
+        action: shift_traffic
+        description: "Gradually shift 100% traffic to primary"
+        step_weight: 25
+        step_interval_seconds: 120
+      - step: 5
+        action: scale_down_secondary
+        description: "Scale down secondary to baseline capacity"
+        delay_seconds: 1800  # Wait 30 min before scaling down
+
+  # ---------------------------------------------------------------------------
+  # Notification Configuration
+  # ---------------------------------------------------------------------------
+  notifications:
+    pagerduty:
+      service_key: "CHANGE_ME_PAGERDUTY_SERVICE_KEY"
+      severity_mapping:
+        critical: P1
+        warning: P2
+    slack:
+      webhook_url: "https://hooks.slack.com/services/CHANGE_ME"
+      channel: "#commerceos-incidents"
+    email:
+      recipients:
+        - oncall@shopbd.example.com
+        - platform-team@shopbd.example.com

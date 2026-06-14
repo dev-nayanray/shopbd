@@ -1,0 +1,627 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  BarChart3,
+     5→  Plus,
+     6→  Search,
+     7→  Edit,
+     8→  LayoutGrid,
+     9→  Target,
+    10→  Database,
+    11→  FileBarChart,
+    12→  Play,
+    13→  Pause,
+    14→  RefreshCw,
+    15→  CheckCircle2,
+    16→  XCircle,
+    17→  Clock,
+    18→  TrendingUp,
+    19→  PieChart,
+    20→  Activity,
+    21→} from 'lucide-react';
+    22→import React, { useEffect, useState } from 'react';
+    23→import {
+    24→  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line,
+    25→} from 'recharts';
+    26→import { toast } from 'sonner';
+    27→import { Badge } from '@/components/ui/badge';
+    28→import { Button } from '@/components/ui/button';
+    29→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    30→import {
+    31→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    32→} from '@/components/ui/dialog';
+    33→import { Input } from '@/components/ui/input';
+    34→import { Label } from '@/components/ui/label';
+    35→import { Progress } from '@/components/ui/progress';
+    36→import {
+    37→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    38→} from '@/components/ui/select';
+    39→import { Separator } from '@/components/ui/separator';
+    40→import { Skeleton } from '@/components/ui/skeleton';
+    41→import {
+    42→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    43→} from '@/components/ui/table';
+    44→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    45→import { Textarea } from '@/components/ui/textarea';
+    46→
+    47→type BiTab = 'dashboards' | 'kpis' | 'etl-pipelines' | 'reports';
+    48→
+    49→interface BiDashboard {
+    50→  id: string;
+    51→  name: string;
+    52→  description: string | null;
+    53→  type: string;
+    54→  layout: string;
+    55→  isDefault: boolean;
+    56→  ownerId: string | null;
+    57→  visibility: string;
+    58→  createdAt: string;
+    59→}
+    60→
+    61→interface KpiDefinition {
+    62→  id: string;
+    63→  name: string;
+    64→  category: string;
+    65→  formula: string;
+    66→  target: number | null;
+    67→  unit: string | null;
+    68→  frequency: string;
+    69→  createdAt: string;
+    70→}
+    71→
+    72→interface KpiSnapshot {
+    73→  id: string;
+    74→  kpiId: string;
+    75→  period: string;
+    76→  value: number;
+    77→  target: number | null;
+    78→  previousValue: number | null;
+    79→  createdAt: string;
+    80→}
+    81→
+    82→interface EtlPipeline {
+    83→  id: string;
+    84→  name: string;
+    85→  source: string;
+    86→  transform: string;
+    87→  destination: string;
+    88→  schedule: string | null;
+    89→  status: string;
+    90→  lastRunAt: string | null;
+    91→  lastRunStatus: string | null;
+    92→  createdAt: string;
+    93→}
+    94→
+    95→interface BiWidget {
+    96→  id: string;
+    97→  dashboardId: string;
+    98→  type: string;
+    99→  title: string;
+   100→  config: string;
+   101→  position: string;
+   102→  refreshInterval: number;
+   103→}
+   104→
+   105→const statusColors: Record<string, string> = {
+   106→  active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+   107→  paused: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+   108→  error: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+   109→  success: 'bg-emerald-100 text-emerald-700',
+   110→  failed: 'bg-red-100 text-red-700',
+   111→};
+   112→
+   113→const dashboardTypeIcons: Record<string, React.ElementType> = {
+   114→  executive: BarChart3,
+   115→  sales: TrendingUp,
+   116→  marketing: PieChart,
+   117→  inventory: Database,
+   118→  financial: FileBarChart,
+   119→  custom: LayoutGrid,
+   120→};
+   121→
+   122→export function AdminBi() {
+   123→  const [activeTab, setActiveTab] = useState<BiTab>('dashboards');
+   124→  const [dashboards, setDashboards] = useState<BiDashboard[]>([]);
+   125→  const [kpis, setKpis] = useState<KpiDefinition[]>([]);
+   126→  const [snapshots, setSnapshots] = useState<KpiSnapshot[]>([]);
+   127→  const [pipelines, setPipelines] = useState<EtlPipeline[]>([]);
+   128→  const [widgets, setWidgets] = useState<BiWidget[]>([]);
+   129→  const [loading, setLoading] = useState(true);
+   130→  const [showDashboardDialog, setShowDashboardDialog] = useState(false);
+   131→  const [showKpiDialog, setShowKpiDialog] = useState(false);
+   132→  const [showPipelineDialog, setShowPipelineDialog] = useState(false);
+   133→  const [formData, setFormData] = useState<Record<string, string>>({});
+   134→  const [selectedDashboardId, setSelectedDashboardId] = useState<string | null>(null);
+   135→
+   136→  const fetchDashboards = async () => {
+   137→    try {
+   138→      const res = await fetch('/api/bi/dashboards');
+   139→      const data = await res.json();
+   140→      setDashboards(data.dashboards || []);
+   141→    } catch { toast.error('Failed to fetch dashboards'); }
+   142→  };
+   143→
+   144→  const fetchKpis = async () => {
+   145→    try {
+   146→      const res = await fetch('/api/bi/kpis');
+   147→      const data = await res.json();
+   148→      setKpis(data.definitions || []);
+   149→    } catch { toast.error('Failed to fetch KPIs'); }
+   150→  };
+   151→
+   152→  const fetchPipelines = async () => {
+   153→    try {
+   154→      const res = await fetch('/api/bi/etl-pipelines');
+   155→      const data = await res.json();
+   156→      setPipelines(data.pipelines || []);
+   157→    } catch { toast.error('Failed to fetch pipelines'); }
+   158→  };
+   159→
+   160→  const fetchWidgets = async (dashboardId: string) => {
+   161→    try {
+   162→      const res = await fetch(`/api/bi/widgets?dashboardId=${dashboardId}`);
+   163→      const data = await res.json();
+   164→      setWidgets(data.widgets || []);
+   165→    } catch { toast.error('Failed to fetch widgets'); }
+   166→  };
+   167→
+   168→  useEffect(() => {
+   169→    const loaders: Record<BiTab, () => void> = {
+   170→      dashboards: fetchDashboards,
+   171→      kpis: fetchKpis,
+   172→      'etl-pipelines': fetchPipelines,
+   173→      reports: fetchDashboards,
+   174→    };
+   175→    loaders[activeTab]();
+   176→  }, [activeTab]);
+   177→
+   178→  const handleSaveDashboard = async () => {
+   179→    try {
+   180→      await fetch('/api/bi/dashboards', {
+   181→        method: 'POST',
+   182→        headers: { 'Content-Type': 'application/json' },
+   183→        body: JSON.stringify(formData),
+   184→      });
+   185→      toast.success('Dashboard created');
+   186→      setShowDashboardDialog(false);
+   187→      setFormData({});
+   188→      fetchDashboards();
+   189→    } catch { toast.error('Failed to create dashboard'); }
+   190→  };
+   191→
+   192→  const handleSaveKpi = async () => {
+   193→    try {
+   194→      await fetch('/api/bi/kpis', {
+   195→        method: 'POST',
+   196→        headers: { 'Content-Type': 'application/json' },
+   197→        body: JSON.stringify(formData),
+   198→      });
+   199→      toast.success('KPI created');
+   200→      setShowKpiDialog(false);
+   201→      setFormData({});
+   202→      fetchKpis();
+   203→    } catch { toast.error('Failed to create KPI'); }
+   204→  };
+   205→
+   206→  const handleSavePipeline = async () => {
+   207→    try {
+   208→      await fetch('/api/bi/etl-pipelines', {
+   209→        method: 'POST',
+   210→        headers: { 'Content-Type': 'application/json' },
+   211→        body: JSON.stringify(formData),
+   212→      });
+   213→      toast.success('ETL Pipeline created');
+   214→      setShowPipelineDialog(false);
+   215→      setFormData({});
+   216→      fetchPipelines();
+   217→    } catch { toast.error('Failed to create pipeline'); }
+   218→  };
+   219→
+   220→  const handleRunPipeline = async (id: string) => {
+   221→    try {
+   222→      await fetch('/api/bi/etl-pipelines', {
+   223→        method: 'PUT',
+   224→        headers: { 'Content-Type': 'application/json' },
+   225→        body: JSON.stringify({ id, action: 'run' }),
+   226→      });
+   227→      toast.success('Pipeline triggered');
+   228→      fetchPipelines();
+   229→    } catch { toast.error('Failed to run pipeline'); }
+   230→  };
+   231→
+   232→  // Demo chart data
+   233→  const demoChartData = [
+   234→    { name: 'Jan', revenue: 4200, orders: 180 },
+   235→    { name: 'Feb', revenue: 3800, orders: 165 },
+   236→    { name: 'Mar', revenue: 5100, orders: 220 },
+   237→    { name: 'Apr', revenue: 4700, orders: 195 },
+   238→    { name: 'May', revenue: 5800, orders: 240 },
+   239→    { name: 'Jun', revenue: 6200, orders: 260 },
+   240→  ];
+   241→
+   242→  return (
+   243→    <div className="p-4 lg:p-6 space-y-6">
+   244→      <div className="flex items-center justify-between">
+   245→        <div>
+   246→          <h1 className="text-2xl font-bold flex items-center gap-2"><BarChart3 className="size-6 text-emerald-600" /> Business Intelligence</h1>
+   247→          <p className="text-muted-foreground text-sm">Dashboards, KPIs, ETL pipelines, and custom reports</p>
+   248→        </div>
+   249→      </div>
+   250→
+   251→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as BiTab)}>
+   252→        <TabsList className="grid w-full grid-cols-4">
+   253→          <TabsTrigger value="dashboards">Dashboards</TabsTrigger>
+   254→          <TabsTrigger value="kpis">KPIs</TabsTrigger>
+   255→          <TabsTrigger value="etl-pipelines">ETL Pipelines</TabsTrigger>
+   256→          <TabsTrigger value="reports">Custom Reports</TabsTrigger>
+   257→        </TabsList>
+   258→
+   259→        {/* Dashboards Tab */}
+   260→        <TabsContent value="dashboards" className="space-y-4">
+   261→          <div className="flex items-center gap-3">
+   262→            <Button onClick={() => { setFormData({ type: 'custom', visibility: 'private' }); setShowDashboardDialog(true); }}>
+   263→              <Plus className="size-4 mr-1" /> New Dashboard
+   264→            </Button>
+   265→          </div>
+   266→
+   267→          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+   268→            {dashboards.length === 0 ? (
+   269→              <Card className="col-span-full">
+   270→                <CardContent className="p-8 text-center text-muted-foreground">
+   271→                  No dashboards yet. Create your first dashboard to get started.
+   272→                </CardContent>
+   273→              </Card>
+   274→            ) : dashboards.map((d) => {
+   275→              const Icon = dashboardTypeIcons[d.type] || LayoutGrid;
+   276→              return (
+   277→                <Card key={d.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => { setSelectedDashboardId(d.id); fetchWidgets(d.id); }}>
+   278→                  <CardHeader className="pb-3">
+   279→                    <div className="flex items-center justify-between">
+   280→                      <div className="flex items-center gap-2">
+   281→                        <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30">
+   282→                          <Icon className="size-4 text-emerald-600" />
+   283→                        </div>
+   284→                        <div>
+   285→                          <CardTitle className="text-sm">{d.name}</CardTitle>
+   286→                          <CardDescription className="text-xs">{d.type}</CardDescription>
+   287→                        </div>
+   288→                      </div>
+   289→                      {d.isDefault && <Badge className="bg-emerald-100 text-emerald-700 text-xs">Default</Badge>}
+   290→                    </div>
+   291→                  </CardHeader>
+   292→                  <CardContent className="pt-0">
+   293→                    <p className="text-xs text-muted-foreground mb-2">{d.description || 'No description'}</p>
+   294→                    <div className="flex items-center gap-2">
+   295→                      <Badge variant="outline" className="text-xs">{d.visibility}</Badge>
+   296→                      <span className="text-xs text-muted-foreground">{new Date(d.createdAt).toLocaleDateString()}</span>
+   297→                    </div>
+   298→                  </CardContent>
+   299→                </Card>
+   300→              );
+   301→            })}
+   302→          </div>
+   303→
+   304→          {selectedDashboardId && widgets.length > 0 && (
+   305→            <Card>
+   306→              <CardHeader>
+   307→                <CardTitle className="text-sm">Dashboard Widgets</CardTitle>
+   308→              </CardHeader>
+   309→              <CardContent className="p-0">
+   310→                <Table>
+   311→                  <TableHeader>
+   312→                    <TableRow>
+   313→                      <TableHead>Widget</TableHead><TableHead>Type</TableHead><TableHead>Refresh</TableHead><TableHead>Config</TableHead>
+   314→                    </TableRow>
+   315→                  </TableHeader>
+   316→                  <TableBody>
+   317→                    {widgets.map((w) => (
+   318→                      <TableRow key={w.id}>
+   319→                        <TableCell className="font-medium">{w.title}</TableCell>
+   320→                        <TableCell><Badge variant="secondary">{w.type}</Badge></TableCell>
+   321→                        <TableCell>{w.refreshInterval}s</TableCell>
+   322→                        <TableCell className="max-w-48 truncate text-xs text-muted-foreground">{w.config}</TableCell>
+   323→                      </TableRow>
+   324→                    ))}
+   325→                  </TableBody>
+   326→                </Table>
+   327→              </CardContent>
+   328→            </Card>
+   329→          )}
+   330→        </TabsContent>
+   331→
+   332→        {/* KPIs Tab */}
+   333→        <TabsContent value="kpis" className="space-y-4">
+   334→          <div className="flex items-center justify-between">
+   335→            <h2 className="text-lg font-semibold flex items-center gap-2"><Target className="size-5 text-emerald-600" /> KPI Definitions</h2>
+   336→            <Button onClick={() => { setFormData({ category: 'operations', frequency: 'daily' }); setShowKpiDialog(true); }}>
+   337→              <Plus className="size-4 mr-1" /> New KPI
+   338→            </Button>
+   339→          </div>
+   340→
+   341→          {/* KPI Overview Cards */}
+   342→          <div className="grid gap-4 md:grid-cols-4">
+   343→            {['sales', 'marketing', 'finance', 'operations'].map((cat) => (
+   344→              <Card key={cat}>
+   345→                <CardContent className="p-4">
+   346→                  <div className="flex items-center justify-between">
+   347→                    <div>
+   348→                      <p className="text-sm text-muted-foreground capitalize">{cat}</p>
+   349→                      <p className="text-2xl font-bold">{kpis.filter(k => k.category === cat).length}</p>
+   350→                    </div>
+   351→                    <Activity className="size-8 text-muted-foreground" />
+   352→                  </div>
+   353→                </CardContent>
+   354→              </Card>
+   355→            ))}
+   356→          </div>
+   357→
+   358→          <Card>
+   359→            <CardContent className="p-0">
+   360→              <Table>
+   361→                <TableHeader>
+   362→                  <TableRow>
+   363→                    <TableHead>Name</TableHead><TableHead>Category</TableHead><TableHead>Formula</TableHead>
+   364→                    <TableHead>Target</TableHead><TableHead>Unit</TableHead><TableHead>Frequency</TableHead>
+   365→                  </TableRow>
+   366→                </TableHeader>
+   367→                <TableBody>
+   368→                  {kpis.length === 0 ? (
+   369→                    <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No KPIs defined</TableCell></TableRow>
+   370→                  ) : kpis.map((k) => (
+   371→                    <TableRow key={k.id}>
+   372→                      <TableCell className="font-medium">{k.name}</TableCell>
+   373→                      <TableCell><Badge variant="outline" className="capitalize">{k.category}</Badge></TableCell>
+   374→                      <TableCell className="font-mono text-xs max-w-48 truncate">{k.formula}</TableCell>
+   375→                      <TableCell>{k.target != null ? k.target.toLocaleString() : '-'}</TableCell>
+   376→                      <TableCell>{k.unit || '-'}</TableCell>
+   377→                      <TableCell><Badge variant="secondary">{k.frequency}</Badge></TableCell>
+   378→                    </TableRow>
+   379→                  ))}
+   380→                </TableBody>
+   381→              </Table>
+   382→            </CardContent>
+   383→          </Card>
+   384→
+   385→          {/* Demo Chart */}
+   386→          <Card>
+   387→            <CardHeader>
+   388→              <CardTitle className="text-sm">Revenue Trend</CardTitle>
+   389→            </CardHeader>
+   390→            <CardContent>
+   391→              <div className="h-64">
+   392→                <ResponsiveContainer width="100%" height="100%">
+   393→                  <LineChart data={demoChartData}>
+   394→                    <CartesianGrid strokeDasharray="3 3" />
+   395→                    <XAxis dataKey="name" fontSize={12} />
+   396→                    <YAxis fontSize={12} />
+   397→                    <Tooltip />
+   398→                    <Line type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2} />
+   399→                  </LineChart>
+   400→                </ResponsiveContainer>
+   401→              </div>
+   402→            </CardContent>
+   403→          </Card>
+   404→        </TabsContent>
+   405→
+   406→        {/* ETL Pipelines Tab */}
+   407→        <TabsContent value="etl-pipelines" className="space-y-4">
+   408→          <div className="flex items-center justify-between">
+   409→            <h2 className="text-lg font-semibold flex items-center gap-2"><Database className="size-5 text-emerald-600" /> ETL Pipelines</h2>
+   410→            <Button onClick={() => { setFormData({ status: 'active' }); setShowPipelineDialog(true); }}>
+   411→              <Plus className="size-4 mr-1" /> New Pipeline
+   412→            </Button>
+   413→          </div>
+   414→
+   415→          <div className="grid gap-4 md:grid-cols-3">
+   416→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">Active</div><div className="text-2xl font-bold text-emerald-600">{pipelines.filter(p => p.status === 'active').length}</div></CardContent></Card>
+   417→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">Paused</div><div className="text-2xl font-bold text-yellow-600">{pipelines.filter(p => p.status === 'paused').length}</div></CardContent></Card>
+   418→            <Card><CardContent className="p-4"><div className="text-sm text-muted-foreground">Error</div><div className="text-2xl font-bold text-red-600">{pipelines.filter(p => p.status === 'error').length}</div></CardContent></Card>
+   419→          </div>
+   420→
+   421→          <div className="grid gap-4">
+   422→            {pipelines.length === 0 ? (
+   423→              <Card><CardContent className="p-8 text-center text-muted-foreground">No ETL pipelines configured</CardContent></Card>
+   424→            ) : pipelines.map((p) => (
+   425→              <Card key={p.id}>
+   426→                <CardContent className="p-4">
+   427→                  <div className="flex items-center justify-between">
+   428→                    <div className="flex items-center gap-3">
+   429→                      <div className="p-2 rounded-lg bg-muted">
+   430→                        <Database className="size-4 text-emerald-600" />
+   431→                      </div>
+   432→                      <div>
+   433→                        <h3 className="font-medium text-sm">{p.name}</h3>
+   434→                        <p className="text-xs text-muted-foreground">Schedule: {p.schedule || 'Manual'}</p>
+   435→                      </div>
+   436→                    </div>
+   437→                    <div className="flex items-center gap-2">
+   438→                      <Badge className={statusColors[p.status] || ''}>{p.status}</Badge>
+   439→                      {p.lastRunStatus && (
+   440→                        <Badge variant="outline" className={statusColors[p.lastRunStatus] || ''}>
+   441→                          Last: {p.lastRunStatus}
+   442→                        </Badge>
+   443→                      )}
+   444→                      <Button variant="ghost" size="sm" onClick={() => handleRunPipeline(p.id)}>
+   445→                        <Play className="size-4" />
+   446→                      </Button>
+   447→                    </div>
+   448→                  </div>
+   449→                  {p.lastRunAt && (
+   450→                    <p className="text-xs text-muted-foreground mt-2">Last run: {new Date(p.lastRunAt).toLocaleString()}</p>
+   451→                  )}
+   452→                </CardContent>
+   453→              </Card>
+   454→            ))}
+   455→          </div>
+   456→        </TabsContent>
+   457→
+   458→        {/* Custom Reports Tab */}
+   459→        <TabsContent value="reports" className="space-y-4">
+   460→          <h2 className="text-lg font-semibold flex items-center gap-2"><FileBarChart className="size-5 text-emerald-600" /> Custom Reports</h2>
+   461→          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+   462→            {[
+   463→              { title: 'Sales Performance', desc: 'Track revenue, orders, and growth metrics', type: 'sales' },
+   464→              { title: 'Inventory Analysis', desc: 'Stock levels, turnover rates, and reorder points', type: 'inventory' },
+   465→              { title: 'Customer Insights', desc: 'Acquisition, retention, and LTV analysis', type: 'customer' },
+   466→              { title: 'Vendor Performance', desc: 'Delivery rates, quality scores, and lead times', type: 'vendor' },
+   467→              { title: 'Financial Summary', desc: 'Revenue, costs, margins, and cash flow', type: 'financial' },
+   468→              { title: 'Marketing ROI', desc: 'Campaign performance and attribution', type: 'marketing' },
+   469→            ].map((report) => (
+   470→              <Card key={report.type} className="hover:shadow-md transition-shadow cursor-pointer">
+   471→                <CardHeader className="pb-3">
+   472→                  <CardTitle className="text-sm">{report.title}</CardTitle>
+   473→                  <CardDescription className="text-xs">{report.desc}</CardDescription>
+   474→                </CardHeader>
+   475→                <CardContent>
+   476→                  <Badge variant="outline" className="text-xs">{report.type}</Badge>
+   477→                </CardContent>
+   478→              </Card>
+   479→            ))}
+   480→          </div>
+   481→
+   482→          <Card>
+   483→            <CardHeader>
+   484→              <CardTitle className="text-sm">Revenue by Category</CardTitle>
+   485→            </CardHeader>
+   486→            <CardContent>
+   487→              <div className="h-64">
+   488→                <ResponsiveContainer width="100%" height="100%">
+   489→                  <BarChart data={demoChartData}>
+   490→                    <CartesianGrid strokeDasharray="3 3" />
+   491→                    <XAxis dataKey="name" fontSize={12} />
+   492→                    <YAxis fontSize={12} />
+   493→                    <Tooltip />
+   494→                    <Bar dataKey="revenue" fill="#10b981" radius={[4,4,0,0]} />
+   495→                  </BarChart>
+   496→                </ResponsiveContainer>
+   497→              </div>
+   498→            </CardContent>
+   499→          </Card>
+   500→        </TabsContent>
+   501→      </Tabs>
+   502→
+   503→      {/* Dashboard Dialog */}
+   504→      <Dialog open={showDashboardDialog} onOpenChange={setShowDashboardDialog}>
+   505→        <DialogContent>
+   506→          <DialogHeader>
+   507→            <DialogTitle>New Dashboard</DialogTitle>
+   508→            <DialogDescription>Create a new BI dashboard</DialogDescription>
+   509→          </DialogHeader>
+   510→          <div className="space-y-4">
+   511→            <div><Label>Name</Label><Input value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} /></div>
+   512→            <div><Label>Description</Label><Textarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} /></div>
+   513→            <div className="grid grid-cols-2 gap-4">
+   514→              <div><Label>Type</Label>
+   515→                <Select value={formData.type || 'custom'} onValueChange={(v) => setFormData({ ...formData, type: v })}>
+   516→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   517→                  <SelectContent>
+   518→                    <SelectItem value="executive">Executive</SelectItem>
+   519→                    <SelectItem value="sales">Sales</SelectItem>
+   520→                    <SelectItem value="marketing">Marketing</SelectItem>
+   521→                    <SelectItem value="inventory">Inventory</SelectItem>
+   522→                    <SelectItem value="financial">Financial</SelectItem>
+   523→                    <SelectItem value="custom">Custom</SelectItem>
+   524→                  </SelectContent>
+   525→                </Select>
+   526→              </div>
+   527→              <div><Label>Visibility</Label>
+   528→                <Select value={formData.visibility || 'private'} onValueChange={(v) => setFormData({ ...formData, visibility: v })}>
+   529→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   530→                  <SelectContent>
+   531→                    <SelectItem value="private">Private</SelectItem>
+   532→                    <SelectItem value="team">Team</SelectItem>
+   533→                    <SelectItem value="public">Public</SelectItem>
+   534→                  </SelectContent>
+   535→                </Select>
+   536→              </div>
+   537→            </div>
+   538→            <div className="flex justify-end gap-2">
+   539→              <Button variant="outline" onClick={() => setShowDashboardDialog(false)}>Cancel</Button>
+   540→              <Button onClick={handleSaveDashboard}>Create</Button>
+   541→            </div>
+   542→          </div>
+   543→        </DialogContent>
+   544→      </Dialog>
+   545→
+   546→      {/* KPI Dialog */}
+   547→      <Dialog open={showKpiDialog} onOpenChange={setShowKpiDialog}>
+   548→        <DialogContent>
+   549→          <DialogHeader>
+   550→            <DialogTitle>New KPI</DialogTitle>
+   551→            <DialogDescription>Define a new KPI metric</DialogDescription>
+   552→          </DialogHeader>
+   553→          <div className="space-y-4">
+   554→            <div><Label>Name</Label><Input value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} /></div>
+   555→            <div className="grid grid-cols-2 gap-4">
+   556→              <div><Label>Category</Label>
+   557→                <Select value={formData.category || 'operations'} onValueChange={(v) => setFormData({ ...formData, category: v })}>
+   558→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   559→                  <SelectContent>
+   560→                    <SelectItem value="sales">Sales</SelectItem>
+   561→                    <SelectItem value="marketing">Marketing</SelectItem>
+   562→                    <SelectItem value="finance">Finance</SelectItem>
+   563→                    <SelectItem value="operations">Operations</SelectItem>
+   564→                    <SelectItem value="customer">Customer</SelectItem>
+   565→                  </SelectContent>
+   566→                </Select>
+   567→              </div>
+   568→              <div><Label>Frequency</Label>
+   569→                <Select value={formData.frequency || 'daily'} onValueChange={(v) => setFormData({ ...formData, frequency: v })}>
+   570→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   571→                  <SelectContent>
+   572→                    <SelectItem value="hourly">Hourly</SelectItem>
+   573→                    <SelectItem value="daily">Daily</SelectItem>
+   574→                    <SelectItem value="weekly">Weekly</SelectItem>
+   575→                    <SelectItem value="monthly">Monthly</SelectItem>
+   576→                  </SelectContent>
+   577→                </Select>
+   578→              </div>
+   579→            </div>
+   580→            <div><Label>Formula</Label><Textarea value={formData.formula || ''} onChange={(e) => setFormData({ ...formData, formula: e.target.value })} placeholder="SUM(orders.total) WHERE status='completed'" /></div>
+   581→            <div className="grid grid-cols-2 gap-4">
+   582→              <div><Label>Target</Label><Input type="number" value={formData.target || ''} onChange={(e) => setFormData({ ...formData, target: e.target.value })} /></div>
+   583→              <div><Label>Unit</Label>
+   584→                <Select value={formData.unit || ''} onValueChange={(v) => setFormData({ ...formData, unit: v })}>
+   585→                  <SelectTrigger><SelectValue placeholder="Select unit" /></SelectTrigger>
+   586→                  <SelectContent>
+   587→                    <SelectItem value="currency">Currency</SelectItem>
+   588→                    <SelectItem value="percent">Percent</SelectItem>
+   589→                    <SelectItem value="count">Count</SelectItem>
+   590→                  </SelectContent>
+   591→                </Select>
+   592→              </div>
+   593→            </div>
+   594→            <div className="flex justify-end gap-2">
+   595→              <Button variant="outline" onClick={() => setShowKpiDialog(false)}>Cancel</Button>
+   596→              <Button onClick={handleSaveKpi}>Create</Button>
+   597→            </div>
+   598→          </div>
+   599→        </DialogContent>
+   600→      </Dialog>
+   601→
+   602→      {/* Pipeline Dialog */}
+   603→      <Dialog open={showPipelineDialog} onOpenChange={setShowPipelineDialog}>
+   604→        <DialogContent>
+   605→          <DialogHeader>
+   606→            <DialogTitle>New ETL Pipeline</DialogTitle>
+   607→            <DialogDescription>Configure a new data pipeline</DialogDescription>
+   608→          </DialogHeader>
+   609→          <div className="space-y-4">
+   610→            <div><Label>Name</Label><Input value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} /></div>
+   611→            <div><Label>Source Config (JSON)</Label><Textarea value={formData.source || ''} onChange={(e) => setFormData({ ...formData, source: e.target.value })} placeholder='{"type": "database", "table": "orders"}' /></div>
+   612→            <div><Label>Transform Steps (JSON)</Label><Textarea value={formData.transform || ''} onChange={(e) => setFormData({ ...formData, transform: e.target.value })} placeholder='{"steps": ["filter", "aggregate"]}' /></div>
+   613→            <div><Label>Destination Config (JSON)</Label><Textarea value={formData.destination || ''} onChange={(e) => setFormData({ ...formData, destination: e.target.value })} placeholder='{"type": "datawarehouse", "table": "analytics"}' /></div>
+   614→            <div><Label>Schedule (Cron)</Label><Input value={formData.schedule || ''} onChange={(e) => setFormData({ ...formData, schedule: e.target.value })} placeholder="0 */6 * * *" /></div>
+   615→            <div className="flex justify-end gap-2">
+   616→              <Button variant="outline" onClick={() => setShowPipelineDialog(false)}>Cancel</Button>
+   617→              <Button onClick={handleSavePipeline}>Create</Button>
+   618→            </div>
+   619→          </div>
+   620→        </DialogContent>
+   621→      </Dialog>
+   622→    </div>
+   623→  );
+   624→}
+   625→
+   626→export default AdminBi;
+   627→

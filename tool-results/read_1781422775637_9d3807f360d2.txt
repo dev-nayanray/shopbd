@@ -1,0 +1,641 @@
+     1→import { NextResponse } from 'next/server';
+     2→import { db } from '@/lib/db';
+     3→
+     4→export async function POST() {
+     5→  try {
+     6→    const results = { pages: 0, banners: 0, sliders: 0, menus: 0, blocks: 0 };
+     7→
+     8→    // ========== SEED PAGES (7 entries) ==========
+     9→    const existingPages = await db.cmsPage.count();
+    10→    if (existingPages === 0) {
+    11→      const pages = await Promise.all([
+    12→        db.cmsPage.create({
+    13→          data: {
+    14→            title: 'About Us',
+    15→            slug: 'about-us',
+    16→            content: `<h1>About ShopBD</h1>
+    17→<p>Welcome to ShopBD — Bangladesh's premier eCommerce marketplace connecting millions of buyers with trusted sellers across the country.</p>
+    18→<h2>Our Mission</h2>
+    19→<p>To revolutionize online shopping in Bangladesh by providing a seamless, secure, and delightful experience for every customer.</p>
+    20→<h2>Our Story</h2>
+    21→<p>Founded in 2020, ShopBD started with a simple idea: make quality products accessible to everyone in Bangladesh. From our humble beginnings in Dhaka, we've grown to serve customers in all 64 districts.</p>
+    22→<h2>What Sets Us Apart</h2>
+    23→<ul>
+    24→<li><strong>Verified Sellers:</strong> Every vendor goes through a rigorous verification process</li>
+    25→<li><strong>Secure Payments:</strong> Multiple payment options including bKash, Nagad, and SSLCommerz</li>
+    26→<li><strong>Fast Delivery:</strong> Partner with leading couriers for swift delivery nationwide</li>
+    27→<li><strong>24/7 Support:</strong> Our dedicated team is always here to help</li>
+    28→</ul>`,
+    29→            template: 'default',
+    30→            metaTitle: 'About ShopBD - Bangladesh Premier eCommerce Platform',
+    31→            metaDescription: 'Learn about ShopBD, Bangladesh leading online marketplace connecting buyers with trusted sellers.',
+    32→            isActive: true,
+    33→            showInMenu: true,
+    34→            sortOrder: 1,
+    35→          },
+    36→        }),
+    37→        db.cmsPage.create({
+    38→          data: {
+    39→            title: 'Contact Us',
+    40→            slug: 'contact-us',
+    41→            content: `<h1>Get In Touch</h1>
+    42→<p>We'd love to hear from you! Whether you have a question about our platform, need help with an order, or just want to say hello — we're here for you.</p>
+    43→<h2>Customer Support</h2>
+    44→<p>Email: support@shopbd.com<br/>Phone: +880 1XXX-XXXXXX<br/>Hours: Saturday–Thursday, 9 AM – 10 PM BST</p>
+    45→<h2>Head Office</h2>
+    46→<p>ShopBD Corporation<br/>Level 12, Bashundhara R/A<br/>Dhaka 1229, Bangladesh</p>
+    47→<h2>Business Inquiries</h2>
+    48→<p>For partnership and vendor onboarding:<br/>Email: business@shopbd.com</p>
+    49→<h2>Report an Issue</h2>
+    50→<p>Found a bug or have a suggestion? Email us at feedback@shopbd.com</p>`,
+    51→            template: 'default',
+    52→            metaTitle: 'Contact ShopBD - We Are Here To Help',
+    53→            metaDescription: 'Contact ShopBD customer support. Email, phone, and office address available.',
+    54→            isActive: true,
+    55→            showInMenu: true,
+    56→            sortOrder: 2,
+    57→          },
+    58→        }),
+    59→        db.cmsPage.create({
+    60→          data: {
+    61→            title: 'Privacy Policy',
+    62→            slug: 'privacy-policy',
+    63→            content: `<h1>Privacy Policy</h1>
+    64→<p>Last updated: January 2025</p>
+    65→<h2>1. Information We Collect</h2>
+    66→<p>We collect information you provide directly, including your name, email, phone number, shipping address, and payment details when you make a purchase or create an account.</p>
+    67→<h2>2. How We Use Your Information</h2>
+    68→<ul>
+    69→<li>To process and fulfill your orders</li>
+    70→<li>To communicate about your purchases</li>
+    71→<li>To improve our platform and services</li>
+    72→<li>To send promotional offers (with your consent)</li>
+    73→</ul>
+    74→<h2>3. Data Protection</h2>
+    75→<p>We implement industry-standard security measures to protect your personal data. All payment information is encrypted and processed through PCI-compliant gateways.</p>
+    76→<h2>4. Cookies</h2>
+    77→<p>We use cookies to enhance your browsing experience, analyze site traffic, and personalize content.</p>
+    78→<h2>5. Third-Party Services</h2>
+    79→<p>We may share data with trusted partners including payment processors (bKash, Nagad, SSLCommerz) and delivery partners (Pathao, RedX, Steadfast) solely to fulfill your orders.</p>`,
+    80→            template: 'fullwidth',
+    81→            metaTitle: 'Privacy Policy - ShopBD',
+    82→            metaDescription: 'Read ShopBD privacy policy to understand how we collect, use, and protect your personal data.',
+    83→            isActive: true,
+    84→            showInMenu: true,
+    85→            sortOrder: 3,
+    86→          },
+    87→        }),
+    88→        db.cmsPage.create({
+    89→          data: {
+    90→            title: 'Terms & Conditions',
+    91→            slug: 'terms-and-conditions',
+    92→            content: `<h1>Terms & Conditions</h1>
+    93→<p>Last updated: January 2025</p>
+    94→<h2>1. Agreement to Terms</h2>
+    95→<p>By accessing and using ShopBD, you agree to be bound by these Terms and Conditions.</p>
+    96→<h2>2. User Accounts</h2>
+    97→<p>You are responsible for maintaining the confidentiality of your account. You must provide accurate and complete information when creating an account.</p>
+    98→<h2>3. Orders & Payments</h2>
+    99→<p>All orders are subject to availability. Prices are listed in BDT and include applicable VAT. We accept bKash, Nagad, Rocket, credit/debit cards, and cash on delivery.</p>
+   100→<h2>4. Returns & Refunds</h2>
+   101→<p>We offer a 7-day return policy for most items. Products must be unused and in original packaging. Refunds are processed within 5-7 business days.</p>
+   102→<h2>5. Vendor Responsibilities</h2>
+   103→<p>Vendors must ensure product authenticity, accurate descriptions, and timely shipping. ShopBD reserves the right to suspend vendors who violate these terms.</p>`,
+   104→            template: 'fullwidth',
+   105→            metaTitle: 'Terms and Conditions - ShopBD',
+   106→            metaDescription: 'Read ShopBD terms and conditions for using our marketplace platform.',
+   107→            isActive: true,
+   108→            showInMenu: true,
+   109→            sortOrder: 4,
+   110→          },
+   111→        }),
+   112→        db.cmsPage.create({
+   113→          data: {
+   114→            title: 'Shipping Policy',
+   115→            slug: 'shipping-policy',
+   116→            content: `<h1>Shipping Policy</h1>
+   117→<h2>Delivery Areas</h2>
+   118→<p>We deliver across all 64 districts of Bangladesh. Delivery times vary by location.</p>
+   119→<h2>Delivery Times</h2>
+   120→<ul>
+   121→<li><strong>Dhaka City:</strong> 1-2 business days</li>
+   122→<li><strong>Chittagong, Sylhet, Rajshahi:</strong> 2-3 business days</li>
+   123→<li><strong>Other Districts:</strong> 3-5 business days</li>
+   124→</ul>
+   125→<h2>Shipping Costs</h2>
+   126→<ul>
+   127→<li>Orders above ৳999: FREE shipping</li>
+   128→<li>Orders below ৳999: Flat rate ৳60 inside Dhaka, ৳120 outside Dhaka</li>
+   129→</ul>
+   130→<h2>Courier Partners</h2>
+   131→<p>We work with Pathao, RedX, Steadfast, and Sundarban Courier for reliable delivery across Bangladesh.</p>`,
+   132→            template: 'sidebar',
+   133→            metaTitle: 'Shipping Policy - ShopBD Delivery Information',
+   134→            metaDescription: 'Learn about ShopBD shipping policy, delivery times, and costs across Bangladesh.',
+   135→            isActive: true,
+   136→            showInMenu: false,
+   137→            sortOrder: 5,
+   138→          },
+   139→        }),
+   140→        db.cmsPage.create({
+   141→          data: {
+   142→            title: 'Return & Refund Policy',
+   143→            slug: 'return-refund-policy',
+   144→            content: `<h1>Return & Refund Policy</h1>
+   145→<h2>7-Day Easy Returns</h2>
+   146→<p>We want you to be completely satisfied with your purchase. If you're not, you can return most items within 7 days of delivery.</p>
+   147→<h2>Eligible Items</h2>
+   148→<ul>
+   149→<li>Items must be unused, unwashed, and in original packaging</li>
+   150→<li>All tags must be attached</li>
+   151→<li>Electronics must be in factory-sealed condition</li>
+   152→</ul>
+   153→<h2>Non-Returnable Items</h2>
+   154→<ul>
+   155→<li>Personal care items</li>
+   156→<li>Perishable goods</li>
+   157→<li>Customized products</li>
+   158→<li>Intimate items</li>
+   159→</ul>
+   160→<h2>Refund Process</h2>
+   161→<p>Refunds are processed within 5-7 business days after we receive and inspect the returned item. Refunds are issued to your original payment method.</p>`,
+   162→            template: 'sidebar',
+   163→            metaTitle: 'Return & Refund Policy - ShopBD',
+   164→            metaDescription: 'ShopBD return and refund policy. Easy 7-day returns on most items.',
+   165→            isActive: true,
+   166→            showInMenu: false,
+   167→            sortOrder: 6,
+   168→          },
+   169→        }),
+   170→        db.cmsPage.create({
+   171→          data: {
+   172→            title: 'Sell on ShopBD',
+   173→            slug: 'sell-on-shopbd',
+   174→            content: `<h1>Become a ShopBD Seller</h1>
+   175→<p>Join 50,000+ vendors who trust ShopBD to grow their business. Start selling today!</p>
+   176→<h2>Why Sell on ShopBD?</h2>
+   177→<ul>
+   178→<li><strong>Massive Reach:</strong> Access millions of active buyers across Bangladesh</li>
+   179→<li><strong>Easy Setup:</strong> List your first product in under 10 minutes</li>
+   180→<li><strong>Secure Payments:</strong> Get paid directly to your bKash or bank account</li>
+   181→<li><strong>Marketing Support:</strong> Benefit from our promotional campaigns and flash deals</li>
+   182→<li><strong>Analytics Dashboard:</strong> Track sales, orders, and customer insights in real-time</li>
+   183→</ul>
+   184→<h2>How to Get Started</h2>
+   185→<ol>
+   186→<li>Register as a vendor</li>
+   187→<li>Complete your store profile</li>
+   188→<li>Upload your product catalog</li>
+   189→<li>Start receiving orders!</li>
+   190→</ol>
+   191→<h2>Commission Structure</h2>
+   192→<p>Our competitive commission rates start from just 5%. No hidden fees, no setup costs.</p>`,
+   193→            template: 'landing',
+   194→            metaTitle: 'Sell on ShopBD - Start Your Online Business',
+   195→            metaDescription: 'Become a ShopBD vendor. Easy setup, secure payments, and millions of customers waiting for your products.',
+   196→            isActive: true,
+   197→            showInMenu: true,
+   198→            sortOrder: 7,
+   199→          },
+   200→        }),
+   201→      ]);
+   202→      results.pages = pages.length;
+   203→    } else {
+   204→      results.pages = existingPages;
+   205→    }
+   206→
+   207→    // ========== SEED BANNERS (6 entries) ==========
+   208→    const existingBanners = await db.banner.count();
+   209→    if (existingBanners === 0) {
+   210→      const banners = await Promise.all([
+   211→        db.banner.create({
+   212→          data: {
+   213→            title: 'Eid Collection 2025',
+   214→            image: 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1200&h=400&fit=crop',
+   215→            link: '/shop?tag=eid-collection',
+   216→            position: 'home_top',
+   217→            target: '_self',
+   218→            isActive: true,
+   219→            sortOrder: 1,
+   220→            startDate: new Date('2025-01-01'),
+   221→            endDate: new Date('2025-04-30'),
+   222→          },
+   223→        }),
+   224→        db.banner.create({
+   225→          data: {
+   226→            title: 'Mega Electronics Sale',
+   227→            image: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=1200&h=400&fit=crop',
+   228→            link: '/shop?category=electronics',
+   229→            position: 'home_top',
+   230→            target: '_self',
+   231→            isActive: true,
+   232→            sortOrder: 2,
+   233→            startDate: new Date('2025-02-01'),
+   234→            endDate: new Date('2025-03-31'),
+   235→          },
+   236→        }),
+   237→        db.banner.create({
+   238→          data: {
+   239→            title: 'Fashion Week Special',
+   240→            image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1200&h=400&fit=crop',
+   241→            link: '/shop?category=fashion',
+   242→            position: 'home_middle',
+   243→            target: '_self',
+   244→            isActive: true,
+   245→            sortOrder: 1,
+   246→          },
+   247→        }),
+   248→        db.banner.create({
+   249→          data: {
+   250→            title: 'Free Shipping Over ৳999',
+   251→            image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200&h=400&fit=crop',
+   252→            link: '/shipping-policy',
+   253→            position: 'home_middle',
+   254→            target: '_self',
+   255→            isActive: true,
+   256→            sortOrder: 2,
+   257→          },
+   258→        }),
+   259→        db.banner.create({
+   260→          data: {
+   261→            title: 'Kitchen Essentials - Up to 40% Off',
+   262→            image: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=1200&h=400&fit=crop',
+   263→            link: '/shop?category=home-kitchen',
+   264→            position: 'sidebar',
+   265→            target: '_self',
+   266→            isActive: true,
+   267→            sortOrder: 1,
+   268→          },
+   269→        }),
+   270→        db.banner.create({
+   271→          data: {
+   272→            title: 'New Seller Program',
+   273→            image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200&h=400&fit=crop',
+   274→            link: '/sell-on-shopbd',
+   275→            position: 'home_top',
+   276→            target: '_blank',
+   277→            isActive: false,
+   278→            sortOrder: 3,
+   279→          },
+   280→        }),
+   281→      ]);
+   282→      results.banners = banners.length;
+   283→    } else {
+   284→      results.banners = existingBanners;
+   285→    }
+   286→
+   287→    // ========== SEED SLIDERS (5 entries) ==========
+   288→    const existingSliders = await db.slider.count();
+   289→    if (existingSliders === 0) {
+   290→      const sliders = await Promise.all([
+   291→        db.slider.create({
+   292→          data: {
+   293→            name: 'Homepage Hero Slider',
+   294→            position: 'home_hero',
+   295→            autoPlay: true,
+   296→            interval: 5000,
+   297→            isActive: true,
+   298→            items: {
+   299→              create: [
+   300→                { title: 'Shop the Latest Trends', image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1400&h=500&fit=crop', link: '/shop?tag=new-arrivals', sortOrder: 0, isActive: true, target: '_self' },
+   301→                { title: 'Premium Electronics', image: 'https://images.unsplash.com/photo-1468495244123-6c6c332eeece?w=1400&h=500&fit=crop', link: '/shop?category=electronics', sortOrder: 1, isActive: true, target: '_self' },
+   302→                { title: 'Beauty & Personal Care', image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=1400&h=500&fit=crop', link: '/shop?category=beauty', sortOrder: 2, isActive: true, target: '_self' },
+   303→                { title: 'Home & Living', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=1400&h=500&fit=crop', link: '/shop?category=home-living', sortOrder: 3, isActive: true, target: '_self' },
+   304→              ],
+   305→            },
+   306→          },
+   307→          include: { items: true },
+   308→        }),
+   309→        db.slider.create({
+   310→          data: {
+   311→            name: 'Seasonal Promotions',
+   312→            position: 'home_mid',
+   313→            autoPlay: true,
+   314→            interval: 4000,
+   315→            isActive: true,
+   316→            items: {
+   317→              create: [
+   318→                { title: 'Winter Collection', image: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1200&h=400&fit=crop', link: '/shop?tag=winter', sortOrder: 0, isActive: true, target: '_self' },
+   319→                { title: 'Pohela Boishakh Specials', image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=1200&h=400&fit=crop', link: '/shop?tag=boishakh', sortOrder: 1, isActive: true, target: '_self' },
+   320→                { title: 'Summer Essentials', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&h=400&fit=crop', link: '/shop?tag=summer', sortOrder: 2, isActive: true, target: '_self' },
+   321→              ],
+   322→            },
+   323→          },
+   324→          include: { items: true },
+   325→        }),
+   326→        db.slider.create({
+   327→          data: {
+   328→            name: 'Brand Showcase',
+   329→            position: 'home_hero',
+   330→            autoPlay: true,
+   331→            interval: 6000,
+   332→            isActive: true,
+   333→            items: {
+   334→              create: [
+   335→                { title: 'Samsung Galaxy Series', image: 'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=1200&h=400&fit=crop', link: '/shop?brand=samsung', sortOrder: 0, isActive: true, target: '_self' },
+   336→                { title: 'Apple Store', image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200&h=400&fit=crop', link: '/shop?brand=apple', sortOrder: 1, isActive: true, target: '_self' },
+   337→                { title: 'Xiaomi Deals', image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=1200&h=400&fit=crop', link: '/shop?brand=xiaomi', sortOrder: 2, isActive: true, target: '_self' },
+   338→              ],
+   339→            },
+   340→          },
+   341→          include: { items: true },
+   342→        }),
+   343→        db.slider.create({
+   344→          data: {
+   345→            name: 'Category Highlights',
+   346→            position: 'category_top',
+   347→            autoPlay: false,
+   348→            interval: 5000,
+   349→            isActive: true,
+   350→            items: {
+   351→              create: [
+   352→                { title: "Men's Fashion", image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1200&h=400&fit=crop', link: '/shop?category=mens-fashion', sortOrder: 0, isActive: true, target: '_self' },
+   353→                { title: "Women's Fashion", image: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=1200&h=400&fit=crop', link: '/shop?category=womens-fashion', sortOrder: 1, isActive: true, target: '_self' },
+   354→              ],
+   355→            },
+   356→          },
+   357→          include: { items: true },
+   358→        }),
+   359→        db.slider.create({
+   360→          data: {
+   361→            name: 'Flash Deal Countdown',
+   362→            position: 'home_hero',
+   363→            autoPlay: true,
+   364→            interval: 3000,
+   365→            isActive: false,
+   366→            items: {
+   367→              create: [
+   368→                { title: 'Flash Deal 1', image: 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1200&h=400&fit=crop', link: '/flash-deals', sortOrder: 0, isActive: true, target: '_self' },
+   369→                { title: 'Flash Deal 2', image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1200&h=400&fit=crop', link: '/flash-deals', sortOrder: 1, isActive: true, target: '_self' },
+   370→              ],
+   371→            },
+   372→          },
+   373→          include: { items: true },
+   374→        }),
+   375→      ]);
+   376→      results.sliders = sliders.length;
+   377→    } else {
+   378→      results.sliders = existingSliders;
+   379→    }
+   380→
+   381→    // ========== SEED MENUS (5 entries) ==========
+   382→    // Note: MenuItem has menuId as required, so children created through the
+   383→    // "children" relation need menuId too. We create menus with flat items first,
+   384→    // then add children separately.
+   385→    const existingMenus = await db.menu.count();
+   386→    if (existingMenus === 0) {
+   387→      // Menu 1: Main Navigation
+   388→      const mainNav = await db.menu.create({
+   389→        data: {
+   390→          name: 'Main Navigation',
+   391→          location: 'header',
+   392→          isActive: true,
+   393→          items: {
+   394→            create: [
+   395→              { label: 'Home', url: '/', target: '_self', sortOrder: 0, isActive: true },
+   396→              { label: 'Shop', url: '/shop', target: '_self', sortOrder: 1, isActive: true },
+   397→              { label: 'Electronics', url: '/shop?category=electronics', target: '_self', sortOrder: 2, isActive: true },
+   398→              { label: 'Fashion', url: '/shop?category=fashion', target: '_self', sortOrder: 3, isActive: true },
+   399→              { label: 'About Us', url: '/about-us', target: '_self', sortOrder: 4, isActive: true },
+   400→              { label: 'Contact', url: '/contact-us', target: '_self', sortOrder: 5, isActive: true },
+   401→            ],
+   402→          },
+   403→        },
+   404→        include: { items: true },
+   405→      });
+   406→      // Add sub-items for Shop, Electronics, Fashion
+   407→      const shopItem = mainNav.items.find(i => i.label === 'Shop');
+   408→      const electronicsItem = mainNav.items.find(i => i.label === 'Electronics');
+   409→      const fashionItem = mainNav.items.find(i => i.label === 'Fashion');
+   410→      if (shopItem) {
+   411→        await db.menuItem.createMany({ data: [
+   412→          { menuId: mainNav.id, parentId: shopItem.id, label: 'All Products', url: '/shop', target: '_self', sortOrder: 0, isActive: true },
+   413→          { menuId: mainNav.id, parentId: shopItem.id, label: 'New Arrivals', url: '/shop?tag=new', target: '_self', sortOrder: 1, isActive: true },
+   414→          { menuId: mainNav.id, parentId: shopItem.id, label: 'Best Sellers', url: '/shop?tag=bestseller', target: '_self', sortOrder: 2, isActive: true },
+   415→          { menuId: mainNav.id, parentId: shopItem.id, label: 'Flash Deals', url: '/shop?tag=deals', target: '_self', sortOrder: 3, isActive: true },
+   416→        ]});
+   417→      }
+   418→      if (electronicsItem) {
+   419→        await db.menuItem.createMany({ data: [
+   420→          { menuId: mainNav.id, parentId: electronicsItem.id, label: 'Smartphones', url: '/shop?category=smartphones', target: '_self', sortOrder: 0, isActive: true },
+   421→          { menuId: mainNav.id, parentId: electronicsItem.id, label: 'Laptops', url: '/shop?category=laptops', target: '_self', sortOrder: 1, isActive: true },
+   422→          { menuId: mainNav.id, parentId: electronicsItem.id, label: 'Accessories', url: '/shop?category=accessories', target: '_self', sortOrder: 2, isActive: true },
+   423→        ]});
+   424→      }
+   425→      if (fashionItem) {
+   426→        await db.menuItem.createMany({ data: [
+   427→          { menuId: mainNav.id, parentId: fashionItem.id, label: "Men's Wear", url: '/shop?category=mens-wear', target: '_self', sortOrder: 0, isActive: true },
+   428→          { menuId: mainNav.id, parentId: fashionItem.id, label: "Women's Wear", url: '/shop?category=womens-wear', target: '_self', sortOrder: 1, isActive: true },
+   429→          { menuId: mainNav.id, parentId: fashionItem.id, label: 'Kids', url: '/shop?category=kids', target: '_self', sortOrder: 2, isActive: true },
+   430→        ]});
+   431→      }
+   432→
+   433→      // Menu 2: Footer Navigation
+   434→      await db.menu.create({
+   435→        data: {
+   436→          name: 'Footer Navigation',
+   437→          location: 'footer',
+   438→          isActive: true,
+   439→          items: {
+   440→            create: [
+   441→              { label: 'About Us', url: '/about-us', target: '_self', sortOrder: 0, isActive: true },
+   442→              { label: 'Contact Us', url: '/contact-us', target: '_self', sortOrder: 1, isActive: true },
+   443→              { label: 'Privacy Policy', url: '/privacy-policy', target: '_self', sortOrder: 2, isActive: true },
+   444→              { label: 'Terms & Conditions', url: '/terms-and-conditions', target: '_self', sortOrder: 3, isActive: true },
+   445→              { label: 'Return Policy', url: '/return-refund-policy', target: '_self', sortOrder: 4, isActive: true },
+   446→              { label: 'Shipping Info', url: '/shipping-policy', target: '_self', sortOrder: 5, isActive: true },
+   447→              { label: 'Sell on ShopBD', url: '/sell-on-shopbd', target: '_self', sortOrder: 6, isActive: true },
+   448→            ],
+   449→          },
+   450→        },
+   451→      });
+   452→
+   453→      // Menu 3: Mobile Menu
+   454→      await db.menu.create({
+   455→        data: {
+   456→          name: 'Mobile Menu',
+   457→          location: 'mobile',
+   458→          isActive: true,
+   459→          items: {
+   460→            create: [
+   461→              { label: 'Home', url: '/', target: '_self', sortOrder: 0, isActive: true },
+   462→              { label: 'Shop', url: '/shop', target: '_self', sortOrder: 1, isActive: true },
+   463→              { label: 'Categories', url: '/categories', target: '_self', sortOrder: 2, isActive: true },
+   464→              { label: 'Deals', url: '/shop?tag=deals', target: '_self', sortOrder: 3, isActive: true },
+   465→              { label: 'My Orders', url: '/customer?tab=orders', target: '_self', sortOrder: 4, isActive: true },
+   466→              { label: 'My Wishlist', url: '/customer?tab=wishlist', target: '_self', sortOrder: 5, isActive: true },
+   467→              { label: 'Support', url: '/support', target: '_self', sortOrder: 6, isActive: true },
+   468→            ],
+   469→          },
+   470→        },
+   471→      });
+   472→
+   473→      // Menu 4: Category Sidebar
+   474→      await db.menu.create({
+   475→        data: {
+   476→          name: 'Category Sidebar',
+   477→          location: 'sidebar',
+   478→          isActive: true,
+   479→          items: {
+   480→            create: [
+   481→              { label: 'Electronics', url: '/shop?category=electronics', target: '_self', sortOrder: 0, isActive: true },
+   482→              { label: 'Fashion', url: '/shop?category=fashion', target: '_self', sortOrder: 1, isActive: true },
+   483→              { label: 'Home & Kitchen', url: '/shop?category=home-kitchen', target: '_self', sortOrder: 2, isActive: true },
+   484→              { label: 'Beauty & Health', url: '/shop?category=beauty-health', target: '_self', sortOrder: 3, isActive: true },
+   485→              { label: 'Sports & Outdoors', url: '/shop?category=sports', target: '_self', sortOrder: 4, isActive: true },
+   486→              { label: 'Books & Stationery', url: '/shop?category=books', target: '_self', sortOrder: 5, isActive: true },
+   487→              { label: 'Baby & Kids', url: '/shop?category=baby-kids', target: '_self', sortOrder: 6, isActive: true },
+   488→              { label: 'Groceries', url: '/shop?category=groceries', target: '_self', sortOrder: 7, isActive: true },
+   489→            ],
+   490→          },
+   491→        },
+   492→      });
+   493→
+   494→      // Menu 5: Vendor Dashboard Menu (inactive)
+   495→      await db.menu.create({
+   496→        data: {
+   497→          name: 'Vendor Dashboard Menu',
+   498→          location: 'sidebar',
+   499→          isActive: false,
+   500→          items: {
+   501→            create: [
+   502→              { label: 'Dashboard', url: '/vendor?tab=dashboard', target: '_self', sortOrder: 0, isActive: true },
+   503→              { label: 'Products', url: '/vendor?tab=products', target: '_self', sortOrder: 1, isActive: true },
+   504→              { label: 'Orders', url: '/vendor?tab=orders', target: '_self', sortOrder: 2, isActive: true },
+   505→              { label: 'Analytics', url: '/vendor?tab=analytics', target: '_self', sortOrder: 3, isActive: true },
+   506→              { label: 'Settings', url: '/vendor?tab=settings', target: '_self', sortOrder: 4, isActive: true },
+   507→            ],
+   508→          },
+   509→        },
+   510→      });
+   511→
+   512→      results.menus = 5;
+   513→    } else {
+   514→      results.menus = existingMenus;
+   515→    }
+   516→
+   517→    // ========== SEED BLOCKS (6 entries) ==========
+   518→    const existingBlocks = await db.cmsBlock.count();
+   519→    if (existingBlocks === 0) {
+   520→      const blocks = await Promise.all([
+   521→        db.cmsBlock.create({
+   522→          data: {
+   523→            name: 'Footer Contact Info',
+   524→            identifier: 'footer-contact',
+   525→            content: `<div class="footer-contact">
+   526→  <h3>Contact Us</h3>
+   527→  <p><strong>Email:</strong> support@shopbd.com</p>
+   528→  <p><strong>Phone:</strong> +880 1XXX-XXXXXX</p>
+   529→  <p><strong>Address:</strong> Level 12, Bashundhara R/A, Dhaka 1229</p>
+   530→</div>`,
+   531→            type: 'html',
+   532→            isActive: true,
+   533→          },
+   534→        }),
+   535→        db.cmsBlock.create({
+   536→          data: {
+   537→            name: 'Welcome Banner',
+   538→            identifier: 'welcome-banner',
+   539→            content: `<div class="welcome-banner" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 2rem; border-radius: 1rem; text-align: center;">
+   540→  <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem;">Welcome to ShopBD!</h2>
+   541→  <p style="font-size: 1rem; opacity: 0.9;">Bangladesh's Premier Online Marketplace — Shop from 50,000+ verified sellers</p>
+   542→  <a href="/shop" style="display: inline-block; margin-top: 1rem; background: white; color: #d97706; padding: 0.5rem 1.5rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;">Start Shopping</a>
+   543→</div>`,
+   544→            type: 'html',
+   545→            isActive: true,
+   546→          },
+   547→        }),
+   548→        db.cmsBlock.create({
+   549→          data: {
+   550→            name: 'Payment Methods',
+   551→            identifier: 'payment-methods',
+   552→            content: `<div class="payment-methods">
+   553→  <h4>We Accept</h4>
+   554→  <div class="payment-icons" style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+   555→    <span style="padding: 0.25rem 0.5rem; background: #E2136E; color: white; border-radius: 4px; font-weight: 600; font-size: 0.75rem;">bKash</span>
+   556→    <span style="padding: 0.25rem 0.5rem; background: #F26522; color: white; border-radius: 4px; font-weight: 600; font-size: 0.75rem;">Nagad</span>
+   557→    <span style="padding: 0.25rem 0.5rem; background: #8C3494; color: white; border-radius: 4px; font-weight: 600; font-size: 0.75rem;">Rocket</span>
+   558→    <span style="padding: 0.25rem 0.5rem; background: #1A1F71; color: white; border-radius: 4px; font-weight: 600; font-size: 0.75rem;">Visa</span>
+   559→    <span style="padding: 0.25rem 0.5rem; background: #EB001B; color: white; border-radius: 4px; font-weight: 600; font-size: 0.75rem;">Mastercard</span>
+   560→    <span style="padding: 0.25rem 0.5rem; background: #003087; color: white; border-radius: 4px; font-weight: 600; font-size: 0.75rem;">PayPal</span>
+   561→  </div>
+   562→</div>`,
+   563→            type: 'html',
+   564→            isActive: true,
+   565→          },
+   566→        }),
+   567→        db.cmsBlock.create({
+   568→          data: {
+   569→            name: 'Trust Badges',
+   570→            identifier: 'trust-badges',
+   571→            content: `<div class="trust-badges" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; text-align: center;">
+   572→  <div style="padding: 1rem;">
+   573→    <div style="font-size: 2rem;">🔒</div>
+   574→    <h4 style="font-size: 0.875rem; margin: 0.5rem 0 0.25rem;">Secure Payments</h4>
+   575→    <p style="font-size: 0.75rem; color: #666;">SSL encrypted</p>
+   576→  </div>
+   577→  <div style="padding: 1rem;">
+   578→    <div style="font-size: 2rem;">🚚</div>
+   579→    <h4 style="font-size: 0.875rem; margin: 0.5rem 0 0.25rem;">Fast Delivery</h4>
+   580→    <p style="font-size: 0.75rem; color: #666;">1-5 business days</p>
+   581→  </div>
+   582→  <div style="padding: 1rem;">
+   583→    <div style="font-size: 2rem;">↩️</div>
+   584→    <h4 style="font-size: 0.875rem; margin: 0.5rem 0 0.25rem;">Easy Returns</h4>
+   585→    <p style="font-size: 0.75rem; color: #666;">7-day return policy</p>
+   586→  </div>
+   587→  <div style="padding: 1rem;">
+   588→    <div style="font-size: 2rem;">💬</div>
+   589→    <h4 style="font-size: 0.875rem; margin: 0.5rem 0 0.25rem;">24/7 Support</h4>
+   590→    <p style="font-size: 0.75rem; color: #666;">Always here to help</p>
+   591→  </div>
+   592→</div>`,
+   593→            type: 'html',
+   594→            isActive: true,
+   595→          },
+   596→        }),
+   597→        db.cmsBlock.create({
+   598→          data: {
+   599→            name: 'Vendor CTA Section',
+   600→            identifier: 'vendor-cta',
+   601→            content: `<div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; padding: 3rem; border-radius: 1rem; text-align: center; margin: 2rem 0;">
+   602→  <h2 style="font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem;">Grow Your Business with ShopBD</h2>
+   603→  <p style="font-size: 1rem; opacity: 0.9; max-width: 600px; margin: 0 auto 1.5rem;">Join 50,000+ sellers who trust ShopBD. Zero setup fees, competitive commissions, and millions of customers.</p>
+   604→  <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+   605→    <a href="/sell-on-shopbd" style="background: white; color: #047857; padding: 0.75rem 2rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Start Selling</a>
+   606→    <a href="/sell-on-shopbd#pricing" style="border: 2px solid white; color: white; padding: 0.75rem 2rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">View Pricing</a>
+   607→  </div>
+   608→</div>`,
+   609→            type: 'html',
+   610→            isActive: true,
+   611→          },
+   612→        }),
+   613→        db.cmsBlock.create({
+   614→          data: {
+   615→            name: 'Store Closure Notice',
+   616→            identifier: 'store-notice',
+   617→            content: '⚠️ Scheduled maintenance on March 15, 2025 from 2:00 AM - 4:00 AM BST. Orders placed during this time will be processed after maintenance.',
+   618→            type: 'text',
+   619→            isActive: false,
+   620→          },
+   621→        }),
+   622→      ]);
+   623→      results.blocks = blocks.length;
+   624→    } else {
+   625→      results.blocks = existingBlocks;
+   626→    }
+   627→
+   628→    return NextResponse.json({
+   629→      success: true,
+   630→      message: 'CMS demo data seeded successfully',
+   631→      data: results,
+   632→    });
+   633→  } catch (error) {
+   634→    console.error('Error seeding CMS data:', error);
+   635→    return NextResponse.json(
+   636→      { success: false, error: 'Failed to seed CMS data', details: error instanceof Error ? error.message : String(error) },
+   637→      { status: 500 }
+   638→    );
+   639→  }
+   640→}
+   641→

@@ -1,6 +1,5 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
 import {
   Search,
   ChevronLeft,
@@ -14,10 +13,29 @@ import {
   Clock,
   Filter,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import React, { useEffect, useState, useCallback } from 'react';
+import { toast } from 'sonner';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -26,26 +44,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Separator } from '@/components/ui/separator';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatPriceShort, formatDate, formatDateTime, getStatusColor, getProductImage } from '@/lib/utils-ecommerce';
 import { useAuthStore } from '@/stores/auth-store';
-import { toast } from 'sonner';
 import type { Order, OrderItem } from '@/types';
 
 const ORDER_STATUSES = ['all', 'pending', 'processing', 'confirmed', 'shipped', 'delivered', 'completed', 'cancelled'];
@@ -495,3 +495,5 @@ export function VendorOrders() {
     </div>
   );
 }
+
+export default VendorOrders;

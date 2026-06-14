@@ -1,0 +1,670 @@
+     1→     1→'use client';
+     2→     2→
+     3→     3→import {
+     4→     4→  FileText,
+     5→     5→  Image as ImageIcon,
+     6→     6→  Sliders,
+     7→     7→  Menu as MenuIcon,
+     8→     8→  LayoutGrid,
+     9→     9→  Plus,
+    10→    10→  Edit,
+    11→    11→  Trash2,
+    12→    12→  Eye,
+    13→    13→  Globe,
+    14→    14→  Search,
+    15→    15→  ExternalLink,
+    16→    16→} from 'lucide-react';
+    17→    17→import React, { useEffect, useState } from 'react';
+    18→    18→import { toast } from 'sonner';
+    19→    19→import { Badge } from '@/components/ui/badge';
+    20→    20→import { Button } from '@/components/ui/button';
+    21→    21→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    22→    22→import {
+    23→    23→  Dialog,
+    24→    24→  DialogContent,
+    25→    25→  DialogDescription,
+    26→    26→  DialogHeader,
+    27→    27→  DialogTitle,
+    28→    28→} from '@/components/ui/dialog';
+    29→    29→import { Input } from '@/components/ui/input';
+    30→    30→import { Label } from '@/components/ui/label';
+    31→    31→import {
+    32→    32→  Select,
+    33→    33→  SelectContent,
+    34→    34→  SelectItem,
+    35→    35→  SelectTrigger,
+    36→    36→  SelectValue,
+    37→    37→} from '@/components/ui/select';
+    38→    38→import { Skeleton } from '@/components/ui/skeleton';
+    39→    39→import { Switch } from '@/components/ui/switch';
+    40→    40→import {
+    41→    41→  Table,
+    42→    42→  TableBody,
+    43→    43→  TableCell,
+    44→    44→  TableHead,
+    45→    45→  TableHeader,
+    46→    46→  TableRow,
+    47→    47→} from '@/components/ui/table';
+    48→    48→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    49→    49→import { Textarea } from '@/components/ui/textarea';
+    50→    50→import { formatDate, getStatusColor } from '@/lib/utils-ecommerce';
+    51→    51→
+    52→    52→type CmsTab = 'pages' | 'banners' | 'sliders' | 'menus' | 'blocks';
+    53→    53→
+    54→    54→export function AdminCms() {
+    55→    55→  const [activeTab, setActiveTab] = useState<CmsTab>('pages');
+    56→    56→  const [pages, setPages] = useState<any[]>([]);
+    57→    57→  const [banners, setBanners] = useState<any[]>([]);
+    58→    58→  const [sliders, setSliders] = useState<any[]>([]);
+    59→    59→  const [menus, setMenus] = useState<any[]>([]);
+    60→    60→  const [blocks, setBlocks] = useState<any[]>([]);
+    61→    61→  const [loading, setLoading] = useState(true);
+    62→    62→  const [dialogOpen, setDialogOpen] = useState(false);
+    63→    63→  const [form, setForm] = useState<Record<string, any>>({});
+    64→    64→
+    65→    65→  useEffect(() => {
+    66→    66→    fetchTabData(activeTab);
+    67→    67→  }, [activeTab]);
+    68→    68→
+    69→    69→  async function fetchTabData(tab: CmsTab) {
+    70→    70→    setLoading(true);
+    71→    71→    try {
+    72→    72→      const endpoints: Record<CmsTab, string> = {
+    73→    73→        pages: '/api/cms/pages',
+    74→    74→        banners: '/api/cms/banners',
+    75→    75→        sliders: '/api/cms/sliders',
+    76→    76→        menus: '/api/cms/menus',
+    77→    77→        blocks: '/api/cms/blocks',
+    78→    78→      };
+    79→    79→      const res = await fetch(endpoints[tab]);
+    80→    80→      if (res.ok) {
+    81→    81→        const json = await res.json();
+    82→    82→        const data = json.data || json.pages || json.banners || json.sliders || json.menus || json.blocks || [];
+    83→    83→        switch (tab) {
+    84→    84→          case 'pages': setPages(data); break;
+    85→    85→          case 'banners': setBanners(data); break;
+    86→    86→          case 'sliders': setSliders(data); break;
+    87→    87→          case 'menus': setMenus(data); break;
+    88→    88→          case 'blocks': setBlocks(data); break;
+    89→    89→        }
+    90→    90→      }
+    91→    91→    } catch (error) {
+    92→    92→      console.error('Failed to fetch CMS data:', error);
+    93→    93→    } finally {
+    94→    94→      setLoading(false);
+    95→    95→    }
+    96→    96→  }
+    97→    97→
+    98→    98→  async function handleDelete(tab: CmsTab, id: string) {
+    99→    99→    if (!confirm('Are you sure you want to delete this item?')) return;
+   100→   100→    try {
+   101→   101→      const endpoints: Record<CmsTab, string> = {
+   102→   102→        pages: `/api/cms/pages/${id}`,
+   103→   103→        banners: `/api/cms/banners/${id}`,
+   104→   104→        sliders: `/api/cms/sliders/${id}`,
+   105→   105→        menus: `/api/cms/menus/${id}`,
+   106→   106→        blocks: `/api/cms/blocks/${id}`,
+   107→   107→      };
+   108→   108→      const res = await fetch(endpoints[tab], { method: 'DELETE' });
+   109→   109→      if (res.ok) {
+   110→   110→        toast.success('Item deleted successfully');
+   111→   111→        fetchTabData(tab);
+   112→   112→      } else {
+   113→   113→        toast.error('Failed to delete item');
+   114→   114→      }
+   115→   115→    } catch {
+   116→   116→      toast.error('Failed to delete item');
+   117→   117→    }
+   118→   118→  }
+   119→   119→
+   120→   120→  function openCreateDialog() {
+   121→   121→    setForm({});
+   122→   122→    setDialogOpen(true);
+   123→   123→  }
+   124→   124→
+   125→   125→  async function handleSavePage() {
+   126→   126→    if (!form.title || !form.slug || !form.content) {
+   127→   127→      toast.error('Title, slug, and content are required');
+   128→   128→      return;
+   129→   129→    }
+   130→   130→    try {
+   131→   131→      const res = await fetch('/api/cms/pages', {
+   132→   132→        method: 'POST',
+   133→   133→        headers: { 'Content-Type': 'application/json' },
+   134→   134→        body: JSON.stringify({
+   135→   135→          title: form.title,
+   136→   136→          slug: form.slug,
+   137→   137→          content: form.content,
+   138→   138→          template: form.template || 'default',
+   139→   139→          metaTitle: form.metaTitle || null,
+   140→   140→          metaDescription: form.metaDescription || null,
+   141→   141→          isActive: form.isActive !== false,
+   142→   142→          showInMenu: form.showInMenu || false,
+   143→   143→        }),
+   144→   144→      });
+   145→   145→      if (res.ok) {
+   146→   146→        toast.success('Page created successfully');
+   147→   147→        setDialogOpen(false);
+   148→   148→        fetchTabData('pages');
+   149→   149→      } else {
+   150→   150→        toast.error('Failed to create page');
+   151→   151→      }
+   152→   152→    } catch {
+   153→   153→      toast.error('Failed to create page');
+   154→   154→    }
+   155→   155→  }
+   156→   156→
+   157→   157→  async function handleSaveBanner() {
+   158→   158→    if (!form.title || !form.image) {
+   159→   159→      toast.error('Title and image URL are required');
+   160→   160→      return;
+   161→   161→    }
+   162→   162→    try {
+   163→   163→      const res = await fetch('/api/cms/banners', {
+   164→   164→        method: 'POST',
+   165→   165→        headers: { 'Content-Type': 'application/json' },
+   166→   166→        body: JSON.stringify({
+   167→   167→          title: form.title,
+   168→   168→          image: form.image,
+   169→   169→          link: form.link || null,
+   170→   170→          position: form.position || 'home_top',
+   171→   171→          isActive: form.isActive !== false,
+   172→   172→        }),
+   173→   173→      });
+   174→   174→      if (res.ok) {
+   175→   175→        toast.success('Banner created successfully');
+   176→   176→        setDialogOpen(false);
+   177→   177→        fetchTabData('banners');
+   178→   178→      } else {
+   179→   179→        toast.error('Failed to create banner');
+   180→   180→      }
+   181→   181→    } catch {
+   182→   182→      toast.error('Failed to create banner');
+   183→   183→    }
+   184→   184→  }
+   185→   185→
+   186→   186→  async function handleSaveBlock() {
+   187→   187→    if (!form.name || !form.identifier || !form.content) {
+   188→   188→      toast.error('Name, identifier, and content are required');
+   189→   189→      return;
+   190→   190→    }
+   191→   191→    try {
+   192→   192→      const res = await fetch('/api/cms/blocks', {
+   193→   193→        method: 'POST',
+   194→   194→        headers: { 'Content-Type': 'application/json' },
+   195→   195→        body: JSON.stringify({
+   196→   196→          name: form.name,
+   197→   197→          identifier: form.identifier,
+   198→   198→          content: form.content,
+   199→   199→          type: form.type || 'html',
+   200→   200→          isActive: form.isActive !== false,
+   201→   201→        }),
+   202→   202→      });
+   203→   203→      if (res.ok) {
+   204→   204→        toast.success('Block created successfully');
+   205→   205→        setDialogOpen(false);
+   206→   206→        fetchTabData('blocks');
+   207→   207→      } else {
+   208→   208→        toast.error('Failed to create block');
+   209→   209→      }
+   210→   210→    } catch {
+   211→   211→      toast.error('Failed to create block');
+   212→   212→    }
+   213→   213→  }
+   214→   214→
+   215→   215→  return (
+   216→   216→    <div className="p-4 lg:p-6 space-y-6">
+   217→   217→      <div className="flex items-center justify-between">
+   218→   218→        <div>
+   219→   219→          <h1 className="text-2xl font-bold tracking-tight">CMS</h1>
+   220→   220→          <p className="text-muted-foreground">Manage pages, banners, sliders, menus, and blocks</p>
+   221→   221→        </div>
+   222→   222→        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={openCreateDialog}>
+   223→   223→          <Plus className="mr-2 size-4" />
+   224→   224→          Create New
+   225→   225→        </Button>
+   226→   226→      </div>
+   227→   227→
+   228→   228→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as CmsTab)}>
+   229→   229→        <TabsList>
+   230→   230→          <TabsTrigger value="pages" className="gap-1.5"><FileText className="size-3.5" /> Pages</TabsTrigger>
+   231→   231→          <TabsTrigger value="banners" className="gap-1.5"><ImageIcon className="size-3.5" /> Banners</TabsTrigger>
+   232→   232→          <TabsTrigger value="sliders" className="gap-1.5"><Sliders className="size-3.5" /> Sliders</TabsTrigger>
+   233→   233→          <TabsTrigger value="menus" className="gap-1.5"><MenuIcon className="size-3.5" /> Menus</TabsTrigger>
+   234→   234→          <TabsTrigger value="blocks" className="gap-1.5"><LayoutGrid className="size-3.5" /> Blocks</TabsTrigger>
+   235→   235→        </TabsList>
+   236→   236→
+   237→   237→        {/* Pages Tab */}
+   238→   238→        <TabsContent value="pages" className="mt-4">
+   239→   239→          <Card>
+   240→   240→            <CardContent className="p-0">
+   241→   241→              <Table>
+   242→   242→                <TableHeader>
+   243→   243→                  <TableRow>
+   244→   244→                    <TableHead>Title</TableHead>
+   245→   245→                    <TableHead>Slug</TableHead>
+   246→   246→                    <TableHead>Template</TableHead>
+   247→   247→                    <TableHead>Status</TableHead>
+   248→   248→                    <TableHead>In Menu</TableHead>
+   249→   249→                    <TableHead>Updated</TableHead>
+   250→   250→                    <TableHead className="w-[80px]">Actions</TableHead>
+   251→   251→                  </TableRow>
+   252→   252→                </TableHeader>
+   253→   253→                <TableBody>
+   254→   254→                  {loading ? (
+   255→   255→                    Array.from({ length: 3 }).map((_, i) => (
+   256→   256→                      <TableRow key={i}>
+   257→   257→                        {Array.from({ length: 7 }).map((_, j) => (
+   258→   258→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   259→   259→                        ))}
+   260→   260→                      </TableRow>
+   261→   261→                    ))
+   262→   262→                  ) : pages.length === 0 ? (
+   263→   263→                    <TableRow>
+   264→   264→                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No pages yet</TableCell>
+   265→   265→                    </TableRow>
+   266→   266→                  ) : (
+   267→   267→                    pages.map((page) => (
+   268→   268→                      <TableRow key={page.id}>
+   269→   269→                        <TableCell className="font-medium text-sm">{page.title}</TableCell>
+   270→   270→                        <TableCell className="text-sm font-mono text-muted-foreground">/{page.slug}</TableCell>
+   271→   271→                        <TableCell className="text-sm capitalize">{page.template || 'default'}</TableCell>
+   272→   272→                        <TableCell>
+   273→   273→                          <Badge variant="secondary" className={`text-xs ${getStatusColor(page.isActive ? 'active' : 'inactive')}`}>
+   274→   274→                            {page.isActive ? 'Active' : 'Inactive'}
+   275→   275→                          </Badge>
+   276→   276→                        </TableCell>
+   277→   277→                        <TableCell>
+   278→   278→                          {page.showInMenu ? (
+   279→   279→                            <Badge variant="secondary" className="text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400">Yes</Badge>
+   280→   280→                          ) : (
+   281→   281→                            <span className="text-sm text-muted-foreground">No</span>
+   282→   282→                          )}
+   283→   283→                        </TableCell>
+   284→   284→                        <TableCell className="text-sm text-muted-foreground">{formatDate(page.updatedAt || page.createdAt)}</TableCell>
+   285→   285→                        <TableCell>
+   286→   286→                          <div className="flex items-center gap-1">
+   287→   287→                            <Button variant="ghost" size="icon" className="size-7">
+   288→   288→                              <Eye className="size-3.5" />
+   289→   289→                            </Button>
+   290→   290→                            <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete('pages', page.id)}>
+   291→   291→                              <Trash2 className="size-3.5" />
+   292→   292→                            </Button>
+   293→   293→                          </div>
+   294→   294→                        </TableCell>
+   295→   295→                      </TableRow>
+   296→   296→                    ))
+   297→   297→                  )}
+   298→   298→                </TableBody>
+   299→   299→              </Table>
+   300→   300→            </CardContent>
+   301→   301→          </Card>
+   302→   302→        </TabsContent>
+   303→   303→
+   304→   304→        {/* Banners Tab */}
+   305→   305→        <TabsContent value="banners" className="mt-4">
+   306→   306→          <Card>
+   307→   307→            <CardContent className="p-0">
+   308→   308→              <Table>
+   309→   309→                <TableHeader>
+   310→   310→                  <TableRow>
+   311→   311→                    <TableHead>Title</TableHead>
+   312→   312→                    <TableHead>Position</TableHead>
+   313→   313→                    <TableHead>Target</TableHead>
+   314→   314→                    <TableHead>Status</TableHead>
+   315→   315→                    <TableHead>Sort Order</TableHead>
+   316→   316→                    <TableHead className="w-[80px]">Actions</TableHead>
+   317→   317→                  </TableRow>
+   318→   318→                </TableHeader>
+   319→   319→                <TableBody>
+   320→   320→                  {loading ? (
+   321→   321→                    Array.from({ length: 3 }).map((_, i) => (
+   322→   322→                      <TableRow key={i}>
+   323→   323→                        {Array.from({ length: 6 }).map((_, j) => (
+   324→   324→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   325→   325→                        ))}
+   326→   326→                      </TableRow>
+   327→   327→                    ))
+   328→   328→                  ) : banners.length === 0 ? (
+   329→   329→                    <TableRow>
+   330→   330→                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No banners yet</TableCell>
+   331→   331→                    </TableRow>
+   332→   332→                  ) : (
+   333→   333→                    banners.map((banner) => (
+   334→   334→                      <TableRow key={banner.id}>
+   335→   335→                        <TableCell className="font-medium text-sm">{banner.title}</TableCell>
+   336→   336→                        <TableCell className="text-sm capitalize">{banner.position}</TableCell>
+   337→   337→                        <TableCell className="text-sm capitalize">{banner.target || '_self'}</TableCell>
+   338→   338→                        <TableCell>
+   339→   339→                          <Badge variant="secondary" className={`text-xs ${getStatusColor(banner.isActive ? 'active' : 'inactive')}`}>
+   340→   340→                            {banner.isActive ? 'Active' : 'Inactive'}
+   341→   341→                          </Badge>
+   342→   342→                        </TableCell>
+   343→   343→                        <TableCell className="text-sm">{banner.sortOrder}</TableCell>
+   344→   344→                        <TableCell>
+   345→   345→                          <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete('banners', banner.id)}>
+   346→   346→                            <Trash2 className="size-3.5" />
+   347→   347→                          </Button>
+   348→   348→                        </TableCell>
+   349→   349→                      </TableRow>
+   350→   350→                    ))
+   351→   351→                  )}
+   352→   352→                </TableBody>
+   353→   353→              </Table>
+   354→   354→            </CardContent>
+   355→   355→          </Card>
+   356→   356→        </TabsContent>
+   357→   357→
+   358→   358→        {/* Sliders Tab */}
+   359→   359→        <TabsContent value="sliders" className="mt-4">
+   360→   360→          <Card>
+   361→   361→            <CardContent className="p-0">
+   362→   362→              <Table>
+   363→   363→                <TableHeader>
+   364→   364→                  <TableRow>
+   365→   365→                    <TableHead>Name</TableHead>
+   366→   366→                    <TableHead>Position</TableHead>
+   367→   367→                    <TableHead>Items</TableHead>
+   368→   368→                    <TableHead>Auto Play</TableHead>
+   369→   369→                    <TableHead>Status</TableHead>
+   370→   370→                    <TableHead className="w-[80px]">Actions</TableHead>
+   371→   371→                  </TableRow>
+   372→   372→                </TableHeader>
+   373→   373→                <TableBody>
+   374→   374→                  {loading ? (
+   375→   375→                    Array.from({ length: 3 }).map((_, i) => (
+   376→   376→                      <TableRow key={i}>
+   377→   377→                        {Array.from({ length: 6 }).map((_, j) => (
+   378→   378→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   379→   379→                        ))}
+   380→   380→                      </TableRow>
+   381→   381→                    ))
+   382→   382→                  ) : sliders.length === 0 ? (
+   383→   383→                    <TableRow>
+   384→   384→                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No sliders yet</TableCell>
+   385→   385→                    </TableRow>
+   386→   386→                  ) : (
+   387→   387→                    sliders.map((slider) => (
+   388→   388→                      <TableRow key={slider.id}>
+   389→   389→                        <TableCell className="font-medium text-sm">{slider.name}</TableCell>
+   390→   390→                        <TableCell className="text-sm capitalize">{slider.position}</TableCell>
+   391→   391→                        <TableCell className="text-sm">{slider.items?.length || 0} items</TableCell>
+   392→   392→                        <TableCell>
+   393→   393→                          {slider.autoPlay ? (
+   394→   394→                            <Badge variant="secondary" className="text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400">Yes</Badge>
+   395→   395→                          ) : (
+   396→   396→                            <span className="text-sm text-muted-foreground">No</span>
+   397→   397→                          )}
+   398→   398→                        </TableCell>
+   399→   399→                        <TableCell>
+   400→   400→                          <Badge variant="secondary" className={`text-xs ${getStatusColor(slider.isActive ? 'active' : 'inactive')}`}>
+   401→   401→                            {slider.isActive ? 'Active' : 'Inactive'}
+   402→   402→                          </Badge>
+   403→   403→                        </TableCell>
+   404→   404→                        <TableCell>
+   405→   405→                          <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete('sliders', slider.id)}>
+   406→   406→                            <Trash2 className="size-3.5" />
+   407→   407→                          </Button>
+   408→   408→                        </TableCell>
+   409→   409→                      </TableRow>
+   410→   410→                    ))
+   411→   411→                  )}
+   412→   412→                </TableBody>
+   413→   413→              </Table>
+   414→   414→            </CardContent>
+   415→   415→          </Card>
+   416→   416→        </TabsContent>
+   417→   417→
+   418→   418→        {/* Menus Tab */}
+   419→   419→        <TabsContent value="menus" className="mt-4">
+   420→   420→          <Card>
+   421→   421→            <CardContent className="p-0">
+   422→   422→              <Table>
+   423→   423→                <TableHeader>
+   424→   424→                  <TableRow>
+   425→   425→                    <TableHead>Name</TableHead>
+   426→   426→                    <TableHead>Location</TableHead>
+   427→   427→                    <TableHead>Items</TableHead>
+   428→   428→                    <TableHead>Status</TableHead>
+   429→   429→                    <TableHead className="w-[80px]">Actions</TableHead>
+   430→   430→                  </TableRow>
+   431→   431→                </TableHeader>
+   432→   432→                <TableBody>
+   433→   433→                  {loading ? (
+   434→   434→                    Array.from({ length: 3 }).map((_, i) => (
+   435→   435→                      <TableRow key={i}>
+   436→   436→                        {Array.from({ length: 5 }).map((_, j) => (
+   437→   437→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   438→   438→                        ))}
+   439→   439→                      </TableRow>
+   440→   440→                    ))
+   441→   441→                  ) : menus.length === 0 ? (
+   442→   442→                    <TableRow>
+   443→   443→                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No menus yet</TableCell>
+   444→   444→                    </TableRow>
+   445→   445→                  ) : (
+   446→   446→                    menus.map((menu) => (
+   447→   447→                      <TableRow key={menu.id}>
+   448→   448→                        <TableCell className="font-medium text-sm">{menu.name}</TableCell>
+   449→   449→                        <TableCell className="text-sm capitalize">{menu.location}</TableCell>
+   450→   450→                        <TableCell className="text-sm">{menu.items?.length || 0} items</TableCell>
+   451→   451→                        <TableCell>
+   452→   452→                          <Badge variant="secondary" className={`text-xs ${getStatusColor(menu.isActive ? 'active' : 'inactive')}`}>
+   453→   453→                            {menu.isActive ? 'Active' : 'Inactive'}
+   454→   454→                          </Badge>
+   455→   455→                        </TableCell>
+   456→   456→                        <TableCell>
+   457→   457→                          <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete('menus', menu.id)}>
+   458→   458→                            <Trash2 className="size-3.5" />
+   459→   459→                          </Button>
+   460→   460→                        </TableCell>
+   461→   461→                      </TableRow>
+   462→   462→                    ))
+   463→   463→                  )}
+   464→   464→                </TableBody>
+   465→   465→              </Table>
+   466→   466→            </CardContent>
+   467→   467→          </Card>
+   468→   468→        </TabsContent>
+   469→   469→
+   470→   470→        {/* Blocks Tab */}
+   471→   471→        <TabsContent value="blocks" className="mt-4">
+   472→   472→          <Card>
+   473→   473→            <CardContent className="p-0">
+   474→   474→              <Table>
+   475→   475→                <TableHeader>
+   476→   476→                  <TableRow>
+   477→   477→                    <TableHead>Name</TableHead>
+   478→   478→                    <TableHead>Identifier</TableHead>
+   479→   479→                    <TableHead>Type</TableHead>
+   480→   480→                    <TableHead>Status</TableHead>
+   481→   481→                    <TableHead>Created</TableHead>
+   482→   482→                    <TableHead className="w-[80px]">Actions</TableHead>
+   483→   483→                  </TableRow>
+   484→   484→                </TableHeader>
+   485→   485→                <TableBody>
+   486→   486→                  {loading ? (
+   487→   487→                    Array.from({ length: 3 }).map((_, i) => (
+   488→   488→                      <TableRow key={i}>
+   489→   489→                        {Array.from({ length: 6 }).map((_, j) => (
+   490→   490→                          <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
+   491→   491→                        ))}
+   492→   492→                      </TableRow>
+   493→   493→                    ))
+   494→   494→                  ) : blocks.length === 0 ? (
+   495→   495→                    <TableRow>
+   496→   496→                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No blocks yet</TableCell>
+   497→   497→                    </TableRow>
+   498→   498→                  ) : (
+   499→   499→                    blocks.map((block) => (
+   500→   500→                      <TableRow key={block.id}>
+   501→   501→                        <TableCell className="font-medium text-sm">{block.name}</TableCell>
+   502→   502→                        <TableCell className="text-sm font-mono text-muted-foreground">{block.identifier}</TableCell>
+   503→   503→                        <TableCell className="text-sm capitalize">{block.type}</TableCell>
+   504→   504→                        <TableCell>
+   505→   505→                          <Badge variant="secondary" className={`text-xs ${getStatusColor(block.isActive ? 'active' : 'inactive')}`}>
+   506→   506→                            {block.isActive ? 'Active' : 'Inactive'}
+   507→   507→                          </Badge>
+   508→   508→                        </TableCell>
+   509→   509→                        <TableCell className="text-sm text-muted-foreground">{formatDate(block.createdAt)}</TableCell>
+   510→   510→                        <TableCell>
+   511→   511→                          <div className="flex items-center gap-1">
+   512→   512→                            <Button variant="ghost" size="icon" className="size-7">
+   513→   513→                              <Eye className="size-3.5" />
+   514→   514→                            </Button>
+   515→   515→                            <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete('blocks', block.id)}>
+   516→   516→                              <Trash2 className="size-3.5" />
+   517→   517→                            </Button>
+   518→   518→                          </div>
+   519→   519→                        </TableCell>
+   520→   520→                      </TableRow>
+   521→   521→                    ))
+   522→   522→                  )}
+   523→   523→                </TableBody>
+   524→   524→              </Table>
+   525→   525→            </CardContent>
+   526→   526→          </Card>
+   527→   527→        </TabsContent>
+   528→   528→      </Tabs>
+   529→   529→
+   530→   530→      {/* Create Dialog */}
+   531→   531→      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+   532→   532→        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+   533→   533→          <DialogHeader>
+   534→   534→            <DialogTitle>Create {activeTab.slice(0, -1).charAt(0).toUpperCase() + activeTab.slice(0, -1).slice(1)}</DialogTitle>
+   535→   535→            <DialogDescription>Add a new {activeTab.slice(0, -1)} to your store</DialogDescription>
+   536→   536→          </DialogHeader>
+   537→   537→          <div className="space-y-4">
+   538→   538→            {activeTab === 'pages' && (
+   539→   539→              <>
+   540→   540→                <div className="space-y-2">
+   541→   541→                  <Label>Title *</Label>
+   542→   542→                  <Input value={form.title || ''} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Page title" />
+   543→   543→                </div>
+   544→   544→                <div className="space-y-2">
+   545→   545→                  <Label>Slug *</Label>
+   546→   546→                  <Input value={form.slug || ''} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="page-slug" />
+   547→   547→                </div>
+   548→   548→                <div className="space-y-2">
+   549→   549→                  <Label>Content *</Label>
+   550→   550→                  <Textarea value={form.content || ''} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="Page content (HTML)" rows={6} />
+   551→   551→                </div>
+   552→   552→                <div className="grid grid-cols-2 gap-3">
+   553→   553→                  <div className="space-y-2">
+   554→   554→                    <Label>Template</Label>
+   555→   555→                    <Select value={form.template || 'default'} onValueChange={(v) => setForm({ ...form, template: v })}>
+   556→   556→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   557→   557→                      <SelectContent>
+   558→   558→                        <SelectItem value="default">Default</SelectItem>
+   559→   559→                        <SelectItem value="fullwidth">Full Width</SelectItem>
+   560→   560→                        <SelectItem value="sidebar">With Sidebar</SelectItem>
+   561→   561→                      </SelectContent>
+   562→   562→                    </Select>
+   563→   563→                  </div>
+   564→   564→                  <div className="space-y-2">
+   565→   565→                    <Label>Meta Title</Label>
+   566→   566→                    <Input value={form.metaTitle || ''} onChange={(e) => setForm({ ...form, metaTitle: e.target.value })} placeholder="SEO title" />
+   567→   567→                  </div>
+   568→   568→                </div>
+   569→   569→                <div className="flex items-center gap-4">
+   570→   570→                  <div className="flex items-center gap-2">
+   571→   571→                    <Switch checked={form.isActive !== false} onCheckedChange={(c) => setForm({ ...form, isActive: c })} />
+   572→   572→                    <Label>Active</Label>
+   573→   573→                  </div>
+   574→   574→                  <div className="flex items-center gap-2">
+   575→   575→                    <Switch checked={form.showInMenu || false} onCheckedChange={(c) => setForm({ ...form, showInMenu: c })} />
+   576→   576→                    <Label>Show in Menu</Label>
+   577→   577→                  </div>
+   578→   578→                </div>
+   579→   579→                <div className="flex justify-end gap-2">
+   580→   580→                  <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+   581→   581→                  <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSavePage}>Create Page</Button>
+   582→   582→                </div>
+   583→   583→              </>
+   584→   584→            )}
+   585→   585→            {activeTab === 'banners' && (
+   586→   586→              <>
+   587→   587→                <div className="space-y-2">
+   588→   588→                  <Label>Title *</Label>
+   589→   589→                  <Input value={form.title || ''} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Banner title" />
+   590→   590→                </div>
+   591→   591→                <div className="space-y-2">
+   592→   592→                  <Label>Image URL *</Label>
+   593→   593→                  <Input value={form.image || ''} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="https://..." />
+   594→   594→                </div>
+   595→   595→                <div className="space-y-2">
+   596→   596→                  <Label>Link URL</Label>
+   597→   597→                  <Input value={form.link || ''} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="https://..." />
+   598→   598→                </div>
+   599→   599→                <div className="space-y-2">
+   600→   600→                  <Label>Position</Label>
+   601→   601→                  <Select value={form.position || 'home_top'} onValueChange={(v) => setForm({ ...form, position: v })}>
+   602→   602→                    <SelectTrigger><SelectValue /></SelectTrigger>
+   603→   603→                    <SelectContent>
+   604→   604→                      <SelectItem value="home_top">Home Top</SelectItem>
+   605→   605→                      <SelectItem value="home_bottom">Home Bottom</SelectItem>
+   606→   606→                      <SelectItem value="sidebar">Sidebar</SelectItem>
+   607→   607→                      <SelectItem value="category_top">Category Top</SelectItem>
+   608→   608→                    </SelectContent>
+   609→   609→                  </Select>
+   610→   610→                </div>
+   611→   611→                <div className="flex items-center gap-2">
+   612→   612→                  <Switch checked={form.isActive !== false} onCheckedChange={(c) => setForm({ ...form, isActive: c })} />
+   613→   613→                  <Label>Active</Label>
+   614→   614→                </div>
+   615→   615→                <div className="flex justify-end gap-2">
+   616→   616→                  <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+   617→   617→                  <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSaveBanner}>Create Banner</Button>
+   618→   618→                </div>
+   619→   619→              </>
+   620→   620→            )}
+   621→   621→            {activeTab === 'blocks' && (
+   622→   622→              <>
+   623→   623→                <div className="space-y-2">
+   624→   624→                  <Label>Name *</Label>
+   625→   625→                  <Input value={form.name || ''} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Block name" />
+   626→   626→                </div>
+   627→   627→                <div className="space-y-2">
+   628→   628→                  <Label>Identifier *</Label>
+   629→   629→                  <Input value={form.identifier || ''} onChange={(e) => setForm({ ...form, identifier: e.target.value })} placeholder="block-identifier" />
+   630→   630→                </div>
+   631→   631→                <div className="space-y-2">
+   632→   632→                  <Label>Type</Label>
+   633→   633→                  <Select value={form.type || 'html'} onValueChange={(v) => setForm({ ...form, type: v })}>
+   634→   634→                    <SelectTrigger><SelectValue /></SelectTrigger>
+   635→   635→                    <SelectContent>
+   636→   636→                      <SelectItem value="html">HTML</SelectItem>
+   637→   637→                      <SelectItem value="text">Text</SelectItem>
+   638→   638→                      <SelectItem value="markdown">Markdown</SelectItem>
+   639→   639→                    </SelectContent>
+   640→   640→                  </Select>
+   641→   641→                </div>
+   642→   642→                <div className="space-y-2">
+   643→   643→                  <Label>Content *</Label>
+   644→   644→                  <Textarea value={form.content || ''} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="Block content" rows={6} />
+   645→   645→                </div>
+   646→   646→                <div className="flex items-center gap-2">
+   647→   647→                  <Switch checked={form.isActive !== false} onCheckedChange={(c) => setForm({ ...form, isActive: c })} />
+   648→   648→                  <Label>Active</Label>
+   649→   649→                </div>
+   650→   650→                <div className="flex justify-end gap-2">
+   651→   651→                  <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+   652→   652→                  <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSaveBlock}>Create Block</Button>
+   653→   653→                </div>
+   654→   654→              </>
+   655→   655→            )}
+   656→   656→            {(activeTab === 'sliders' || activeTab === 'menus') && (
+   657→   657→              <div className="text-center py-8 text-muted-foreground">
+   658→   658→                <p className="text-sm">Complex {activeTab} creation is available through the API.</p>
+   659→   659→                <p className="text-xs mt-1">Use the API endpoint: /api/cms/{activeTab}</p>
+   660→   660→              </div>
+   661→   661→            )}
+   662→   662→          </div>
+   663→   663→        </DialogContent>
+   664→   664→      </Dialog>
+   665→   665→    </div>
+   666→   666→  );
+   667→   667→}
+   668→   668→
+   669→   669→export default AdminCms;
+   670→   670→

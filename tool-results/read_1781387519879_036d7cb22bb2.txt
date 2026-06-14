@@ -1,0 +1,1040 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Shield,
+     5→  Zap,
+     6→  RefreshCw,
+     7→  Server,
+     8→  AlertTriangle,
+     9→  CheckCircle,
+    10→  Activity,
+    11→  ArrowRightLeft,
+    12→  Clock,
+    13→  RotateCcw,
+    14→  Power,
+    15→  Heart,
+    16→} from 'lucide-react';
+    17→import React, { useState } from 'react';
+    18→import { toast } from 'sonner';
+    19→import { Alert, AlertDescription } from '@/components/ui/alert';
+    20→import { Badge } from '@/components/ui/badge';
+    21→import { Button } from '@/components/ui/button';
+    22→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+    23→import { Input } from '@/components/ui/input';
+    24→import { Label } from '@/components/ui/label';
+    25→import { Progress } from '@/components/ui/progress';
+    26→import { Switch } from '@/components/ui/switch';
+    27→import {
+    28→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    29→} from '@/components/ui/table';
+    30→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    31→
+    32→type ReliabilityTab = 'disaster-recovery' | 'circuit-breakers' | 'failover';
+    33→
+    34→// ==================== DEMO DATA ====================
+    35→
+    36→const drStatusData = {
+    37→  lastBackup: '2 min ago',
+    38→  lastTest: '7 days ago',
+    39→  rpo: '5 min',
+    40→  rto: '15 min',
+    41→  backupHealth: 98,
+    42→};
+    43→
+    44→interface DRStrategy {
+    45→  id: string;
+    46→  name: string;
+    47→  rpo: string;
+    48→  rto: string;
+    49→  strategy: 'backup' | 'replication' | 'active-active' | 'active-passive';
+    50→  backupFrequency: string;
+    51→  retention: string;
+    52→  lastBackup: string;
+    53→  lastTest: string;
+    54→  status: 'healthy' | 'warning' | 'critical';
+    55→}
+    56→
+    57→const drStrategies: DRStrategy[] = [
+    58→  {
+    59→    id: 'dr-1',
+    60→    name: 'Primary DB Cluster',
+    61→    rpo: '5 min',
+    62→    rto: '15 min',
+    63→    strategy: 'active-passive',
+    64→    backupFrequency: 'Every 5 min',
+    65→    retention: '30 days',
+    66→    lastBackup: '2 min ago',
+    67→    lastTest: '7 days ago',
+    68→    status: 'healthy',
+    69→  },
+    70→  {
+    71→    id: 'dr-2',
+    72→    name: 'Product Catalog',
+    73→    rpo: '1 min',
+    74→    rto: '5 min',
+    75→    strategy: 'active-active',
+    76→    backupFrequency: 'Continuous',
+    77→    retention: '90 days',
+    78→    lastBackup: '1 min ago',
+    79→    lastTest: '3 days ago',
+    80→    status: 'healthy',
+    81→  },
+    82→  {
+    83→    id: 'dr-3',
+    84→    name: 'Order Pipeline',
+    85→    rpo: '0 min',
+    86→    rto: '30 sec',
+    87→    strategy: 'replication',
+    88→    backupFrequency: 'Real-time',
+    89→    retention: '1 year',
+    90→    lastBackup: '0 min ago',
+    91→    lastTest: '1 day ago',
+    92→    status: 'healthy',
+    93→  },
+    94→  {
+    95→    id: 'dr-4',
+    96→    name: 'Analytics Warehouse',
+    97→    rpo: '1 hour',
+    98→    rto: '2 hours',
+    99→    strategy: 'backup',
+   100→    backupFrequency: 'Hourly',
+   101→    retention: '90 days',
+   102→    lastBackup: '45 min ago',
+   103→    lastTest: '14 days ago',
+   104→    status: 'warning',
+   105→  },
+   106→];
+   107→
+   108→interface BackupHistoryEntry {
+   109→  id: string;
+   110→  timestamp: string;
+   111→  target: string;
+   112→  type: string;
+   113→  size: string;
+   114→  duration: string;
+   115→  status: 'completed' | 'failed' | 'in-progress';
+   116→}
+   117→
+   118→const backupHistory: BackupHistoryEntry[] = [
+   119→  { id: 'bh-1', timestamp: '2025-01-15 14:32:00', target: 'Primary DB Cluster', type: 'Incremental', size: '2.4 GB', duration: '45s', status: 'completed' },
+   120→  { id: 'bh-2', timestamp: '2025-01-15 14:27:00', target: 'Product Catalog', type: 'Full Sync', size: '890 MB', duration: '12s', status: 'completed' },
+   121→  { id: 'bh-3', timestamp: '2025-01-15 14:22:00', target: 'Order Pipeline', type: 'Snapshot', size: '1.1 GB', duration: '8s', status: 'completed' },
+   122→  { id: 'bh-4', timestamp: '2025-01-15 13:45:00', target: 'Analytics Warehouse', type: 'Incremental', size: '5.6 GB', duration: '3m 22s', status: 'completed' },
+   123→  { id: 'bh-5', timestamp: '2025-01-15 13:00:00', target: 'Primary DB Cluster', type: 'Full Backup', size: '18.2 GB', duration: '4m 15s', status: 'completed' },
+   124→  { id: 'bh-6', timestamp: '2025-01-15 12:00:00', target: 'Analytics Warehouse', type: 'Incremental', size: '5.1 GB', duration: '3m 18s', status: 'failed' },
+   125→];
+   126→
+   127→type CircuitState = 'closed' | 'open' | 'half_open';
+   128→
+   129→interface CircuitBreakerService {
+   130→  id: string;
+   131→  name: string;
+   132→  state: CircuitState;
+   133→  failureCount: number;
+   134→  successCount: number;
+   135→  lastFailureTime: string | null;
+   136→  threshold: number;
+   137→  errorRate: number;
+   138→}
+   139→
+   140→const initialCircuitBreakers: CircuitBreakerService[] = [
+   141→  { id: 'cb-1', name: 'Auth Service', state: 'closed', failureCount: 0, successCount: 12450, lastFailureTime: null, threshold: 10, errorRate: 0 },
+   142→  { id: 'cb-2', name: 'Tenant Service', state: 'closed', failureCount: 2, successCount: 8920, lastFailureTime: '5 min ago', threshold: 10, errorRate: 0.02 },
+   143→  { id: 'cb-3', name: 'Product Service', state: 'half_open', failureCount: 8, successCount: 15230, lastFailureTime: '1 min ago', threshold: 10, errorRate: 0.05 },
+   144→  { id: 'cb-4', name: 'Order Service', state: 'closed', failureCount: 1, successCount: 9870, lastFailureTime: '15 min ago', threshold: 10, errorRate: 0.01 },
+   145→  { id: 'cb-5', name: 'Payment Service', state: 'open', failureCount: 15, successCount: 7650, lastFailureTime: '30 sec ago', threshold: 10, errorRate: 0.2 },
+   146→  { id: 'cb-6', name: 'Inventory Service', state: 'closed', failureCount: 0, successCount: 11200, lastFailureTime: null, threshold: 10, errorRate: 0 },
+   147→  { id: 'cb-7', name: 'AI Service', state: 'half_open', failureCount: 6, successCount: 3400, lastFailureTime: '3 min ago', threshold: 5, errorRate: 0.15 },
+   148→  { id: 'cb-8', name: 'Notification Service', state: 'closed', failureCount: 1, successCount: 21800, lastFailureTime: '2 hours ago', threshold: 15, errorRate: 0.005 },
+   149→  { id: 'cb-9', name: 'Analytics Service', state: 'closed', failureCount: 3, successCount: 5600, lastFailureTime: '45 min ago', threshold: 10, errorRate: 0.05 },
+   150→];
+   151→
+   152→interface FailoverRegion {
+   153→  id: string;
+   154→  name: string;
+   155→  role: 'primary' | 'secondary';
+   156→  status: 'active' | 'standby' | 'syncing';
+   157→  latency: string;
+   158→  uptime: string;
+   159→  health: number;
+   160→}
+   161→
+   162→const regions: FailoverRegion[] = [
+   163→  { id: 'reg-1', name: 'US-East', role: 'primary', status: 'active', latency: '12ms', uptime: '99.99%', health: 99 },
+   164→  { id: 'reg-2', name: 'EU-West', role: 'secondary', status: 'standby', latency: '85ms', uptime: '99.97%', health: 97 },
+   165→  { id: 'reg-3', name: 'Asia-SG', role: 'secondary', status: 'syncing', latency: '142ms', uptime: '99.95%', health: 95 },
+   166→];
+   167→
+   168→interface FailoverHistoryEntry {
+   169→  id: string;
+   170→  time: string;
+   171→  fromRegion: string;
+   172→  toRegion: string;
+   173→  reason: string;
+   174→  duration: string;
+   175→  dataLoss: string;
+   176→  status: 'completed' | 'rolled-back' | 'in-progress';
+   177→}
+   178→
+   179→const failoverHistory: FailoverHistoryEntry[] = [
+   180→  { id: 'fh-1', time: '2025-01-14 03:22:00', fromRegion: 'US-East', toRegion: 'EU-West', reason: 'Planned maintenance', duration: '4m 12s', dataLoss: '0 records', status: 'completed' },
+   181→  { id: 'fh-2', time: '2025-01-10 11:45:00', fromRegion: 'US-East', toRegion: 'EU-West', reason: 'Network partition', duration: '2m 33s', dataLoss: '12 records', status: 'completed' },
+   182→  { id: 'fh-3', time: '2025-01-05 19:10:00', fromRegion: 'EU-West', toRegion: 'US-East', reason: 'Latency spike', duration: '1m 48s', dataLoss: '0 records', status: 'rolled-back' },
+   183→  { id: 'fh-4', time: '2024-12-28 06:30:00', fromRegion: 'US-East', toRegion: 'Asia-SG', reason: 'Regional outage', duration: '8m 55s', dataLoss: '340 records', status: 'completed' },
+   184→];
+   185→
+   186→interface AutoHealingRule {
+   187→  id: string;
+   188→  name: string;
+   189→  description: string;
+   190→  trigger: string;
+   191→  action: string;
+   192→  enabled: boolean;
+   193→  lastTriggered: string;
+   194→}
+   195→
+   196→const initialHealingRules: AutoHealingRule[] = [
+   197→  { id: 'ah-1', name: 'Service Restart', description: 'Automatically restart crashed services', trigger: 'Service down > 30s', action: 'Restart pod with 3 retries', enabled: true, lastTriggered: '2 hours ago' },
+   198→  { id: 'ah-2', name: 'Scale Up', description: 'Increase replicas under high load', trigger: 'CPU > 80% for 5 min', action: 'Add 2 replicas, max 10', enabled: true, lastTriggered: '6 hours ago' },
+   199→  { id: 'ah-3', name: 'Route Traffic', description: 'Redirect traffic to healthy regions', trigger: 'Error rate > 5% for 2 min', action: 'Shift 50% traffic to secondary', enabled: true, lastTriggered: '1 day ago' },
+   200→  { id: 'ah-4', name: 'Alert Team', description: 'Notify on-call team for critical issues', trigger: 'P0/P1 incident detected', action: 'Page on-call, create incident', enabled: true, lastTriggered: '3 days ago' },
+   201→];
+   202→
+   203→// ==================== MAIN COMPONENT ====================
+   204→
+   205→export function AdminReliability() {
+   206→  const [activeTab, setActiveTab] = useState<ReliabilityTab>('disaster-recovery');
+   207→
+   208→  return (
+   209→    <div className="p-4 lg:p-6 space-y-6">
+   210→      <div className="flex items-center gap-3">
+   211→        <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
+   212→          <Shield className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+   213→        </div>
+   214→        <div>
+   215→          <h1 className="text-2xl font-bold tracking-tight">Enterprise Reliability</h1>
+   216→          <p className="text-muted-foreground">Disaster recovery, circuit breakers & failover management</p>
+   217→        </div>
+   218→      </div>
+   219→
+   220→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ReliabilityTab)}>
+   221→        <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid">
+   222→          <TabsTrigger value="disaster-recovery" className="gap-2">
+   223→            <RotateCcw className="h-4 w-4" />
+   224→            Disaster Recovery
+   225→          </TabsTrigger>
+   226→          <TabsTrigger value="circuit-breakers" className="gap-2">
+   227→            <Zap className="h-4 w-4" />
+   228→            Circuit Breakers
+   229→          </TabsTrigger>
+   230→          <TabsTrigger value="failover" className="gap-2">
+   231→            <ArrowRightLeft className="h-4 w-4" />
+   232→            Failover
+   233→          </TabsTrigger>
+   234→        </TabsList>
+   235→
+   236→        <TabsContent value="disaster-recovery" className="mt-4">
+   237→          <DisasterRecoveryTab />
+   238→        </TabsContent>
+   239→        <TabsContent value="circuit-breakers" className="mt-4">
+   240→          <CircuitBreakersTab />
+   241→        </TabsContent>
+   242→        <TabsContent value="failover" className="mt-4">
+   243→          <FailoverTab />
+   244→        </TabsContent>
+   245→      </Tabs>
+   246→    </div>
+   247→  );
+   248→}
+   249→
+   250→// ==================== DISASTER RECOVERY TAB ====================
+   251→
+   252→function DisasterRecoveryTab() {
+   253→  const [backupRunning, setBackupRunning] = useState(false);
+   254→  const [testingRecovery, setTestingRecovery] = useState(false);
+   255→  const [histories, setHistories] = useState<BackupHistoryEntry[]>(backupHistory);
+   256→
+   257→  const handleRunBackup = () => {
+   258→    setBackupRunning(true);
+   259→    const newEntry: BackupHistoryEntry = {
+   260→      id: `bh-${Date.now()}`,
+   261→      timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19),
+   262→      target: 'Primary DB Cluster',
+   263→      type: 'Incremental',
+   264→      size: '—',
+   265→      duration: '—',
+   266→      status: 'in-progress',
+   267→    };
+   268→    setHistories([newEntry, ...histories]);
+   269→    toast.success('Backup initiated', { description: 'Incremental backup of Primary DB Cluster started.' });
+   270→
+   271→    setTimeout(() => {
+   272→      setHistories(prev =>
+   273→        prev.map(h =>
+   274→          h.id === newEntry.id
+   275→            ? { ...h, size: '2.1 GB', duration: '38s', status: 'completed' as const }
+   276→            : h
+   277→        )
+   278→      );
+   279→      setBackupRunning(false);
+   280→      toast.success('Backup completed', { description: 'Primary DB Cluster backup finished in 38s.' });
+   281→    }, 3000);
+   282→  };
+   283→
+   284→  const handleTestRecovery = () => {
+   285→    setTestingRecovery(true);
+   286→    toast.info('Recovery test initiated', { description: 'Running DR test on all strategies...' });
+   287→    setTimeout(() => {
+   288→      setTestingRecovery(false);
+   289→      toast.success('Recovery test passed', { description: 'All DR strategies validated successfully.' });
+   290→    }, 4000);
+   291→  };
+   292→
+   293→  return (
+   294→    <div className="space-y-6">
+   295→      {/* DR Status Cards */}
+   296→      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+   297→        <Card>
+   298→          <CardHeader className="pb-2">
+   299→            <CardTitle className="text-sm font-medium text-muted-foreground">Last Backup</CardTitle>
+   300→          </CardHeader>
+   301→          <CardContent>
+   302→            <div className="flex items-center gap-2">
+   303→              <Clock className="h-4 w-4 text-emerald-500" />
+   304→              <span className="text-2xl font-bold">{drStatusData.lastBackup}</span>
+   305→            </div>
+   306→          </CardContent>
+   307→        </Card>
+   308→        <Card>
+   309→          <CardHeader className="pb-2">
+   310→            <CardTitle className="text-sm font-medium text-muted-foreground">Last DR Test</CardTitle>
+   311→          </CardHeader>
+   312→          <CardContent>
+   313→            <div className="flex items-center gap-2">
+   314→              <RefreshCw className="h-4 w-4 text-amber-500" />
+   315→              <span className="text-2xl font-bold">{drStatusData.lastTest}</span>
+   316→            </div>
+   317→          </CardContent>
+   318→        </Card>
+   319→        <Card>
+   320→          <CardHeader className="pb-2">
+   321→            <CardTitle className="text-sm font-medium text-muted-foreground">RPO</CardTitle>
+   322→          </CardHeader>
+   323→          <CardContent>
+   324→            <div className="flex items-center gap-2">
+   325→              <Activity className="h-4 w-4 text-emerald-500" />
+   326→              <span className="text-2xl font-bold">{drStatusData.rpo}</span>
+   327→            </div>
+   328→          </CardContent>
+   329→        </Card>
+   330→        <Card>
+   331→          <CardHeader className="pb-2">
+   332→            <CardTitle className="text-sm font-medium text-muted-foreground">RTO</CardTitle>
+   333→          </CardHeader>
+   334→          <CardContent>
+   335→            <div className="flex items-center gap-2">
+   336→              <Zap className="h-4 w-4 text-emerald-500" />
+   337→              <span className="text-2xl font-bold">{drStatusData.rto}</span>
+   338→            </div>
+   339→          </CardContent>
+   340→        </Card>
+   341→      </div>
+   342→
+   343→      {/* Backup Health */}
+   344→      <Card>
+   345→        <CardHeader className="pb-3">
+   346→          <div className="flex items-center justify-between">
+   347→            <CardTitle className="text-base">Backup Health Score</CardTitle>
+   348→            <Badge variant="outline" className="text-emerald-600 border-emerald-200 dark:text-emerald-400 dark:border-emerald-800">
+   349→              {drStatusData.backupHealth}%
+   350→            </Badge>
+   351→          </div>
+   352→        </CardHeader>
+   353→        <CardContent>
+   354→          <Progress value={drStatusData.backupHealth} className="h-2" />
+   355→          <p className="text-xs text-muted-foreground mt-2">All critical systems are within RPO/RTO targets</p>
+   356→        </CardContent>
+   357→      </Card>
+   358→
+   359→      {/* Action Buttons */}
+   360→      <div className="flex flex-wrap gap-3">
+   361→        <Button
+   362→          onClick={handleRunBackup}
+   363→          disabled={backupRunning}
+   364→          className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   365→        >
+   366→          {backupRunning ? (
+   367→            <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+   368→          ) : (
+   369→            <RotateCcw className="h-4 w-4 mr-2" />
+   370→          )}
+   371→          {backupRunning ? 'Running Backup...' : 'Run Backup Now'}
+   372→        </Button>
+   373→        <Button
+   374→          variant="outline"
+   375→          onClick={handleTestRecovery}
+   376→          disabled={testingRecovery}
+   377→          className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950"
+   378→        >
+   379→          {testingRecovery ? (
+   380→            <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+   381→          ) : (
+   382→            <CheckCircle className="h-4 w-4 mr-2" />
+   383→          )}
+   384→          {testingRecovery ? 'Testing...' : 'Test Recovery'}
+   385→        </Button>
+   386→      </div>
+   387→
+   388→      {/* DR Strategies Table */}
+   389→      <Card>
+   390→        <CardHeader>
+   391→          <CardTitle className="text-base flex items-center gap-2">
+   392→            <Shield className="h-5 w-5 text-emerald-500" />
+   393→            DR Strategies
+   394→          </CardTitle>
+   395→        </CardHeader>
+   396→        <CardContent>
+   397→          <div className="overflow-x-auto">
+   398→            <Table>
+   399→              <TableHeader>
+   400→                <TableRow>
+   401→                  <TableHead>Name</TableHead>
+   402→                  <TableHead>RPO</TableHead>
+   403→                  <TableHead>RTO</TableHead>
+   404→                  <TableHead>Strategy</TableHead>
+   405→                  <TableHead>Backup Frequency</TableHead>
+   406→                  <TableHead>Retention</TableHead>
+   407→                  <TableHead>Last Backup</TableHead>
+   408→                  <TableHead>Last Test</TableHead>
+   409→                  <TableHead>Status</TableHead>
+   410→                </TableRow>
+   411→              </TableHeader>
+   412→              <TableBody>
+   413→                {drStrategies.map((s) => (
+   414→                  <TableRow key={s.id}>
+   415→                    <TableCell className="font-medium">{s.name}</TableCell>
+   416→                    <TableCell>{s.rpo}</TableCell>
+   417→                    <TableCell>{s.rto}</TableCell>
+   418→                    <TableCell>
+   419→                      <Badge
+   420→                        variant="outline"
+   421→                        className={
+   422→                          s.strategy === 'active-active'
+   423→                            ? 'border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-400'
+   424→                            : s.strategy === 'replication'
+   425→                            ? 'border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-400'
+   426→                            : s.strategy === 'active-passive'
+   427→                            ? 'border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-400'
+   428→                            : 'border-gray-300 text-gray-700 dark:border-gray-700 dark:text-gray-400'
+   429→                        }
+   430→                      >
+   431→                        {s.strategy}
+   432→                      </Badge>
+   433→                    </TableCell>
+   434→                    <TableCell>{s.backupFrequency}</TableCell>
+   435→                    <TableCell>{s.retention}</TableCell>
+   436→                    <TableCell>
+   437→                      <span className={s.lastBackup.includes('ago') ? 'text-emerald-600 dark:text-emerald-400' : ''}>
+   438→                        {s.lastBackup}
+   439→                      </span>
+   440→                    </TableCell>
+   441→                    <TableCell>{s.lastTest}</TableCell>
+   442→                    <TableCell>
+   443→                      <Badge
+   444→                        className={
+   445→                          s.status === 'healthy'
+   446→                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+   447→                            : s.status === 'warning'
+   448→                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+   449→                            : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+   450→                        }
+   451→                      >
+   452→                        {s.status}
+   453→                      </Badge>
+   454→                    </TableCell>
+   455→                  </TableRow>
+   456→                ))}
+   457→              </TableBody>
+   458→            </Table>
+   459→          </div>
+   460→        </CardContent>
+   461→      </Card>
+   462→
+   463→      {/* Backup History */}
+   464→      <Card>
+   465→        <CardHeader>
+   466→          <CardTitle className="text-base flex items-center gap-2">
+   467→            <Clock className="h-5 w-5 text-emerald-500" />
+   468→            Backup History
+   469→          </CardTitle>
+   470→        </CardHeader>
+   471→        <CardContent>
+   472→          <div className="overflow-x-auto max-h-80 overflow-y-auto">
+   473→            <Table>
+   474→              <TableHeader>
+   475→                <TableRow>
+   476→                  <TableHead>Timestamp</TableHead>
+   477→                  <TableHead>Target</TableHead>
+   478→                  <TableHead>Type</TableHead>
+   479→                  <TableHead>Size</TableHead>
+   480→                  <TableHead>Duration</TableHead>
+   481→                  <TableHead>Status</TableHead>
+   482→                </TableRow>
+   483→              </TableHeader>
+   484→              <TableBody>
+   485→                {histories.map((h) => (
+   486→                  <TableRow key={h.id}>
+   487→                    <TableCell className="font-mono text-xs">{h.timestamp}</TableCell>
+   488→                    <TableCell>{h.target}</TableCell>
+   489→                    <TableCell>
+   490→                      <Badge variant="outline">{h.type}</Badge>
+   491→                    </TableCell>
+   492→                    <TableCell>{h.size}</TableCell>
+   493→                    <TableCell>{h.duration}</TableCell>
+   494→                    <TableCell>
+   495→                      <Badge
+   496→                        className={
+   497→                          h.status === 'completed'
+   498→                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+   499→                            : h.status === 'failed'
+   500→                            ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+   501→                            : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+   502→                        }
+   503→                      >
+   504→                        {h.status === 'in-progress' && <RefreshCw className="h-3 w-3 mr-1 animate-spin" />}
+   505→                        {h.status}
+   506→                      </Badge>
+   507→                    </TableCell>
+   508→                  </TableRow>
+   509→                ))}
+   510→              </TableBody>
+   511→            </Table>
+   512→          </div>
+   513→        </CardContent>
+   514→      </Card>
+   515→    </div>
+   516→  );
+   517→}
+   518→
+   519→// ==================== CIRCUIT BREAKERS TAB ====================
+   520→
+   521→function CircuitBreakersTab() {
+   522→  const [services, setServices] = useState<CircuitBreakerService[]>(initialCircuitBreakers);
+   523→  const [failureThreshold, setFailureThreshold] = useState('10');
+   524→  const [resetTimeout, setResetTimeout] = useState('60');
+   525→  const [halfOpenRequests, setHalfOpenRequests] = useState('3');
+   526→
+   527→  const stateColor = (state: CircuitState) => {
+   528→    switch (state) {
+   529→      case 'closed': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800';
+   530→      case 'open': return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-red-200 dark:border-red-800';
+   531→      case 'half_open': return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800';
+   532→    }
+   533→  };
+   534→
+   535→  const stateDot = (state: CircuitState) => {
+   536→    switch (state) {
+   537→      case 'closed': return 'bg-emerald-500';
+   538→      case 'open': return 'bg-red-500';
+   539→      case 'half_open': return 'bg-amber-500';
+   540→    }
+   541→  };
+   542→
+   543→  const handleTrip = (id: string) => {
+   544→    setServices(prev =>
+   545→      prev.map(s =>
+   546→        s.id === id ? { ...s, state: 'open' as CircuitState, failureCount: s.threshold } : s
+   547→      )
+   548→    );
+   549→    const svc = services.find(s => s.id === id);
+   550→    toast.warning(`Circuit tripped: ${svc?.name}`, { description: 'Service manually opened.' });
+   551→  };
+   552→
+   553→  const handleReset = (id: string) => {
+   554→    setServices(prev =>
+   555→      prev.map(s =>
+   556→        s.id === id ? { ...s, state: 'closed' as CircuitState, failureCount: 0, errorRate: 0 } : s
+   557→      )
+   558→    );
+   559→    const svc = services.find(s => s.id === id);
+   560→    toast.success(`Circuit reset: ${svc?.name}`, { description: 'Service restored to healthy state.' });
+   561→  };
+   562→
+   563→  const closedCount = services.filter(s => s.state === 'closed').length;
+   564→  const openCount = services.filter(s => s.state === 'open').length;
+   565→  const halfOpenCount = services.filter(s => s.state === 'half_open').length;
+   566→
+   567→  return (
+   568→    <div className="space-y-6">
+   569→      {/* Summary Stats */}
+   570→      <div className="grid gap-4 grid-cols-3">
+   571→        <Card>
+   572→          <CardHeader className="pb-2">
+   573→            <CardTitle className="text-sm font-medium text-muted-foreground">Closed (Healthy)</CardTitle>
+   574→          </CardHeader>
+   575→          <CardContent>
+   576→            <div className="flex items-center gap-2">
+   577→              <div className="h-3 w-3 rounded-full bg-emerald-500" />
+   578→              <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{closedCount}</span>
+   579→            </div>
+   580→          </CardContent>
+   581→        </Card>
+   582→        <Card>
+   583→          <CardHeader className="pb-2">
+   584→            <CardTitle className="text-sm font-medium text-muted-foreground">Open (Failing)</CardTitle>
+   585→          </CardHeader>
+   586→          <CardContent>
+   587→            <div className="flex items-center gap-2">
+   588→              <div className="h-3 w-3 rounded-full bg-red-500" />
+   589→              <span className="text-2xl font-bold text-red-600 dark:text-red-400">{openCount}</span>
+   590→            </div>
+   591→          </CardContent>
+   592→        </Card>
+   593→        <Card>
+   594→          <CardHeader className="pb-2">
+   595→            <CardTitle className="text-sm font-medium text-muted-foreground">Half-Open (Testing)</CardTitle>
+   596→          </CardHeader>
+   597→          <CardContent>
+   598→            <div className="flex items-center gap-2">
+   599→              <div className="h-3 w-3 rounded-full bg-amber-500" />
+   600→              <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">{halfOpenCount}</span>
+   601→            </div>
+   602→          </CardContent>
+   603→        </Card>
+   604→      </div>
+   605→
+   606→      {/* Service Health Grid */}
+   607→      <Card>
+   608→        <CardHeader>
+   609→          <CardTitle className="text-base flex items-center gap-2">
+   610→            <Heart className="h-5 w-5 text-emerald-500" />
+   611→            Service Health Grid
+   612→          </CardTitle>
+   613→        </CardHeader>
+   614→        <CardContent>
+   615→          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+   616→            {services.map((svc) => (
+   617→              <div
+   618→                key={svc.id}
+   619→                className={`rounded-lg border p-4 space-y-3 ${
+   620→                  svc.state === 'closed'
+   621→                    ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20'
+   622→                    : svc.state === 'open'
+   623→                    ? 'border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-950/20'
+   624→                    : 'border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20'
+   625→                }`}
+   626→              >
+   627→                <div className="flex items-center justify-between">
+   628→                  <div className="flex items-center gap-2">
+   629→                    <div className={`h-2.5 w-2.5 rounded-full ${stateDot(svc.state)}`} />
+   630→                    <span className="font-medium text-sm">{svc.name}</span>
+   631→                  </div>
+   632→                  <Badge className={stateColor(svc.state)} variant="outline">
+   633→                    {svc.state === 'closed' ? 'Closed' : svc.state === 'open' ? 'Open' : 'Half-Open'}
+   634→                  </Badge>
+   635→                </div>
+   636→
+   637→                <div className="grid grid-cols-2 gap-2 text-xs">
+   638→                  <div>
+   639→                    <span className="text-muted-foreground">Failures:</span>{' '}
+   640→                    <span className={svc.failureCount > 0 ? 'text-red-600 dark:text-red-400 font-medium' : ''}>
+   641→                      {svc.failureCount}
+   642→                    </span>
+   643→                  </div>
+   644→                  <div>
+   645→                    <span className="text-muted-foreground">Successes:</span>{' '}
+   646→                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+   647→                      {svc.successCount.toLocaleString()}
+   648→                    </span>
+   649→                  </div>
+   650→                  <div>
+   651→                    <span className="text-muted-foreground">Error Rate:</span>{' '}
+   652→                    <span className={svc.errorRate > 0.1 ? 'text-red-600 dark:text-red-400 font-medium' : svc.errorRate > 0 ? 'text-amber-600 dark:text-amber-400 font-medium' : ''}>
+   653→                      {(svc.errorRate * 100).toFixed(1)}%
+   654→                    </span>
+   655→                  </div>
+   656→                  <div>
+   657→                    <span className="text-muted-foreground">Threshold:</span> {svc.threshold}
+   658→                  </div>
+   659→                </div>
+   660→
+   661→                {svc.lastFailureTime && (
+   662→                  <p className="text-xs text-muted-foreground">
+   663→                    Last failure: {svc.lastFailureTime}
+   664→                  </p>
+   665→                )}
+   666→
+   667→                <div className="flex gap-2 pt-1">
+   668→                  <Button
+   669→                    size="sm"
+   670→                    variant="outline"
+   671→                    onClick={() => handleTrip(svc.id)}
+   672→                    disabled={svc.state === 'open'}
+   673→                    className="h-7 text-xs border-red-200 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950"
+   674→                  >
+   675→                    <AlertTriangle className="h-3 w-3 mr-1" />
+   676→                    Trip
+   677→                  </Button>
+   678→                  <Button
+   679→                    size="sm"
+   680→                    variant="outline"
+   681→                    onClick={() => handleReset(svc.id)}
+   682→                    disabled={svc.state === 'closed'}
+   683→                    className="h-7 text-xs border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950"
+   684→                  >
+   685→                    <Power className="h-3 w-3 mr-1" />
+   686→                    Reset
+   687→                  </Button>
+   688→                </div>
+   689→              </div>
+   690→            ))}
+   691→          </div>
+   692→        </CardContent>
+   693→      </Card>
+   694→
+   695→      {/* Circuit Breaker Configuration */}
+   696→      <Card>
+   697→        <CardHeader>
+   698→          <CardTitle className="text-base flex items-center gap-2">
+   699→            <Server className="h-5 w-5 text-emerald-500" />
+   700→            Configuration
+   701→          </CardTitle>
+   702→        </CardHeader>
+   703→        <CardContent>
+   704→          <div className="grid gap-6 sm:grid-cols-3">
+   705→            <div className="space-y-2">
+   706→              <Label htmlFor="failure-threshold">Failure Threshold</Label>
+   707→              <Input
+   708→                id="failure-threshold"
+   709→                type="number"
+   710→                value={failureThreshold}
+   711→                onChange={(e) => setFailureThreshold(e.target.value)}
+   712→              />
+   713→              <p className="text-xs text-muted-foreground">Number of failures before circuit opens</p>
+   714→            </div>
+   715→            <div className="space-y-2">
+   716→              <Label htmlFor="reset-timeout">Reset Timeout (sec)</Label>
+   717→              <Input
+   718→                id="reset-timeout"
+   719→                type="number"
+   720→                value={resetTimeout}
+   721→                onChange={(e) => setResetTimeout(e.target.value)}
+   722→              />
+   723→              <p className="text-xs text-muted-foreground">Time before attempting half-open state</p>
+   724→            </div>
+   725→            <div className="space-y-2">
+   726→              <Label htmlFor="half-open-requests">Half-Open Requests</Label>
+   727→              <Input
+   728→                id="half-open-requests"
+   729→                type="number"
+   730→                value={halfOpenRequests}
+   731→                onChange={(e) => setHalfOpenRequests(e.target.value)}
+   732→              />
+   733→              <p className="text-xs text-muted-foreground">Test requests allowed in half-open state</p>
+   734→            </div>
+   735→          </div>
+   736→          <div className="mt-4">
+   737→            <Button
+   738→              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+   739→              onClick={() => toast.success('Configuration saved', { description: 'Circuit breaker settings updated.' }) }
+   740→            >
+   741→              Save Configuration
+   742→            </Button>
+   743→          </div>
+   744→        </CardContent>
+   745→      </Card>
+   746→    </div>
+   747→  );
+   748→}
+   749→
+   750→// ==================== FAILOVER TAB ====================
+   751→
+   752→function FailoverTab() {
+   753→  const [healingRules, setHealingRules] = useState(initialHealingRules);
+   754→  const [gracefulDegradation, setGracefulDegradation] = useState(true);
+   755→
+   756→  const toggleHealingRule = (id: string) => {
+   757→    setHealingRules(prev =>
+   758→      prev.map(r => r.id === id ? { ...r, enabled: !r.enabled } : r)
+   759→    );
+   760→    const rule = healingRules.find(r => r.id === id);
+   761→    toast.success(`Rule ${rule?.enabled ? 'disabled' : 'enabled'}: ${rule?.name}`);
+   762→  };
+   763→
+   764→  return (
+   765→    <div className="space-y-6">
+   766→      {/* Active Region Status */}
+   767→      <Card>
+   768→        <CardHeader>
+   769→          <CardTitle className="text-base flex items-center gap-2">
+   770→            <Server className="h-5 w-5 text-emerald-500" />
+   771→            Active Regions
+   772→          </CardTitle>
+   773→        </CardHeader>
+   774→        <CardContent>
+   775→          <div className="grid gap-4 sm:grid-cols-3">
+   776→            {regions.map((region) => (
+   777→              <div
+   778→                key={region.id}
+   779→                className={`rounded-lg border p-4 space-y-3 ${
+   780→                  region.role === 'primary'
+   781→                    ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/50 dark:bg-emerald-950/20'
+   782→                    : 'border-gray-200 dark:border-gray-800'
+   783→                }`}
+   784→              >
+   785→                <div className="flex items-center justify-between">
+   786→                  <div className="flex items-center gap-2">
+   787→                    <Server className="h-4 w-4 text-muted-foreground" />
+   788→                    <span className="font-semibold">{region.name}</span>
+   789→                  </div>
+   790→                  <Badge
+   791→                    className={
+   792→                      region.role === 'primary'
+   793→                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+   794→                        : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
+   795→                    }
+   796→                  >
+   797→                    {region.role}
+   798→                  </Badge>
+   799→                </div>
+   800→
+   801→                <div className="space-y-1.5 text-sm">
+   802→                  <div className="flex justify-between">
+   803→                    <span className="text-muted-foreground">Status</span>
+   804→                    <Badge
+   805→                      variant="outline"
+   806→                      className={
+   807→                        region.status === 'active'
+   808→                          ? 'border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-400'
+   809→                          : region.status === 'standby'
+   810→                          ? 'border-gray-300 text-gray-600 dark:border-gray-700 dark:text-gray-400'
+   811→                          : 'border-blue-300 text-blue-600 dark:border-blue-700 dark:text-blue-400'
+   812→                      }
+   813→                    >
+   814→                      {region.status}
+   815→                    </Badge>
+   816→                  </div>
+   817→                  <div className="flex justify-between">
+   818→                    <span className="text-muted-foreground">Latency</span>
+   819→                    <span>{region.latency}</span>
+   820→                  </div>
+   821→                  <div className="flex justify-between">
+   822→                    <span className="text-muted-foreground">Uptime</span>
+   823→                    <span className="text-emerald-600 dark:text-emerald-400">{region.uptime}</span>
+   824→                  </div>
+   825→                </div>
+   826→
+   827→                <div className="space-y-1">
+   828→                  <div className="flex justify-between text-xs">
+   829→                    <span className="text-muted-foreground">Health</span>
+   830→                    <span className="font-medium">{region.health}%</span>
+   831→                  </div>
+   832→                  <Progress value={region.health} className="h-1.5" />
+   833→                </div>
+   834→              </div>
+   835→            ))}
+   836→          </div>
+   837→        </CardContent>
+   838→      </Card>
+   839→
+   840→      {/* Failover History */}
+   841→      <Card>
+   842→        <CardHeader>
+   843→          <CardTitle className="text-base flex items-center gap-2">
+   844→            <ArrowRightLeft className="h-5 w-5 text-emerald-500" />
+   845→            Failover History
+   846→          </CardTitle>
+   847→        </CardHeader>
+   848→        <CardContent>
+   849→          <div className="overflow-x-auto">
+   850→            <Table>
+   851→              <TableHeader>
+   852→                <TableRow>
+   853→                  <TableHead>Time</TableHead>
+   854→                  <TableHead>From</TableHead>
+   855→                  <TableHead>To</TableHead>
+   856→                  <TableHead>Reason</TableHead>
+   857→                  <TableHead>Duration</TableHead>
+   858→                  <TableHead>Data Loss</TableHead>
+   859→                  <TableHead>Status</TableHead>
+   860→                </TableRow>
+   861→              </TableHeader>
+   862→              <TableBody>
+   863→                {failoverHistory.map((fh) => (
+   864→                  <TableRow key={fh.id}>
+   865→                    <TableCell className="font-mono text-xs">{fh.time}</TableCell>
+   866→                    <TableCell>
+   867→                      <div className="flex items-center gap-1">
+   868→                        <Server className="h-3 w-3 text-muted-foreground" />
+   869→                        {fh.fromRegion}
+   870→                      </div>
+   871→                    </TableCell>
+   872→                    <TableCell>
+   873→                      <div className="flex items-center gap-1">
+   874→                        <ArrowRightLeft className="h-3 w-3 text-muted-foreground" />
+   875→                        {fh.toRegion}
+   876→                      </div>
+   877→                    </TableCell>
+   878→                    <TableCell>{fh.reason}</TableCell>
+   879→                    <TableCell>{fh.duration}</TableCell>
+   880→                    <TableCell>
+   881→                      <span className={
+   882→                        fh.dataLoss === '0 records'
+   883→                          ? 'text-emerald-600 dark:text-emerald-400'
+   884→                          : 'text-red-600 dark:text-red-400 font-medium'
+   885→                      }>
+   886→                        {fh.dataLoss}
+   887→                      </span>
+   888→                    </TableCell>
+   889→                    <TableCell>
+   890→                      <Badge
+   891→                        className={
+   892→                          fh.status === 'completed'
+   893→                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+   894→                            : fh.status === 'rolled-back'
+   895→                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+   896→                            : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+   897→                        }
+   898→                      >
+   899→                        {fh.status}
+   900→                      </Badge>
+   901→                    </TableCell>
+   902→                  </TableRow>
+   903→                ))}
+   904→              </TableBody>
+   905→            </Table>
+   906→          </div>
+   907→        </CardContent>
+   908→      </Card>
+   909→
+   910→      {/* Auto-Healing Rules */}
+   911→      <Card>
+   912→        <CardHeader>
+   913→          <CardTitle className="text-base flex items-center gap-2">
+   914→            <RefreshCw className="h-5 w-5 text-emerald-500" />
+   915→            Auto-Healing Rules
+   916→          </CardTitle>
+   917→        </CardHeader>
+   918→        <CardContent>
+   919→          <div className="space-y-3">
+   920→            {healingRules.map((rule) => (
+   921→              <div
+   922→                key={rule.id}
+   923→                className="flex items-start gap-4 rounded-lg border p-4"
+   924→              >
+   925→                <Switch
+   926→                  checked={rule.enabled}
+   927→                  onCheckedChange={() => toggleHealingRule(rule.id)}
+   928→                  className="data-[state=checked]:bg-emerald-600 mt-0.5"
+   929→                />
+   930→                <div className="flex-1 min-w-0">
+   931→                  <div className="flex items-center gap-2">
+   932→                    <span className="font-medium text-sm">{rule.name}</span>
+   933→                    <Badge variant="outline" className="text-xs">{rule.trigger}</Badge>
+   934→                  </div>
+   935→                  <p className="text-xs text-muted-foreground mt-0.5">{rule.description}</p>
+   936→                  <div className="flex items-center gap-4 mt-1.5 text-xs text-muted-foreground">
+   937→                    <span>Action: <span className="text-foreground">{rule.action}</span></span>
+   938→                    <span>Last triggered: <span className="text-foreground">{rule.lastTriggered}</span></span>
+   939→                  </div>
+   940→                </div>
+   941→              </div>
+   942→            ))}
+   943→          </div>
+   944→        </CardContent>
+   945→      </Card>
+   946→
+   947→      {/* Graceful Degradation */}
+   948→      <Card>
+   949→        <CardHeader>
+   950→          <CardTitle className="text-base flex items-center gap-2">
+   951→            <Shield className="h-5 w-5 text-emerald-500" />
+   952→            Graceful Degradation
+   953→          </CardTitle>
+   954→        </CardHeader>
+   955→        <CardContent>
+   956→          <div className="space-y-4">
+   957→            <div className="flex items-center justify-between">
+   958→              <div className="space-y-0.5">
+   959→                <Label htmlFor="graceful-degradation" className="font-medium">
+   960→                  Enable Graceful Degradation Mode
+   961→                </Label>
+   962→                <p className="text-xs text-muted-foreground">
+   963→                  When enabled, non-critical features are automatically disabled under high load to preserve core functionality.
+   964→                </p>
+   965→              </div>
+   966→              <Switch
+   967→                id="graceful-degradation"
+   968→                checked={gracefulDegradation}
+   969→                onCheckedChange={(checked) => {
+   970→                  setGracefulDegradation(checked);
+   971→                  toast.success(
+   972→                    checked ? 'Graceful degradation enabled' : 'Graceful degradation disabled',
+   973→                    { description: checked ? 'Non-critical features will be disabled under load.' : 'All features will remain active regardless of load.' }
+   974→                  );
+   975→                }}
+   976→                className="data-[state=checked]:bg-emerald-600"
+   977→              />
+   978→            </div>
+   979→
+   980→            {gracefulDegradation && (
+   981→              <Alert className="border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30">
+   982→                <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+   983→                <AlertDescription className="text-emerald-700 dark:text-emerald-400">
+   984→                  Graceful degradation is active. Under high load, the following features will be disabled: AI recommendations, advanced analytics, bulk export, real-time notifications, and social feeds.
+   985→                </AlertDescription>
+   986→              </Alert>
+   987→            )}
+   988→
+   989→            {gracefulDegradation && (
+   990→              <div className="grid gap-3 sm:grid-cols-2">
+   991→                {[
+   992→                  { feature: 'AI Recommendations', priority: 'Low', disabled: true },
+   993→                  { feature: 'Advanced Analytics', priority: 'Low', disabled: true },
+   994→                  { feature: 'Bulk Export', priority: 'Low', disabled: true },
+   995→                  { feature: 'Real-time Notifications', priority: 'Medium', disabled: false },
+   996→                  { feature: 'Social Feeds', priority: 'Low', disabled: true },
+   997→                  { feature: 'Search Autocomplete', priority: 'Medium', disabled: false },
+   998→                ].map((item) => (
+   999→                  <div
+  1000→                    key={item.feature}
+  1001→                    className="flex items-center justify-between rounded-md border px-3 py-2"
+  1002→                  >
+  1003→                    <div className="flex items-center gap-2">
+  1004→                      <div className={`h-2 w-2 rounded-full ${item.disabled ? 'bg-red-400' : 'bg-emerald-400'}`} />
+  1005→                      <span className="text-sm">{item.feature}</span>
+  1006→                    </div>
+  1007→                    <div className="flex items-center gap-2">
+  1008→                      <Badge
+  1009→                        variant="outline"
+  1010→                        className={
+  1011→                          item.priority === 'Low'
+  1012→                            ? 'text-xs border-gray-300 dark:border-gray-700'
+  1013→                            : 'text-xs border-amber-300 text-amber-600 dark:border-amber-700 dark:text-amber-400'
+  1014→                        }
+  1015→                      >
+  1016→                        {item.priority}
+  1017→                      </Badge>
+  1018→                      <Badge
+  1019→                        className={
+  1020→                          item.disabled
+  1021→                            ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 text-xs'
+  1022→                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 text-xs'
+  1023→                        }
+  1024→                      >
+  1025→                        {item.disabled ? 'Disabled under load' : 'Always active'}
+  1026→                      </Badge>
+  1027→                    </div>
+  1028→                  </div>
+  1029→                ))}
+  1030→              </div>
+  1031→            )}
+  1032→          </div>
+  1033→        </CardContent>
+  1034→      </Card>
+  1035→    </div>
+  1036→  );
+  1037→}
+  1038→
+  1039→export default AdminReliability;
+  1040→

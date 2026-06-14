@@ -4,13 +4,13 @@ import { useEffect } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useCartStore } from '@/stores/cart-store';
 import { useWishlistStore } from '@/stores/wishlist-store';
-import HeroSection from './HeroSection';
-import CategorySection from './CategorySection';
-import FlashDealsSection from './FlashDealsSection';
-import FeaturedProducts from './FeaturedProducts';
 import BestSellersSection from './BestSellersSection';
-import NewArrivalsSection from './NewArrivalsSection';
 import BrandShowcase from './BrandShowcase';
+import CategorySection from './CategorySection';
+import FeaturedProducts from './FeaturedProducts';
+import FlashDealsSection from './FlashDealsSection';
+import HeroSection from './HeroSection';
+import NewArrivalsSection from './NewArrivalsSection';
 import NewsletterSection from './NewsletterSection';
 
 export default function HomePage() {

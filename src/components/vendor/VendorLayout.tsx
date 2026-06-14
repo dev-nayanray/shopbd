@@ -1,7 +1,5 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useTheme } from 'next-themes';
 import {
   LayoutDashboard,
   Package,
@@ -22,6 +20,22 @@ import {
   Store,
   Plus,
 } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import React, { useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
 import {
   Sidebar,
   SidebarContent,
@@ -41,30 +55,16 @@ import {
   SidebarTrigger,
   SidebarRail,
 } from '@/components/ui/sidebar';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { useUIStore, type VendorSection } from '@/stores/ui-store';
 import { useAuthStore } from '@/stores/auth-store';
-import { VendorDashboard } from './VendorDashboard';
-import { VendorProducts } from './VendorProducts';
-import { VendorOrders } from './VendorOrders';
+import { useUIStore, type VendorSection } from '@/stores/ui-store';
 import { VendorAnalytics } from './VendorAnalytics';
+import { VendorDashboard } from './VendorDashboard';
 import { VendorEarnings } from './VendorEarnings';
-import { VendorWithdrawals } from './VendorWithdrawals';
+import { VendorOrders } from './VendorOrders';
+import { VendorProducts } from './VendorProducts';
 import { VendorReviews } from './VendorReviews';
-import { VendorSettings } from './VendorSettings';
+import VendorSettings from './VendorSettings';
+import { VendorWithdrawals } from './VendorWithdrawals';
 
 interface NavItem {
   id: VendorSection;
@@ -388,3 +388,5 @@ export function VendorLayout() {
     </SidebarProvider>
   );
 }
+
+export default VendorLayout;

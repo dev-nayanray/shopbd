@@ -1,0 +1,17 @@
+# =============================================================================
+# ShopBD CommerceOS - Kubernetes Namespace
+# =============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: commerceos
+  labels:
+    app.kubernetes.io/name: commerceos
+    app.kubernetes.io/part-of: commerceos-platform
+    app.kubernetes.io/managed-by: kubectl
+    environment: production
+  annotations:
+    scheduler.alpha.kubernetes.io/defaultTolerations: '[{"operator": "Equal", "effect": "NoSchedule", "key": "dedicated", "value": "commerceos"}]'
+spec:
+  finalizers:
+    - kubernetes

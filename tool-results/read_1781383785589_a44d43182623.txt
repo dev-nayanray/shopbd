@@ -1,0 +1,693 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Users,
+     5→  UserPlus,
+     6→  Clock,
+     7→  CalendarDays,
+     8→  DollarSign,
+     9→  Building2,
+    10→  TrendingUp,
+    11→  Plus,
+    12→  Search,
+    13→  CheckCircle2,
+    14→  XCircle,
+    15→  Eye,
+    16→  MoreHorizontal,
+    17→  ArrowUpRight,
+    18→  ArrowDownRight,
+    19→  Briefcase,
+    20→  Timer,
+    21→} from 'lucide-react';
+    22→import React, { useEffect, useState, useCallback } from 'react';
+    23→import { toast } from 'sonner';
+    24→import { Badge } from '@/components/ui/badge';
+    25→import { Button } from '@/components/ui/button';
+    26→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    27→import {
+    28→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    29→} from '@/components/ui/dialog';
+    30→import { Input } from '@/components/ui/input';
+    31→import { Label } from '@/components/ui/label';
+    32→import { Progress } from '@/components/ui/progress';
+    33→import { ScrollArea } from '@/components/ui/scroll-area';
+    34→import {
+    35→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    36→} from '@/components/ui/select';
+    37→import { Skeleton } from '@/components/ui/skeleton';
+    38→import {
+    39→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    40→} from '@/components/ui/table';
+    41→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    42→import { Textarea } from '@/components/ui/textarea';
+    43→import { formatDateTime, formatDate, formatPrice } from '@/lib/utils-ecommerce';
+    44→
+    45→// ──── Types ────
+    46→interface Employee {
+    47→  id: string;
+    48→  employeeId: string;
+    49→  firstName: string;
+    50→  lastName: string;
+    51→  email: string;
+    52→  phone: string | null;
+    53→  department: string | null;
+    54→  position: string | null;
+    55→  hireDate: string;
+    56→  status: string;
+    57→  salary: number;
+    58→  _count?: { attendance: number; leaveRequests: number; performanceReviews: number };
+    59→}
+    60→
+    61→interface AttendanceRecord {
+    62→  id: string;
+    63→  employeeId: string;
+    64→  date: string;
+    65→  checkIn: string | null;
+    66→  checkOut: string | null;
+    67→  workHours: number;
+    68→  status: string;
+    69→  notes: string | null;
+    70→  employee: { firstName: string; lastName: string; employeeId: string };
+    71→}
+    72→
+    73→interface LeaveRequest {
+    74→  id: string;
+    75→  employeeId: string;
+    76→  type: string;
+    77→  startDate: string;
+    78→  endDate: string;
+    79→  totalDays: number;
+    80→  reason: string | null;
+    81→  status: string;
+    82→  approvedBy: string | null;
+    83→  approvedAt: string | null;
+    84→  employee: { firstName: string; lastName: string; employeeId: string };
+    85→}
+    86→
+    87→interface PayrollRun {
+    88→  id: string;
+    89→  period: string;
+    90→  status: string;
+    91→  totalGross: number;
+    92→  totalDeductions: number;
+    93→  totalNet: number;
+    94→  processedAt: string | null;
+    95→  _count?: { items: number };
+    96→}
+    97→
+    98→interface Department {
+    99→  id: string;
+   100→  name: string;
+   101→  code: string | null;
+   102→  headId: string | null;
+   103→  budget: number;
+   104→}
+   105→
+   106→interface PerformanceReview {
+   107→  id: string;
+   108→  employeeId: string;
+   109→  period: string;
+   110→  rating: number;
+   111→  goals: string | null;
+   112→  feedback: string | null;
+   113→  status: string;
+   114→  employee: { firstName: string; lastName: string; employeeId: string };
+   115→}
+   116→
+   117→// ──── Component ────
+   118→export function AdminHrm() {
+   119→  const [activeTab, setActiveTab] = useState('dashboard');
+   120→  const [loading, setLoading] = useState(true);
+   121→  const [search, setSearch] = useState('');
+   122→
+   123→  // Data
+   124→  const [employees, setEmployees] = useState<Employee[]>([]);
+   125→  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
+   126→  const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
+   127→  const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([]);
+   128→  const [departments, setDepartments] = useState<Department[]>([]);
+   129→  const [reviews, setReviews] = useState<PerformanceReview[]>([]);
+   130→
+   131→  // Dialogs
+   132→  const [showEmployeeDialog, setShowEmployeeDialog] = useState(false);
+   133→  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
+   134→  const [showDepartmentDialog, setShowDepartmentDialog] = useState(false);
+   135→  const [showReviewDialog, setShowReviewDialog] = useState(false);
+   136→  const [showPayrollDetail, setShowPayrollDetail] = useState<PayrollRun | null>(null);
+   137→
+   138→  // Forms
+   139→  const [empForm, setEmpForm] = useState({ employeeId: '', firstName: '', lastName: '', email: '', phone: '', department: '', position: '', hireDate: '', salary: 0 });
+   140→  const [leaveForm, setLeaveForm] = useState({ employeeId: '', type: 'annual', startDate: '', endDate: '', totalDays: 1, reason: '' });
+   141→  const [deptForm, setDeptForm] = useState({ name: '', code: '', budget: 0 });
+   142→  const [reviewForm, setReviewForm] = useState({ employeeId: '', period: '', rating: 0, goals: '', feedback: '' });
+   143→
+   144→  const fetchAll = useCallback(async () => {
+   145→    try {
+   146→      const [empRes, attRes, leaveRes, payRes, deptRes, revRes] = await Promise.all([
+   147→        fetch(`/api/hrm/employees?search=${search}`),
+   148→        fetch('/api/hrm/attendance'),
+   149→        fetch('/api/hrm/leave-requests'),
+   150→        fetch('/api/hrm/payroll'),
+   151→        fetch('/api/hrm/departments'),
+   152→        fetch('/api/hrm/performance'),
+   153→      ]);
+   154→      if (empRes.ok) setEmployees(await empRes.json());
+   155→      if (attRes.ok) setAttendance(await attRes.json());
+   156→      if (leaveRes.ok) setLeaves(await leaveRes.json());
+   157→      if (payRes.ok) setPayrollRuns(await payRes.json());
+   158→      if (deptRes.ok) setDepartments(await deptRes.json());
+   159→      if (revRes.ok) setReviews(await revRes.json());
+   160→    } catch { toast.error('Failed to fetch HRM data'); }
+   161→  }, [search]);
+   162→
+   163→  /* eslint-disable react-hooks/set-state-in-effect */
+   164→  useEffect(() => {
+   165→    fetchAll().finally(() => setLoading(false));
+   166→  }, []);
+   167→  /* eslint-enable react-hooks/set-state-in-effect */
+   168→
+   169→  const createEmployee = async () => {
+   170→    try {
+   171→      const res = await fetch('/api/hrm/employees', {
+   172→        method: 'POST',
+   173→        headers: { 'Content-Type': 'application/json' },
+   174→        body: JSON.stringify(empForm),
+   175→      });
+   176→      if (res.ok) { toast.success('Employee created'); setShowEmployeeDialog(false); fetchAll(); }
+   177→    } catch { toast.error('Failed to create employee'); }
+   178→  };
+   179→
+   180→  const handleLeaveAction = async (id: string, status: string) => {
+   181→    try {
+   182→      const res = await fetch('/api/hrm/leave-requests', {
+   183→        method: 'PUT',
+   184→        headers: { 'Content-Type': 'application/json' },
+   185→        body: JSON.stringify({ id, status, approvedBy: 'admin' }),
+   186→      });
+   187→      if (res.ok) { toast.success(`Leave ${status}`); fetchAll(); }
+   188→    } catch { toast.error('Failed to update leave'); }
+   189→  };
+   190→
+   191→  const createDepartment = async () => {
+   192→    try {
+   193→      const res = await fetch('/api/hrm/departments', {
+   194→        method: 'POST',
+   195→        headers: { 'Content-Type': 'application/json' },
+   196→        body: JSON.stringify(deptForm),
+   197→      });
+   198→      if (res.ok) { toast.success('Department created'); setShowDepartmentDialog(false); fetchAll(); }
+   199→    } catch { toast.error('Failed to create department'); }
+   200→  };
+   201→
+   202→  const createReview = async () => {
+   203→    try {
+   204→      const res = await fetch('/api/hrm/performance', {
+   205→        method: 'POST',
+   206→        headers: { 'Content-Type': 'application/json' },
+   207→        body: JSON.stringify(reviewForm),
+   208→      });
+   209→      if (res.ok) { toast.success('Review created'); setShowReviewDialog(false); fetchAll(); }
+   210→    } catch { toast.error('Failed to create review'); }
+   211→  };
+   212→
+   213→  const runPayroll = async () => {
+   214→    const period = new Date().toISOString().slice(0, 7);
+   215→    try {
+   216→      const res = await fetch('/api/hrm/payroll', {
+   217→        method: 'POST',
+   218→        headers: { 'Content-Type': 'application/json' },
+   219→        body: JSON.stringify({ period }),
+   220→      });
+   221→      if (res.ok) { toast.success('Payroll run created'); fetchAll(); }
+   222→    } catch { toast.error('Failed to run payroll'); }
+   223→  };
+   224→
+   225→  const getStatusColor = (s: string) => {
+   226→    switch (s) {
+   227→      case 'active': case 'present': case 'approved': case 'paid': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
+   228→      case 'on_leave': case 'pending': case 'draft': return 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
+   229→      case 'terminated': case 'absent': case 'rejected': return 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300';
+   230→      case 'late': return 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300';
+   231→      default: return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
+   232→    }
+   233→  };
+   234→
+   235→  if (loading) {
+   236→    return (
+   237→      <div className="p-6 space-y-4">
+   238→        <Skeleton className="h-8 w-64" />
+   239→        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+   240→          {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-28" />)}
+   241→        </div>
+   242→      </div>
+   243→    );
+   244→  }
+   245→
+   246→  const activeEmployees = employees.filter(e => e.status === 'active').length;
+   247→  const pendingLeaves = leaves.filter(l => l.status === 'pending').length;
+   248→  const todayAttendance = attendance.filter(a => a.status === 'present' || a.status === 'late').length;
+   249→  const totalPayroll = payrollRuns.reduce((s, r) => s + r.totalNet, 0);
+   250→
+   251→  return (
+   252→    <div className="p-4 md:p-6 space-y-6">
+   253→      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+   254→        <div>
+   255→          <h1 className="text-2xl font-bold">HRM Module</h1>
+   256→          <p className="text-muted-foreground text-sm">Manage employees, attendance, leave, and payroll</p>
+   257→        </div>
+   258→        <div className="flex items-center gap-2">
+   259→          <div className="relative max-w-xs">
+   260→            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+   261→            <Input placeholder="Search employees..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-9" />
+   262→          </div>
+   263→        </div>
+   264→      </div>
+   265→
+   266→      <Tabs value={activeTab} onValueChange={setActiveTab}>
+   267→        <TabsList className="flex flex-wrap gap-1 h-auto">
+   268→          <TabsTrigger value="dashboard" className="gap-1.5"><Briefcase className="size-4" />Dashboard</TabsTrigger>
+   269→          <TabsTrigger value="employees" className="gap-1.5"><Users className="size-4" />Employees</TabsTrigger>
+   270→          <TabsTrigger value="attendance" className="gap-1.5"><Clock className="size-4" />Attendance</TabsTrigger>
+   271→          <TabsTrigger value="leave" className="gap-1.5"><CalendarDays className="size-4" />Leave</TabsTrigger>
+   272→          <TabsTrigger value="payroll" className="gap-1.5"><DollarSign className="size-4" />Payroll</TabsTrigger>
+   273→          <TabsTrigger value="departments" className="gap-1.5"><Building2 className="size-4" />Departments</TabsTrigger>
+   274→          <TabsTrigger value="performance" className="gap-1.5"><TrendingUp className="size-4" />Performance</TabsTrigger>
+   275→        </TabsList>
+   276→
+   277→        {/* ── Dashboard Tab ── */}
+   278→        <TabsContent value="dashboard" className="space-y-4">
+   279→          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+   280→            <Card>
+   281→              <CardContent className="p-4">
+   282→                <div className="flex items-center gap-3">
+   283→                  <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-950"><Users className="size-5 text-emerald-600" /></div>
+   284→                  <div><p className="text-sm text-muted-foreground">Active Employees</p><p className="text-2xl font-bold">{activeEmployees}</p></div>
+   285→                </div>
+   286→              </CardContent>
+   287→            </Card>
+   288→            <Card>
+   289→              <CardContent className="p-4">
+   290→                <div className="flex items-center gap-3">
+   291→                  <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-950"><Clock className="size-5 text-blue-600" /></div>
+   292→                  <div><p className="text-sm text-muted-foreground">Present Today</p><p className="text-2xl font-bold">{todayAttendance}</p></div>
+   293→                </div>
+   294→              </CardContent>
+   295→            </Card>
+   296→            <Card>
+   297→              <CardContent className="p-4">
+   298→                <div className="flex items-center gap-3">
+   299→                  <div className="p-2 rounded-lg bg-amber-100 dark:bg-amber-950"><CalendarDays className="size-5 text-amber-600" /></div>
+   300→                  <div><p className="text-sm text-muted-foreground">Pending Leaves</p><p className="text-2xl font-bold">{pendingLeaves}</p></div>
+   301→                </div>
+   302→              </CardContent>
+   303→            </Card>
+   304→            <Card>
+   305→              <CardContent className="p-4">
+   306→                <div className="flex items-center gap-3">
+   307→                  <div className="p-2 rounded-lg bg-purple-100 dark:bg-purple-950"><DollarSign className="size-5 text-purple-600" /></div>
+   308→                  <div><p className="text-sm text-muted-foreground">Total Payroll</p><p className="text-2xl font-bold">{formatPrice(totalPayroll)}</p></div>
+   309→                </div>
+   310→              </CardContent>
+   311→            </Card>
+   312→          </div>
+   313→
+   314→          <div className="grid gap-4 md:grid-cols-2">
+   315→            <Card>
+   316→              <CardHeader className="pb-2"><CardTitle className="text-base">Recent Leave Requests</CardTitle></CardHeader>
+   317→              <CardContent>
+   318→                <div className="space-y-3">
+   319→                  {leaves.slice(0, 5).map(l => (
+   320→                    <div key={l.id} className="flex items-center justify-between text-sm">
+   321→                      <span>{l.employee.firstName} {l.employee.lastName}</span>
+   322→                      <div className="flex items-center gap-2">
+   323→                        <Badge variant="outline" className="text-xs">{l.type}</Badge>
+   324→                        <Badge className={getStatusColor(l.status)}>{l.status}</Badge>
+   325→                      </div>
+   326→                    </div>
+   327→                  ))}
+   328→                  {leaves.length === 0 && <p className="text-muted-foreground text-sm">No leave requests</p>}
+   329→                </div>
+   330→              </CardContent>
+   331→            </Card>
+   332→            <Card>
+   333→              <CardHeader className="pb-2"><CardTitle className="text-base">Departments</CardTitle></CardHeader>
+   334→              <CardContent>
+   335→                <div className="space-y-3">
+   336→                  {departments.map(d => (
+   337→                    <div key={d.id} className="flex items-center justify-between text-sm">
+   338→                      <span className="font-medium">{d.name}</span>
+   339→                      <span className="text-muted-foreground">{employees.filter(e => e.department === d.name).length} employees</span>
+   340→                    </div>
+   341→                  ))}
+   342→                  {departments.length === 0 && <p className="text-muted-foreground text-sm">No departments</p>}
+   343→                </div>
+   344→              </CardContent>
+   345→            </Card>
+   346→          </div>
+   347→        </TabsContent>
+   348→
+   349→        {/* ── Employees Tab ── */}
+   350→        <TabsContent value="employees" className="space-y-4">
+   351→          <div className="flex justify-end">
+   352→            <Button onClick={() => setShowEmployeeDialog(true)} className="gap-1.5"><UserPlus className="size-4" /> Add Employee</Button>
+   353→          </div>
+   354→          <Card>
+   355→            <Table>
+   356→              <TableHeader>
+   357→                <TableRow>
+   358→                  <TableHead>ID</TableHead>
+   359→                  <TableHead>Name</TableHead>
+   360→                  <TableHead>Email</TableHead>
+   361→                  <TableHead>Department</TableHead>
+   362→                  <TableHead>Position</TableHead>
+   363→                  <TableHead>Status</TableHead>
+   364→                  <TableHead>Salary</TableHead>
+   365→                </TableRow>
+   366→              </TableHeader>
+   367→              <TableBody>
+   368→                {employees.map(e => (
+   369→                  <TableRow key={e.id}>
+   370→                    <TableCell className="font-mono text-xs">{e.employeeId}</TableCell>
+   371→                    <TableCell className="font-medium">{e.firstName} {e.lastName}</TableCell>
+   372→                    <TableCell className="text-sm text-muted-foreground">{e.email}</TableCell>
+   373→                    <TableCell>{e.department || '—'}</TableCell>
+   374→                    <TableCell>{e.position || '—'}</TableCell>
+   375→                    <TableCell><Badge className={getStatusColor(e.status)}>{e.status}</Badge></TableCell>
+   376→                    <TableCell>{formatPrice(e.salary)}</TableCell>
+   377→                  </TableRow>
+   378→                ))}
+   379→                {employees.length === 0 && (
+   380→                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No employees found</TableCell></TableRow>
+   381→                )}
+   382→              </TableBody>
+   383→            </Table>
+   384→          </Card>
+   385→        </TabsContent>
+   386→
+   387→        {/* ── Attendance Tab ── */}
+   388→        <TabsContent value="attendance" className="space-y-4">
+   389→          <Card>
+   390→            <CardHeader className="pb-2"><CardTitle className="text-base">Today&apos;s Attendance</CardTitle></CardHeader>
+   391→            <CardContent>
+   392→              <Table>
+   393→                <TableHeader>
+   394→                  <TableRow>
+   395→                    <TableHead>Employee</TableHead>
+   396→                    <TableHead>Status</TableHead>
+   397→                    <TableHead>Check In</TableHead>
+   398→                    <TableHead>Check Out</TableHead>
+   399→                    <TableHead>Hours</TableHead>
+   400→                  </TableRow>
+   401→                </TableHeader>
+   402→                <TableBody>
+   403→                  {attendance.slice(0, 20).map(a => (
+   404→                    <TableRow key={a.id}>
+   405→                      <TableCell className="font-medium">{a.employee.firstName} {a.employee.lastName}</TableCell>
+   406→                      <TableCell><Badge className={getStatusColor(a.status)}>{a.status}</Badge></TableCell>
+   407→                      <TableCell className="text-sm">{a.checkIn ? new Date(a.checkIn).toLocaleTimeString() : '—'}</TableCell>
+   408→                      <TableCell className="text-sm">{a.checkOut ? new Date(a.checkOut).toLocaleTimeString() : '—'}</TableCell>
+   409→                      <TableCell>{a.workHours > 0 ? `${a.workHours}h` : '—'}</TableCell>
+   410→                    </TableRow>
+   411→                  ))}
+   412→                  {attendance.length === 0 && (
+   413→                    <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No attendance records</TableCell></TableRow>
+   414→                  )}
+   415→                </TableBody>
+   416→              </Table>
+   417→            </CardContent>
+   418→          </Card>
+   419→        </TabsContent>
+   420→
+   421→        {/* ── Leave Tab ── */}
+   422→        <TabsContent value="leave" className="space-y-4">
+   423→          <div className="flex justify-end">
+   424→            <Button onClick={() => setShowLeaveDialog(true)} className="gap-1.5"><Plus className="size-4" /> Request Leave</Button>
+   425→          </div>
+   426→          <Card>
+   427→            <Table>
+   428→              <TableHeader>
+   429→                <TableRow>
+   430→                  <TableHead>Employee</TableHead>
+   431→                  <TableHead>Type</TableHead>
+   432→                  <TableHead>Duration</TableHead>
+   433→                  <TableHead>Days</TableHead>
+   434→                  <TableHead>Status</TableHead>
+   435→                  <TableHead>Actions</TableHead>
+   436→                </TableRow>
+   437→              </TableHeader>
+   438→              <TableBody>
+   439→                {leaves.map(l => (
+   440→                  <TableRow key={l.id}>
+   441→                    <TableCell className="font-medium">{l.employee.firstName} {l.employee.lastName}</TableCell>
+   442→                    <TableCell><Badge variant="outline">{l.type}</Badge></TableCell>
+   443→                    <TableCell className="text-sm">{formatDate(l.startDate)} — {formatDate(l.endDate)}</TableCell>
+   444→                    <TableCell>{l.totalDays}</TableCell>
+   445→                    <TableCell><Badge className={getStatusColor(l.status)}>{l.status}</Badge></TableCell>
+   446→                    <TableCell>
+   447→                      {l.status === 'pending' && (
+   448→                        <div className="flex gap-1">
+   449→                          <Button size="sm" variant="outline" className="h-7 gap-1 text-emerald-600" onClick={() => handleLeaveAction(l.id, 'approved')}>
+   450→                            <CheckCircle2 className="size-3" /> Approve
+   451→                          </Button>
+   452→                          <Button size="sm" variant="outline" className="h-7 gap-1 text-red-600" onClick={() => handleLeaveAction(l.id, 'rejected')}>
+   453→                            <XCircle className="size-3" /> Reject
+   454→                          </Button>
+   455→                        </div>
+   456→                      )}
+   457→                    </TableCell>
+   458→                  </TableRow>
+   459→                ))}
+   460→                {leaves.length === 0 && (
+   461→                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No leave requests</TableCell></TableRow>
+   462→                )}
+   463→              </TableBody>
+   464→            </Table>
+   465→          </Card>
+   466→        </TabsContent>
+   467→
+   468→        {/* ── Payroll Tab ── */}
+   469→        <TabsContent value="payroll" className="space-y-4">
+   470→          <div className="flex justify-end">
+   471→            <Button onClick={runPayroll} className="gap-1.5"><DollarSign className="size-4" /> Run Payroll</Button>
+   472→          </div>
+   473→          <Card>
+   474→            <Table>
+   475→              <TableHeader>
+   476→                <TableRow>
+   477→                  <TableHead>Period</TableHead>
+   478→                  <TableHead>Status</TableHead>
+   479→                  <TableHead>Gross</TableHead>
+   480→                  <TableHead>Deductions</TableHead>
+   481→                  <TableHead>Net</TableHead>
+   482→                  <TableHead>Employees</TableHead>
+   483→                  <TableHead>Actions</TableHead>
+   484→                </TableRow>
+   485→              </TableHeader>
+   486→              <TableBody>
+   487→                {payrollRuns.map(r => (
+   488→                  <TableRow key={r.id}>
+   489→                    <TableCell className="font-medium">{r.period}</TableCell>
+   490→                    <TableCell><Badge className={getStatusColor(r.status)}>{r.status}</Badge></TableCell>
+   491→                    <TableCell>{formatPrice(r.totalGross)}</TableCell>
+   492→                    <TableCell>{formatPrice(r.totalDeductions)}</TableCell>
+   493→                    <TableCell className="font-medium">{formatPrice(r.totalNet)}</TableCell>
+   494→                    <TableCell>{r._count?.items ?? 0}</TableCell>
+   495→                    <TableCell>
+   496→                      <Button size="sm" variant="outline" className="h-7 gap-1" onClick={() => setShowPayrollDetail(r)}>
+   497→                        <Eye className="size-3" /> View
+   498→                      </Button>
+   499→                    </TableCell>
+   500→                  </TableRow>
+   501→                ))}
+   502→                {payrollRuns.length === 0 && (
+   503→                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No payroll runs</TableCell></TableRow>
+   504→                )}
+   505→              </TableBody>
+   506→            </Table>
+   507→          </Card>
+   508→        </TabsContent>
+   509→
+   510→        {/* ── Departments Tab ── */}
+   511→        <TabsContent value="departments" className="space-y-4">
+   512→          <div className="flex justify-end">
+   513→            <Button onClick={() => setShowDepartmentDialog(true)} className="gap-1.5"><Plus className="size-4" /> Add Department</Button>
+   514→          </div>
+   515→          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+   516→            {departments.map(d => (
+   517→              <Card key={d.id}>
+   518→                <CardHeader className="pb-2">
+   519→                  <CardTitle className="text-base flex items-center gap-2">
+   520→                    <Building2 className="size-4 text-emerald-500" /> {d.name}
+   521→                  </CardTitle>
+   522→                  {d.code && <CardDescription className="text-xs">Code: {d.code}</CardDescription>}
+   523→                </CardHeader>
+   524→                <CardContent>
+   525→                  <div className="flex items-center justify-between text-sm">
+   526→                    <span className="text-muted-foreground">Budget</span>
+   527→                    <span className="font-medium">{formatPrice(d.budget)}</span>
+   528→                  </div>
+   529→                  <div className="flex items-center justify-between text-sm mt-1">
+   530→                    <span className="text-muted-foreground">Employees</span>
+   531→                    <span className="font-medium">{employees.filter(e => e.department === d.name).length}</span>
+   532→                  </div>
+   533→                </CardContent>
+   534→              </Card>
+   535→            ))}
+   536→          </div>
+   537→          {departments.length === 0 && (
+   538→            <Card><CardContent className="py-12 text-center text-muted-foreground">No departments</CardContent></Card>
+   539→          )}
+   540→        </TabsContent>
+   541→
+   542→        {/* ── Performance Tab ── */}
+   543→        <TabsContent value="performance" className="space-y-4">
+   544→          <div className="flex justify-end">
+   545→            <Button onClick={() => setShowReviewDialog(true)} className="gap-1.5"><Plus className="size-4" /> New Review</Button>
+   546→          </div>
+   547→          <Card>
+   548→            <Table>
+   549→              <TableHeader>
+   550→                <TableRow>
+   551→                  <TableHead>Employee</TableHead>
+   552→                  <TableHead>Period</TableHead>
+   553→                  <TableHead>Rating</TableHead>
+   554→                  <TableHead>Status</TableHead>
+   555→                  <TableHead>Feedback</TableHead>
+   556→                </TableRow>
+   557→              </TableHeader>
+   558→              <TableBody>
+   559→                {reviews.map(r => (
+   560→                  <TableRow key={r.id}>
+   561→                    <TableCell className="font-medium">{r.employee.firstName} {r.employee.lastName}</TableCell>
+   562→                    <TableCell>{r.period}</TableCell>
+   563→                    <TableCell>
+   564→                      <div className="flex items-center gap-2">
+   565→                        <Progress value={r.rating * 20} className="w-20 h-2" />
+   566→                        <span className="text-sm">{r.rating}/5</span>
+   567→                      </div>
+   568→                    </TableCell>
+   569→                    <TableCell><Badge className={getStatusColor(r.status)}>{r.status}</Badge></TableCell>
+   570→                    <TableCell className="text-sm text-muted-foreground max-w-48 truncate">{r.feedback || '—'}</TableCell>
+   571→                  </TableRow>
+   572→                ))}
+   573→                {reviews.length === 0 && (
+   574→                  <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No performance reviews</TableCell></TableRow>
+   575→                )}
+   576→              </TableBody>
+   577→            </Table>
+   578→          </Card>
+   579→        </TabsContent>
+   580→      </Tabs>
+   581→
+   582→      {/* ── Add Employee Dialog ── */}
+   583→      <Dialog open={showEmployeeDialog} onOpenChange={setShowEmployeeDialog}>
+   584→        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+   585→          <DialogHeader><DialogTitle>Add Employee</DialogTitle><DialogDescription>Register a new employee</DialogDescription></DialogHeader>
+   586→          <div className="space-y-4">
+   587→            <div className="grid grid-cols-2 gap-3">
+   588→              <div className="space-y-2"><Label>Employee ID</Label><Input value={empForm.employeeId} onChange={(e) => setEmpForm(f => ({ ...f, employeeId: e.target.value }))} placeholder="EMP-001" /></div>
+   589→              <div className="space-y-2"><Label>Email</Label><Input type="email" value={empForm.email} onChange={(e) => setEmpForm(f => ({ ...f, email: e.target.value }))} placeholder="john@company.com" /></div>
+   590→            </div>
+   591→            <div className="grid grid-cols-2 gap-3">
+   592→              <div className="space-y-2"><Label>First Name</Label><Input value={empForm.firstName} onChange={(e) => setEmpForm(f => ({ ...f, firstName: e.target.value }))} /></div>
+   593→              <div className="space-y-2"><Label>Last Name</Label><Input value={empForm.lastName} onChange={(e) => setEmpForm(f => ({ ...f, lastName: e.target.value }))} /></div>
+   594→            </div>
+   595→            <div className="grid grid-cols-2 gap-3">
+   596→              <div className="space-y-2"><Label>Department</Label><Input value={empForm.department} onChange={(e) => setEmpForm(f => ({ ...f, department: e.target.value }))} /></div>
+   597→              <div className="space-y-2"><Label>Position</Label><Input value={empForm.position} onChange={(e) => setEmpForm(f => ({ ...f, position: e.target.value }))} /></div>
+   598→            </div>
+   599→            <div className="grid grid-cols-2 gap-3">
+   600→              <div className="space-y-2"><Label>Hire Date</Label><Input type="date" value={empForm.hireDate} onChange={(e) => setEmpForm(f => ({ ...f, hireDate: e.target.value }))} /></div>
+   601→              <div className="space-y-2"><Label>Salary</Label><Input type="number" value={empForm.salary} onChange={(e) => setEmpForm(f => ({ ...f, salary: parseFloat(e.target.value) || 0 }))} /></div>
+   602→            </div>
+   603→            <Button onClick={createEmployee} className="w-full" disabled={!empForm.employeeId || !empForm.firstName || !empForm.email}>Add Employee</Button>
+   604→          </div>
+   605→        </DialogContent>
+   606→      </Dialog>
+   607→
+   608→      {/* ── Leave Request Dialog ── */}
+   609→      <Dialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
+   610→        <DialogContent>
+   611→          <DialogHeader><DialogTitle>Request Leave</DialogTitle><DialogDescription>Submit a leave request</DialogDescription></DialogHeader>
+   612→          <div className="space-y-4">
+   613→            <div className="space-y-2"><Label>Employee ID</Label><Input value={leaveForm.employeeId} onChange={(e) => setLeaveForm(f => ({ ...f, employeeId: e.target.value }))} placeholder="Employee CUID" /></div>
+   614→            <div className="space-y-2">
+   615→              <Label>Type</Label>
+   616→              <Select value={leaveForm.type} onValueChange={(v) => setLeaveForm(f => ({ ...f, type: v }))}>
+   617→                <SelectTrigger><SelectValue /></SelectTrigger>
+   618→                <SelectContent>
+   619→                  <SelectItem value="annual">Annual</SelectItem>
+   620→                  <SelectItem value="sick">Sick</SelectItem>
+   621→                  <SelectItem value="maternity">Maternity</SelectItem>
+   622→                  <SelectItem value="paternity">Paternity</SelectItem>
+   623→                  <SelectItem value="unpaid">Unpaid</SelectItem>
+   624→                </SelectContent>
+   625→              </Select>
+   626→            </div>
+   627→            <div className="grid grid-cols-2 gap-3">
+   628→              <div className="space-y-2"><Label>Start Date</Label><Input type="date" value={leaveForm.startDate} onChange={(e) => setLeaveForm(f => ({ ...f, startDate: e.target.value }))} /></div>
+   629→              <div className="space-y-2"><Label>End Date</Label><Input type="date" value={leaveForm.endDate} onChange={(e) => setLeaveForm(f => ({ ...f, endDate: e.target.value }))} /></div>
+   630→            </div>
+   631→            <div className="space-y-2"><Label>Reason</Label><Textarea value={leaveForm.reason} onChange={(e) => setLeaveForm(f => ({ ...f, reason: e.target.value }))} /></div>
+   632→            <Button onClick={async () => {
+   633→              try {
+   634→                const res = await fetch('/api/hrm/leave-requests', {
+   635→                  method: 'POST',
+   636→                  headers: { 'Content-Type': 'application/json' },
+   637→                  body: JSON.stringify(leaveForm),
+   638→                });
+   639→                if (res.ok) { toast.success('Leave requested'); setShowLeaveDialog(false); fetchAll(); }
+   640→              } catch { toast.error('Failed to request leave'); }
+   641→            }} className="w-full" disabled={!leaveForm.employeeId || !leaveForm.startDate}>Submit Request</Button>
+   642→          </div>
+   643→        </DialogContent>
+   644→      </Dialog>
+   645→
+   646→      {/* ── Department Dialog ── */}
+   647→      <Dialog open={showDepartmentDialog} onOpenChange={setShowDepartmentDialog}>
+   648→        <DialogContent>
+   649→          <DialogHeader><DialogTitle>Add Department</DialogTitle><DialogDescription>Create a new department</DialogDescription></DialogHeader>
+   650→          <div className="space-y-4">
+   651→            <div className="space-y-2"><Label>Name</Label><Input value={deptForm.name} onChange={(e) => setDeptForm(f => ({ ...f, name: e.target.value }))} /></div>
+   652→            <div className="grid grid-cols-2 gap-3">
+   653→              <div className="space-y-2"><Label>Code</Label><Input value={deptForm.code} onChange={(e) => setDeptForm(f => ({ ...f, code: e.target.value }))} placeholder="ENG" /></div>
+   654→              <div className="space-y-2"><Label>Budget</Label><Input type="number" value={deptForm.budget} onChange={(e) => setDeptForm(f => ({ ...f, budget: parseFloat(e.target.value) || 0 }))} /></div>
+   655→            </div>
+   656→            <Button onClick={createDepartment} className="w-full" disabled={!deptForm.name}>Create Department</Button>
+   657→          </div>
+   658→        </DialogContent>
+   659→      </Dialog>
+   660→
+   661→      {/* ── Performance Review Dialog ── */}
+   662→      <Dialog open={showReviewDialog} onOpenChange={setShowReviewDialog}>
+   663→        <DialogContent>
+   664→          <DialogHeader><DialogTitle>New Performance Review</DialogTitle><DialogDescription>Create a review for an employee</DialogDescription></DialogHeader>
+   665→          <div className="space-y-4">
+   666→            <div className="space-y-2"><Label>Employee ID</Label><Input value={reviewForm.employeeId} onChange={(e) => setReviewForm(f => ({ ...f, employeeId: e.target.value }))} placeholder="Employee CUID" /></div>
+   667→            <div className="grid grid-cols-2 gap-3">
+   668→              <div className="space-y-2"><Label>Period</Label><Input value={reviewForm.period} onChange={(e) => setReviewForm(f => ({ ...f, period: e.target.value }))} placeholder="Q1-2024" /></div>
+   669→              <div className="space-y-2"><Label>Rating (0-5)</Label><Input type="number" min="0" max="5" step="0.5" value={reviewForm.rating} onChange={(e) => setReviewForm(f => ({ ...f, rating: parseFloat(e.target.value) || 0 }))} /></div>
+   670→            </div>
+   671→            <div className="space-y-2"><Label>Goals</Label><Textarea value={reviewForm.goals} onChange={(e) => setReviewForm(f => ({ ...f, goals: e.target.value }))} /></div>
+   672→            <div className="space-y-2"><Label>Feedback</Label><Textarea value={reviewForm.feedback} onChange={(e) => setReviewForm(f => ({ ...f, feedback: e.target.value }))} /></div>
+   673→            <Button onClick={createReview} className="w-full" disabled={!reviewForm.employeeId || !reviewForm.period}>Create Review</Button>
+   674→          </div>
+   675→        </DialogContent>
+   676→      </Dialog>
+   677→
+   678→      {/* ── Payroll Detail Dialog ── */}
+   679→      <Dialog open={!!showPayrollDetail} onOpenChange={() => setShowPayrollDetail(null)}>
+   680→        <DialogContent className="max-w-2xl">
+   681→          <DialogHeader>
+   682→            <DialogTitle>Payroll Run — {showPayrollDetail?.period}</DialogTitle>
+   683→            <DialogDescription>Status: {showPayrollDetail?.status} | Net: {formatPrice(showPayrollDetail?.totalNet ?? 0)}</DialogDescription>
+   684→          </DialogHeader>
+   685→          <p className="text-sm text-muted-foreground">Detailed payroll items for this run are available in the database.</p>
+   686→        </DialogContent>
+   687→      </Dialog>
+   688→    </div>
+   689→  );
+   690→}
+   691→
+   692→export default AdminHrm;
+   693→

@@ -109,7 +109,7 @@ export function generateMetaTags(options: MetaTagOptions = {}) {
     noFollow = false,
   } = options;
 
-  const robots = [];
+  const robots: string[] = [];
   if (noIndex) robots.push('noindex');
   else robots.push('index');
   if (noFollow) robots.push('nofollow');

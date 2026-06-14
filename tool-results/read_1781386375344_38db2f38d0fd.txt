@@ -1,0 +1,1129 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Activity,
+     5→  AlertTriangle,
+     6→  Bell,
+     7→  CheckCircle,
+     8→  Clock,
+     9→  Globe,
+    10→  RefreshCw,
+    11→  Server,
+    12→  Shield,
+    13→  TrendingDown,
+    14→  TrendingUp,
+    15→  Wifi,
+    16→  XCircle,
+    17→  Zap,
+    18→} from 'lucide-react';
+    19→import { useState } from 'react';
+    20→import {
+    21→  Area,
+    22→  AreaChart,
+    23→  Bar,
+    24→  BarChart,
+    25→  CartesianGrid,
+    26→  Cell,
+    27→  Line,
+    28→  LineChart,
+    29→  Pie,
+    30→  PieChart,
+    31→  ResponsiveContainer,
+    32→  Tooltip,
+    33→  XAxis,
+    34→  YAxis,
+    35→} from 'recharts';
+    36→import { Alert, AlertDescription } from '@/components/ui/alert';
+    37→import { Badge } from '@/components/ui/badge';
+    38→import { Button } from '@/components/ui/button';
+    39→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+    40→import { Input } from '@/components/ui/input';
+    41→import { Progress } from '@/components/ui/progress';
+    42→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+    43→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+    44→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    45→
+    46→// ─── Demo Data ────────────────────────────────────────────────────────────────
+    47→
+    48→const mrrTrendData = [
+    49→  { month: 'Mar 24', mrr: 32400 },
+    50→  { month: 'Apr 24', mrr: 34100 },
+    51→  { month: 'May 24', mrr: 35800 },
+    52→  { month: 'Jun 24', mrr: 37200 },
+    53→  { month: 'Jul 24', mrr: 38900 },
+    54→  { month: 'Aug 24', mrr: 40100 },
+    55→  { month: 'Sep 24', mrr: 41300 },
+    56→  { month: 'Oct 24', mrr: 42800 },
+    57→  { month: 'Nov 24', mrr: 43900 },
+    58→  { month: 'Dec 24', mrr: 44700 },
+    59→  { month: 'Jan 25', mrr: 46100 },
+    60→  { month: 'Feb 25', mrr: 47250 },
+    61→];
+    62→
+    63→const tenantGrowthData = [
+    64→  { month: 'Mar 24', tenants: 680 },
+    65→  { month: 'Apr 24', tenants: 735 },
+    66→  { month: 'May 24', tenants: 792 },
+    67→  { month: 'Jun 24', tenants: 845 },
+    68→  { month: 'Jul 24', tenants: 898 },
+    69→  { month: 'Aug 24', tenants: 951 },
+    70→  { month: 'Sep 24', tenants: 1012 },
+    71→  { month: 'Oct 24', tenants: 1073 },
+    72→  { month: 'Nov 24', tenants: 1124 },
+    73→  { month: 'Dec 24', tenants: 1168 },
+    74→  { month: 'Jan 25', tenants: 1209 },
+    75→  { month: 'Feb 25', tenants: 1247 },
+    76→];
+    77→
+    78→const regionalApiData = [
+    79→  { region: 'US', requests: 4250000, color: '#10b981' },
+    80→  { region: 'EU', requests: 2180000, color: '#34d399' },
+    81→  { region: 'Asia', requests: 1570000, color: '#6ee7b7' },
+    82→];
+    83→
+    84→const churnRateData = [
+    85→  { month: 'Mar 24', churn: 4.2 },
+    86→  { month: 'Apr 24', churn: 3.9 },
+    87→  { month: 'May 24', churn: 4.1 },
+    88→  { month: 'Jun 24', churn: 3.7 },
+    89→  { month: 'Jul 24', churn: 3.5 },
+    90→  { month: 'Aug 24', churn: 3.3 },
+    91→  { month: 'Sep 24', churn: 3.1 },
+    92→  { month: 'Oct 24', churn: 2.9 },
+    93→  { month: 'Nov 24', churn: 2.8 },
+    94→  { month: 'Dec 24', churn: 2.7 },
+    95→  { month: 'Jan 25', churn: 2.5 },
+    96→  { month: 'Feb 25', churn: 2.3 },
+    97→];
+    98→
+    99→const apiUsageByRegion = [
+   100→  { month: 'Mar 24', US: 2800, EU: 1400, Asia: 900 },
+   101→  { month: 'Apr 24', US: 3100, EU: 1550, Asia: 1000 },
+   102→  { month: 'May 24', US: 3200, EU: 1600, Asia: 1050 },
+   103→  { month: 'Jun 24', US: 3400, EU: 1700, Asia: 1100 },
+   104→  { month: 'Jul 24', US: 3500, EU: 1800, Asia: 1200 },
+   105→  { month: 'Aug 24', US: 3600, EU: 1850, Asia: 1250 },
+   106→  { month: 'Sep 24', US: 3700, EU: 1900, Asia: 1300 },
+   107→  { month: 'Oct 24', US: 3800, EU: 1950, Asia: 1350 },
+   108→  { month: 'Nov 24', US: 3900, EU: 2000, Asia: 1400 },
+   109→  { month: 'Dec 24', US: 3950, EU: 2050, Asia: 1450 },
+   110→  { month: 'Jan 25', US: 4050, EU: 2100, Asia: 1500 },
+   111→  { month: 'Feb 25', US: 4250, EU: 2180, Asia: 1570 },
+   112→];
+   113→
+   114→type AlertSeverity = 'critical' | 'high' | 'medium' | 'low';
+   115→type AlertStatus = 'active' | 'acknowledged' | 'resolved';
+   116→
+   117→interface ProductionAlert {
+   118→  id: string;
+   119→  severity: AlertSeverity;
+   120→  message: string;
+   121→  timestamp: string;
+   122→  status: AlertStatus;
+   123→  source: string;
+   124→}
+   125→
+   126→const initialAlerts: ProductionAlert[] = [
+   127→  { id: 'ALT-001', severity: 'critical', message: 'Database connection pool exhausted on primary cluster', timestamp: '2025-03-04 14:23:18', status: 'active', source: 'DB Monitor' },
+   128→  { id: 'ALT-002', severity: 'critical', message: 'Payment gateway timeout rate exceeding 5% threshold', timestamp: '2025-03-04 14:18:45', status: 'active', source: 'Payment SVC' },
+   129→  { id: 'ALT-003', severity: 'high', message: 'ElastiCache node memory usage at 92% in EU-West', timestamp: '2025-03-04 13:55:22', status: 'acknowledged', source: 'Cache Monitor' },
+   130→  { id: 'ALT-004', severity: 'high', message: 'API response time > 800ms on /api/v2/products endpoint', timestamp: '2025-03-04 13:40:10', status: 'active', source: 'APM' },
+   131→  { id: 'ALT-005', severity: 'medium', message: 'SSL certificate expires in 14 days for cdn.shopbd.com', timestamp: '2025-03-04 12:15:00', status: 'acknowledged', source: 'Cert Manager' },
+   132→  { id: 'ALT-006', severity: 'medium', message: 'Disk usage at 78% on log aggregation server', timestamp: '2025-03-04 11:30:45', status: 'active', source: 'Infra Monitor' },
+   133→  { id: 'ALT-007', severity: 'low', message: 'Staging environment deployment took 4.5 minutes (threshold: 3 min)', timestamp: '2025-03-04 10:20:30', status: 'resolved', source: 'CI/CD' },
+   134→  { id: 'ALT-008', severity: 'low', message: 'Webhook delivery failure rate 0.8% (threshold: 1%)', timestamp: '2025-03-04 09:45:12', status: 'resolved', source: 'Webhook SVC' },
+   135→  { id: 'ALT-009', severity: 'medium', message: 'Tenant onboarding flow drop-off rate increased to 12%', timestamp: '2025-03-04 09:10:55', status: 'active', source: 'Analytics' },
+   136→  { id: 'ALT-010', severity: 'high', message: 'Kafka consumer lag > 5000 messages on order-events topic', timestamp: '2025-03-04 08:50:33', status: 'acknowledged', source: 'Message Queue' },
+   137→];
+   138→
+   139→interface AlertRule {
+   140→  id: string;
+   141→  name: string;
+   142→  metric: string;
+   143→  condition: string;
+   144→  threshold: string;
+   145→  severity: AlertSeverity;
+   146→  enabled: boolean;
+   147→}
+   148→
+   149→const alertRules: AlertRule[] = [
+   150→  { id: 'R-001', name: 'DB Connection Pool', metric: 'db.connections.used', condition: '>', threshold: '90%', severity: 'critical', enabled: true },
+   151→  { id: 'R-002', name: 'Payment Timeout', metric: 'payment.gateway.timeout_rate', condition: '>', threshold: '5%', severity: 'critical', enabled: true },
+   152→  { id: 'R-003', name: 'Cache Memory', metric: 'cache.memory.usage', condition: '>', threshold: '85%', severity: 'high', enabled: true },
+   153→  { id: 'R-004', name: 'API Latency P99', metric: 'api.response.p99', condition: '>', threshold: '800ms', severity: 'high', enabled: true },
+   154→  { id: 'R-005', name: 'SSL Expiry', metric: 'ssl.days_until_expiry', condition: '<', threshold: '30 days', severity: 'medium', enabled: true },
+   155→  { id: 'R-006', name: 'Disk Usage', metric: 'system.disk.usage', condition: '>', threshold: '80%', severity: 'medium', enabled: true },
+   156→  { id: 'R-007', name: 'Error Rate', metric: 'api.error_rate', condition: '>', threshold: '1%', severity: 'high', enabled: false },
+   157→  { id: 'R-008', name: 'CPU Usage', metric: 'system.cpu.usage', condition: '>', threshold: '75%', severity: 'medium', enabled: true },
+   158→];
+   159→
+   160→type GoLiveStatus = 'pending' | 'passed' | 'failed' | 'warning';
+   161→
+   162→interface GoLiveItem {
+   163→  id: string;
+   164→  task: string;
+   165→  status: GoLiveStatus;
+   166→  notes: string;
+   167→}
+   168→
+   169→interface GoLiveCategory {
+   170→  category: string;
+   171→  icon: React.ReactNode;
+   172→  items: GoLiveItem[];
+   173→}
+   174→
+   175→const initialGoLiveChecklist: GoLiveCategory[] = [
+   176→  {
+   177→    category: 'Domain & DNS',
+   178→    icon: <Globe className="h-5 w-5" />,
+   179→    items: [
+   180→      { id: 'GL-001', task: 'Configure shopbd.com DNS records', status: 'passed', notes: 'A record pointed to 52.14.xx.xx' },
+   181→      { id: 'GL-002', task: 'Subdomain setup (*.shopbd.com)', status: 'passed', notes: 'Wildcard CNAME configured' },
+   182→      { id: 'GL-003', task: 'DNS failover configuration', status: 'warning', notes: 'Primary failover tested, secondary pending' },
+   183→      { id: 'GL-004', task: 'SSL certificate installation', status: 'passed', notes: 'Let\'s Encrypt auto-renewal active' },
+   184→    ],
+   185→  },
+   186→  {
+   187→    category: 'Infrastructure',
+   188→    icon: <Server className="h-5 w-5" />,
+   189→    items: [
+   190→      { id: 'GL-005', task: 'Database migration to production', status: 'passed', notes: 'All 47 migrations applied successfully' },
+   191→      { id: 'GL-006', task: 'Cache warm-up strategy', status: 'warning', notes: 'Product cache warmed, search index pending' },
+   192→      { id: 'GL-007', task: 'CDN activation & configuration', status: 'passed', notes: 'CloudFront distribution active, 3 edge locations' },
+   193→    ],
+   194→  },
+   195→  {
+   196→    category: 'Communications',
+   197→    icon: <Zap className="h-5 w-5" />,
+   198→    items: [
+   199→      { id: 'GL-008', task: 'Email delivery (SES/Mailgun)', status: 'passed', notes: 'SES production access granted, DKIM verified' },
+   200→      { id: 'GL-009', task: 'SMS gateway configuration', status: 'pending', notes: '' },
+   201→      { id: 'GL-010', task: 'Push notification service', status: 'failed', notes: 'FCM credential issue - needs investigation' },
+   202→    ],
+   203→  },
+   204→  {
+   205→    category: 'Monitoring',
+   206→    icon: <Activity className="h-5 w-5" />,
+   207→    items: [
+   208→      { id: 'GL-011', task: 'APM setup (Datadog/New Relic)', status: 'passed', notes: 'Datadog agent on all nodes, dashboards configured' },
+   209→      { id: 'GL-012', task: 'Error tracking (Sentry)', status: 'passed', notes: 'Sentry integrated, source maps uploaded' },
+   210→      { id: 'GL-013', task: 'Log aggregation pipeline', status: 'warning', notes: 'ELK stack running, alert rules pending' },
+   211→      { id: 'GL-014', task: 'Health check endpoints', status: 'passed', notes: '/api/health returns all-green' },
+   212→    ],
+   213→  },
+   214→  {
+   215→    category: 'Security',
+   216→    icon: <Shield className="h-5 w-5" />,
+   217→    items: [
+   218→      { id: 'GL-015', task: 'WAF rules configuration', status: 'passed', notes: 'AWS WAF with managed rule groups' },
+   219→      { id: 'GL-016', task: 'Rate limiting policies', status: 'passed', notes: 'Tiered limits: 60/120/600 per minute' },
+   220→      { id: 'GL-017', task: 'DDoS protection (Shield)', status: 'passed', notes: 'AWS Shield Advanced enabled' },
+   221→      { id: 'GL-018', task: 'Penetration test completed', status: 'failed', notes: '2 critical findings, remediation in progress' },
+   222→    ],
+   223→  },
+   224→];
+   225→
+   226→// ─── Helper Components ────────────────────────────────────────────────────────
+   227→
+   228→function KpiCard({
+   229→  title,
+   230→  value,
+   231→  subtitle,
+   232→  icon,
+   233→  trend,
+   234→  trendLabel,
+   235→}: {
+   236→  title: string;
+   237→  value: string;
+   238→  subtitle: string;
+   239→  icon: React.ReactNode;
+   240→  trend?: 'up' | 'down';
+   241→  trendLabel?: string;
+   242→}) {
+   243→  return (
+   244→    <Card className="relative overflow-hidden">
+   245→      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+   246→        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+   247→        <div className="rounded-md bg-emerald-50 p-2 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+   248→          {icon}
+   249→        </div>
+   250→      </CardHeader>
+   251→      <CardContent>
+   252→        <div className="text-2xl font-bold">{value}</div>
+   253→        <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+   254→          {trend && trendLabel && (
+   255→            <>
+   256→              {trend === 'up' ? (
+   257→                <TrendingUp className="h-3 w-3 text-emerald-500" />
+   258→              ) : (
+   259→                <TrendingDown className="h-3 w-3 text-red-500" />
+   260→              )}
+   261→              <span className={trend === 'up' ? 'text-emerald-600' : 'text-red-600'}>{trendLabel}</span>
+   262→            </>
+   263→          )}
+   264→          {!trend && <span>{subtitle}</span>}
+   265→          {trend && trendLabel && <span className="ml-1">{subtitle}</span>}
+   266→        </div>
+   267→      </CardContent>
+   268→    </Card>
+   269→  );
+   270→}
+   271→
+   272→function SeverityBadge({ severity }: { severity: AlertSeverity }) {
+   273→  const variants: Record<AlertSeverity, { bg: string; text: string; label: string }> = {
+   274→    critical: { bg: 'bg-red-100 dark:bg-red-950', text: 'text-red-700 dark:text-red-400', label: 'CRITICAL' },
+   275→    high: { bg: 'bg-orange-100 dark:bg-orange-950', text: 'text-orange-700 dark:text-orange-400', label: 'HIGH' },
+   276→    medium: { bg: 'bg-yellow-100 dark:bg-yellow-950', text: 'text-yellow-700 dark:text-yellow-400', label: 'MEDIUM' },
+   277→    low: { bg: 'bg-emerald-100 dark:bg-emerald-950', text: 'text-emerald-700 dark:text-emerald-400', label: 'LOW' },
+   278→  };
+   279→  const v = variants[severity];
+   280→  return (
+   281→    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${v.bg} ${v.text}`}>
+   282→      {v.label}
+   283→    </span>
+   284→  );
+   285→}
+   286→
+   287→function StatusBadge({ status }: { status: AlertStatus }) {
+   288→  const variants: Record<AlertStatus, { className: string; label: string }> = {
+   289→    active: { className: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400', label: 'Active' },
+   290→    acknowledged: { className: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-400', label: 'Acknowledged' },
+   291→    resolved: { className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400', label: 'Resolved' },
+   292→  };
+   293→  const v = variants[status];
+   294→  return (
+   295→    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${v.className}`}>
+   296→      {v.label}
+   297→    </span>
+   298→  );
+   299→}
+   300→
+   301→function GoLiveStatusIcon({ status }: { status: GoLiveStatus }) {
+   302→  switch (status) {
+   303→    case 'passed':
+   304→      return <CheckCircle className="h-5 w-5 text-emerald-500" />;
+   305→    case 'failed':
+   306→      return <XCircle className="h-5 w-5 text-red-500" />;
+   307→    case 'warning':
+   308→      return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
+   309→    case 'pending':
+   310→      return <Clock className="h-5 w-5 text-gray-400" />;
+   311→  }
+   312→}
+   313→
+   314→function GoLiveStatusBadge({ status }: { status: GoLiveStatus }) {
+   315→  const variants: Record<GoLiveStatus, { className: string; label: string }> = {
+   316→    passed: { className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400', label: 'Passed' },
+   317→    failed: { className: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400', label: 'Failed' },
+   318→    warning: { className: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-400', label: 'Warning' },
+   319→    pending: { className: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400', label: 'Pending' },
+   320→  };
+   321→  const v = variants[status];
+   322→  return (
+   323→    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${v.className}`}>
+   324→      {v.label}
+   325→    </span>
+   326→  );
+   327→}
+   328→
+   329→// ─── Custom Tooltip ───────────────────────────────────────────────────────────
+   330→
+   331→function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string; color: string }>; label?: string }) {
+   332→  if (!active || !payload || payload.length === 0) return null;
+   333→  return (
+   334→    <div className="rounded-lg border bg-white px-3 py-2 shadow-lg dark:bg-gray-900">
+   335→      <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
+   336→      {payload.map((entry, idx) => (
+   337→        <p key={idx} className="text-sm font-semibold" style={{ color: entry.color }}>
+   338→          {entry.name}: {typeof entry.value === 'number' && entry.value > 1000
+   339→            ? entry.value.toLocaleString()
+   340→            : entry.value}
+   341→        </p>
+   342→      ))}
+   343→    </div>
+   344→  );
+   345→}
+   346→
+   347→// ─── Main Component ───────────────────────────────────────────────────────────
+   348→
+   349→export function AdminProductionMonitor() {
+   350→  const [alerts, setAlerts] = useState<ProductionAlert[]>(initialAlerts);
+   351→  const [goLiveData, setGoLiveData] = useState<GoLiveCategory[]>(initialGoLiveChecklist);
+   352→  const [refreshing, setRefreshing] = useState(false);
+   353→
+   354→  const handleRefresh = () => {
+   355→    setRefreshing(true);
+   356→    setTimeout(() => setRefreshing(false), 1500);
+   357→  };
+   358→
+   359→  // Alert handlers
+   360→  const acknowledgeAlert = (id: string) => {
+   361→    setAlerts((prev) =>
+   362→      prev.map((a) => (a.id === id ? { ...a, status: 'acknowledged' as AlertStatus } : a))
+   363→    );
+   364→  };
+   365→
+   366→  const resolveAlert = (id: string) => {
+   367→    setAlerts((prev) =>
+   368→      prev.map((a) => (a.id === id ? { ...a, status: 'resolved' as AlertStatus } : a))
+   369→    );
+   370→  };
+   371→
+   372→  // Go-Live handlers
+   373→  const validateGoLiveItem = (categoryName: string, itemId: string) => {
+   374→    setGoLiveData((prev) =>
+   375→      prev.map((cat) =>
+   376→        cat.category === categoryName
+   377→          ? {
+   378→              ...cat,
+   379→              items: cat.items.map((item) =>
+   380→                item.id === itemId
+   381→                  ? { ...item, status: (Math.random() > 0.3 ? 'passed' : 'warning') as GoLiveStatus }
+   382→                  : item
+   383→              ),
+   384→            }
+   385→          : cat
+   386→      )
+   387→    );
+   388→  };
+   389→
+   390→  const updateGoLiveNote = (categoryName: string, itemId: string, notes: string) => {
+   391→    setGoLiveData((prev) =>
+   392→      prev.map((cat) =>
+   393→        cat.category === categoryName
+   394→          ? {
+   395→              ...cat,
+   396→              items: cat.items.map((item) =>
+   397→                item.id === itemId ? { ...item, notes } : item
+   398→              ),
+   399→            }
+   400→          : cat
+   401→      )
+   402→    );
+   403→  };
+   404→
+   405→  // Go-Live progress calculation
+   406→  const totalItems = goLiveData.reduce((sum, cat) => sum + cat.items.length, 0);
+   407→  const passedItems = goLiveData.reduce(
+   408→    (sum, cat) => sum + cat.items.filter((i) => i.status === 'passed').length,
+   409→    0
+   410→  );
+   411→  const overallProgress = Math.round((passedItems / totalItems) * 100);
+   412→
+   413→  // Active alerts count
+   414→  const activeAlerts = alerts.filter((a) => a.status === 'active').length;
+   415→  const criticalAlerts = alerts.filter((a) => a.severity === 'critical' && a.status === 'active').length;
+   416→
+   417→  return (
+   418→    <div className="space-y-6">
+   419→      {/* Header */}
+   420→      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+   421→        <div>
+   422→          <h2 className="text-2xl font-bold tracking-tight">Production Monitor</h2>
+   423→          <p className="text-muted-foreground">
+   424→            ShopBD CommerceOS — Real-time production metrics, alerts & go-live readiness
+   425→          </p>
+   426→        </div>
+   427→        <div className="flex items-center gap-3">
+   428→          {criticalAlerts > 0 && (
+   429→            <Badge variant="destructive" className="animate-pulse">
+   430→              <AlertTriangle className="mr-1 h-3 w-3" />
+   431→              {criticalAlerts} Critical
+   432→            </Badge>
+   433→          )}
+   434→          <Badge variant="outline" className="border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-400">
+   435→            <Wifi className="mr-1 h-3 w-3" />
+   436→            Live
+   437→          </Badge>
+   438→          <Button
+   439→            variant="outline"
+   440→            size="sm"
+   441→            onClick={handleRefresh}
+   442→            className="border-emerald-300 hover:bg-emerald-50 dark:border-emerald-700 dark:hover:bg-emerald-950"
+   443→          >
+   444→            <RefreshCw className={`mr-1 h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+   445→            Refresh
+   446→          </Button>
+   447→        </div>
+   448→      </div>
+   449→
+   450→      {/* Tabs */}
+   451→      <Tabs defaultValue="metrics" className="space-y-6">
+   452→        <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid">
+   453→          <TabsTrigger value="metrics" className="gap-2">
+   454→            <Activity className="h-4 w-4" />
+   455→            Metrics
+   456→          </TabsTrigger>
+   457→          <TabsTrigger value="alerts" className="gap-2">
+   458→            <Bell className="h-4 w-4" />
+   459→            Alerts
+   460→            {activeAlerts > 0 && (
+   461→              <span className="ml-1 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+   462→                {activeAlerts}
+   463→              </span>
+   464→            )}
+   465→          </TabsTrigger>
+   466→          <TabsTrigger value="golive" className="gap-2">
+   467→            <CheckCircle className="h-4 w-4" />
+   468→            Go-Live
+   469→          </TabsTrigger>
+   470→        </TabsList>
+   471→
+   472→        {/* ─── Metrics Tab ────────────────────────────────────────────────────── */}
+   473→        <TabsContent value="metrics" className="space-y-6">
+   474→          {/* KPI Cards */}
+   475→          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+   476→            <KpiCard
+   477→              title="MRR"
+   478→              value="$47,250"
+   479→              subtitle="from last month"
+   480→              icon={<DollarSign className="h-4 w-4" />}
+   481→              trend="up"
+   482→              trendLabel="+2.5%"
+   483→            />
+   484→            <KpiCard
+   485→              title="ARR"
+   486→              value="$567,000"
+   487→              subtitle="annualized"
+   488→              icon={<TrendingUp className="h-4 w-4" />}
+   489→              trend="up"
+   490→              trendLabel="+18.2%"
+   491→            />
+   492→            <KpiCard
+   493→              title="Active Tenants"
+   494→              value="1,247"
+   495→              subtitle="from last month"
+   496→              icon={<Server className="h-4 w-4" />}
+   497→              trend="up"
+   498→              trendLabel="+3.1%"
+   499→            />
+   500→            <KpiCard
+   501→              title="Uptime"
+   502→              value="99.97%"
+   503→              subtitle="last 30 days"
+   504→              icon={<Wifi className="h-4 w-4" />}
+   505→            />
+   506→            <KpiCard
+   507→              title="Error Rate"
+   508→              value="0.03%"
+   509→              subtitle="last 24 hours"
+   510→              icon={<AlertTriangle className="h-4 w-4" />}
+   511→              trend="down"
+   512→              trendLabel="-0.01%"
+   513→            />
+   514→            <KpiCard
+   515→              title="Conversion"
+   516→              value="3.2%"
+   517→              subtitle="sign-up to paid"
+   518→              icon={<Zap className="h-4 w-4" />}
+   519→              trend="up"
+   520→              trendLabel="+0.3%"
+   521→            />
+   522→          </div>
+   523→
+   524→          {/* Charts Row 1 — MRR Trend + Tenant Growth */}
+   525→          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+   526→            <Card>
+   527→              <CardHeader>
+   528→                <CardTitle className="flex items-center gap-2 text-base">
+   529→                  <TrendingUp className="h-4 w-4 text-emerald-500" />
+   530→                  MRR Trend
+   531→                </CardTitle>
+   532→              </CardHeader>
+   533→              <CardContent>
+   534→                <ResponsiveContainer width="100%" height={280}>
+   535→                  <AreaChart data={mrrTrendData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+   536→                    <defs>
+   537→                      <linearGradient id="mrrGradient" x1="0" y1="0" x2="0" y2="1">
+   538→                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+   539→                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+   540→                      </linearGradient>
+   541→                    </defs>
+   542→                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+   543→                    <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="#9ca3af" />
+   544→                    <YAxis tick={{ fontSize: 11 }} stroke="#9ca3af" tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
+   545→                    <Tooltip content={<ChartTooltip />} />
+   546→                    <Area
+   547→                      type="monotone"
+   548→                      dataKey="mrr"
+   549→                      name="MRR"
+   550→                      stroke="#10b981"
+   551→                      strokeWidth={2.5}
+   552→                      fill="url(#mrrGradient)"
+   553→                    />
+   554→                  </AreaChart>
+   555→                </ResponsiveContainer>
+   556→              </CardContent>
+   557→            </Card>
+   558→
+   559→            <Card>
+   560→              <CardHeader>
+   561→                <CardTitle className="flex items-center gap-2 text-base">
+   562→                  <Server className="h-4 w-4 text-emerald-500" />
+   563→                  Tenant Growth
+   564→                </CardTitle>
+   565→              </CardHeader>
+   566→              <CardContent>
+   567→                <ResponsiveContainer width="100%" height={280}>
+   568→                  <BarChart data={tenantGrowthData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+   569→                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+   570→                    <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="#9ca3af" />
+   571→                    <YAxis tick={{ fontSize: 11 }} stroke="#9ca3af" />
+   572→                    <Tooltip content={<ChartTooltip />} />
+   573→                    <Bar dataKey="tenants" name="Tenants" fill="#10b981" radius={[4, 4, 0, 0]} />
+   574→                  </BarChart>
+   575→                </ResponsiveContainer>
+   576→              </CardContent>
+   577→            </Card>
+   578→          </div>
+   579→
+   580→          {/* Charts Row 2 — Regional API Usage + Churn Rate */}
+   581→          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+   582→            <Card>
+   583→              <CardHeader>
+   584→                <CardTitle className="flex items-center gap-2 text-base">
+   585→                  <Globe className="h-4 w-4 text-emerald-500" />
+   586→                  Regional API Usage
+   587→                </CardTitle>
+   588→              </CardHeader>
+   589→              <CardContent>
+   590→                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+   591→                  {/* Pie Chart */}
+   592→                  <div>
+   593→                    <ResponsiveContainer width="100%" height={220}>
+   594→                      <PieChart>
+   595→                        <Pie
+   596→                          data={regionalApiData}
+   597→                          cx="50%"
+   598→                          cy="50%"
+   599→                          innerRadius={55}
+   600→                          outerRadius={85}
+   601→                          paddingAngle={3}
+   602→                          dataKey="requests"
+   603→                          nameKey="region"
+   604→                          stroke="none"
+   605→                        >
+   606→                          {regionalApiData.map((entry, index) => (
+   607→                            <Cell key={`cell-${index}`} fill={entry.color} />
+   608→                          ))}
+   609→                        </Pie>
+   610→                        <Tooltip
+   611→                          formatter={(value: number) => [value.toLocaleString(), 'Requests']}
+   612→                        />
+   613→                      </PieChart>
+   614→                    </ResponsiveContainer>
+   615→                    <div className="flex justify-center gap-4">
+   616→                      {regionalApiData.map((entry) => (
+   617→                        <div key={entry.region} className="flex items-center gap-1.5 text-xs">
+   618→                          <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
+   619→                          <span className="font-medium">{entry.region}</span>
+   620→                          <span className="text-muted-foreground">{(entry.requests / 1000000).toFixed(1)}M</span>
+   621→                        </div>
+   622→                      ))}
+   623→                    </div>
+   624→                  </div>
+   625→                  {/* Stacked Bar */}
+   626→                  <div>
+   627→                    <ResponsiveContainer width="100%" height={250}>
+   628→                      <BarChart data={apiUsageByRegion.slice(-6)} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+   629→                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+   630→                        <XAxis dataKey="month" tick={{ fontSize: 10 }} stroke="#9ca3af" />
+   631→                        <YAxis tick={{ fontSize: 10 }} stroke="#9ca3af" tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+   632→                        <Tooltip />
+   633→                        <Bar dataKey="US" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
+   634→                        <Bar dataKey="EU" stackId="a" fill="#34d399" radius={[0, 0, 0, 0]} />
+   635→                        <Bar dataKey="Asia" stackId="a" fill="#6ee7b7" radius={[4, 4, 0, 0]} />
+   636→                      </BarChart>
+   637→                    </ResponsiveContainer>
+   638→                  </div>
+   639→                </div>
+   640→              </CardContent>
+   641→            </Card>
+   642→
+   643→            <Card>
+   644→              <CardHeader>
+   645→                <CardTitle className="flex items-center gap-2 text-base">
+   646→                  <TrendingDown className="h-4 w-4 text-emerald-500" />
+   647→                  Churn Rate Over Time
+   648→                </CardTitle>
+   649→              </CardHeader>
+   650→              <CardContent>
+   651→                <ResponsiveContainer width="100%" height={280}>
+   652→                  <LineChart data={churnRateData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+   653→                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+   654→                    <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="#9ca3af" />
+   655→                    <YAxis tick={{ fontSize: 11 }} stroke="#9ca3af" tickFormatter={(v) => `${v}%`} domain={[0, 5]} />
+   656→                    <Tooltip content={<ChartTooltip />} />
+   657→                    <Line
+   658→                      type="monotone"
+   659→                      dataKey="churn"
+   660→                      name="Churn %"
+   661→                      stroke="#10b981"
+   662→                      strokeWidth={2.5}
+   663→                      dot={{ fill: '#10b981', strokeWidth: 2, r: 4 }}
+   664→                      activeDot={{ r: 6, fill: '#059669' }}
+   665→                    />
+   666→                  </LineChart>
+   667→                </ResponsiveContainer>
+   668→              </CardContent>
+   669→            </Card>
+   670→          </div>
+   671→
+   672→          {/* Infrastructure Health Summary */}
+   673→          <Card>
+   674→            <CardHeader>
+   675→              <CardTitle className="flex items-center gap-2 text-base">
+   676→                <Activity className="h-4 w-4 text-emerald-500" />
+   677→                Infrastructure Health
+   678→              </CardTitle>
+   679→            </CardHeader>
+   680→            <CardContent>
+   681→              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+   682→                {[
+   683→                  { name: 'API Servers', status: 'Healthy', pct: 99, icon: <Server className="h-4 w-4" /> },
+   684→                  { name: 'Database', status: 'Healthy', pct: 99, icon: <Server className="h-4 w-4" /> },
+   685→                  { name: 'Cache Layer', status: 'Warning', pct: 92, icon: <Zap className="h-4 w-4" /> },
+   686→                  { name: 'CDN', status: 'Healthy', pct: 100, icon: <Globe className="h-4 w-4" /> },
+   687→                  { name: 'Message Queue', status: 'Warning', pct: 87, icon: <Activity className="h-4 w-4" /> },
+   688→                  { name: 'Search Index', status: 'Healthy', pct: 99, icon: <Wifi className="h-4 w-4" /> },
+   689→                ].map((svc) => (
+   690→                  <div key={svc.name} className="rounded-lg border p-3">
+   691→                    <div className="mb-2 flex items-center gap-2">
+   692→                      <span className="text-emerald-600 dark:text-emerald-400">{svc.icon}</span>
+   693→                      <span className="text-sm font-medium">{svc.name}</span>
+   694→                    </div>
+   695→                    <div className="mb-1 flex items-center justify-between text-xs">
+   696→                      <span
+   697→                        className={
+   698→                          svc.status === 'Healthy'
+   699→                            ? 'text-emerald-600 dark:text-emerald-400'
+   700→                            : 'text-yellow-600 dark:text-yellow-400'
+   701→                        }
+   702→                      >
+   703→                        {svc.status}
+   704→                      </span>
+   705→                      <span className="text-muted-foreground">{svc.pct}%</span>
+   706→                    </div>
+   707→                    <Progress value={svc.pct} className="h-1.5" />
+   708→                  </div>
+   709→                ))}
+   710→              </div>
+   711→            </CardContent>
+   712→          </Card>
+   713→        </TabsContent>
+   714→
+   715→        {/* ─── Alerts Tab ─────────────────────────────────────────────────────── */}
+   716→        <TabsContent value="alerts" className="space-y-6">
+   717→          {/* Alert Summary Cards */}
+   718→          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+   719→            {[
+   720→              { label: 'Active', count: alerts.filter((a) => a.status === 'active').length, color: 'text-red-600', bg: 'bg-red-50 dark:bg-red-950' },
+   721→              { label: 'Acknowledged', count: alerts.filter((a) => a.status === 'acknowledged').length, color: 'text-yellow-600', bg: 'bg-yellow-50 dark:bg-yellow-950' },
+   722→              { label: 'Resolved', count: alerts.filter((a) => a.status === 'resolved').length, color: 'text-emerald-600', bg: 'bg-emerald-50 dark:bg-emerald-950' },
+   723→              { label: 'Total Rules', count: alertRules.length, color: 'text-gray-600', bg: 'bg-gray-50 dark:bg-gray-900' },
+   724→            ].map((stat) => (
+   725→              <Card key={stat.label}>
+   726→                <CardContent className="p-4">
+   727→                  <div className="flex items-center gap-3">
+   728→                    <div className={`rounded-lg p-2.5 ${stat.bg}`}>
+   729→                      <Bell className={`h-4 w-4 ${stat.color}`} />
+   730→                    </div>
+   731→                    <div>
+   732→                      <p className="text-2xl font-bold">{stat.count}</p>
+   733→                      <p className="text-xs text-muted-foreground">{stat.label}</p>
+   734→                    </div>
+   735→                  </div>
+   736→                </CardContent>
+   737→              </Card>
+   738→            ))}
+   739→          </div>
+   740→
+   741→          {/* Critical Alert Banner */}
+   742→          {criticalAlerts > 0 && (
+   743→            <Alert variant="destructive">
+   744→              <AlertTriangle className="h-4 w-4" />
+   745→              <AlertDescription>
+   746→                <span className="font-semibold">{criticalAlerts} critical alert{criticalAlerts > 1 ? 's' : ''}</span> require
+   747→                immediate attention. Database connection pool and payment gateway are affected.
+   748→              </AlertDescription>
+   749→            </Alert>
+   750→          )}
+   751→
+   752→          {/* Active Alerts Table */}
+   753→          <Card>
+   754→            <CardHeader>
+   755→              <CardTitle className="flex items-center gap-2 text-base">
+   756→                <AlertTriangle className="h-4 w-4 text-emerald-500" />
+   757→                Active Alerts
+   758→              </CardTitle>
+   759→            </CardHeader>
+   760→            <CardContent>
+   761→              <div className="max-h-96 overflow-y-auto">
+   762→                <Table>
+   763→                  <TableHeader>
+   764→                    <TableRow>
+   765→                      <TableHead className="w-20">ID</TableHead>
+   766→                      <TableHead className="w-28">Severity</TableHead>
+   767→                      <TableHead>Message</TableHead>
+   768→                      <TableHead className="w-28">Source</TableHead>
+   769→                      <TableHead className="w-36">Timestamp</TableHead>
+   770→                      <TableHead className="w-32">Status</TableHead>
+   771→                      <TableHead className="w-36">Actions</TableHead>
+   772→                    </TableRow>
+   773→                  </TableHeader>
+   774→                  <TableBody>
+   775→                    {alerts.map((alert) => (
+   776→                      <TableRow key={alert.id}>
+   777→                        <TableCell className="font-mono text-xs">{alert.id}</TableCell>
+   778→                        <TableCell>
+   779→                          <SeverityBadge severity={alert.severity} />
+   780→                        </TableCell>
+   781→                        <TableCell className="max-w-xs text-sm">{alert.message}</TableCell>
+   782→                        <TableCell className="text-xs text-muted-foreground">{alert.source}</TableCell>
+   783→                        <TableCell className="text-xs text-muted-foreground">{alert.timestamp}</TableCell>
+   784→                        <TableCell>
+   785→                          <StatusBadge status={alert.status} />
+   786→                        </TableCell>
+   787→                        <TableCell>
+   788→                          <div className="flex gap-1">
+   789→                            {alert.status === 'active' && (
+   790→                              <Button
+   791→                                size="sm"
+   792→                                variant="outline"
+   793→                                className="h-7 text-xs border-yellow-300 hover:bg-yellow-50 dark:border-yellow-700 dark:hover:bg-yellow-950"
+   794→                                onClick={() => acknowledgeAlert(alert.id)}
+   795→                              >
+   796→                                Ack
+   797→                              </Button>
+   798→                            )}
+   799→                            {alert.status !== 'resolved' && (
+   800→                              <Button
+   801→                                size="sm"
+   802→                                variant="outline"
+   803→                                className="h-7 text-xs border-emerald-300 hover:bg-emerald-50 dark:border-emerald-700 dark:hover:bg-emerald-950"
+   804→                                onClick={() => resolveAlert(alert.id)}
+   805→                              >
+   806→                                Resolve
+   807→                              </Button>
+   808→                            )}
+   809→                            {alert.status === 'resolved' && (
+   810→                              <span className="text-xs text-muted-foreground">—</span>
+   811→                            )}
+   812→                          </div>
+   813→                        </TableCell>
+   814→                      </TableRow>
+   815→                    ))}
+   816→                  </TableBody>
+   817→                </Table>
+   818→              </div>
+   819→            </CardContent>
+   820→          </Card>
+   821→
+   822→          {/* Alert Rule Configuration */}
+   823→          <Card>
+   824→            <CardHeader>
+   825→              <CardTitle className="flex items-center gap-2 text-base">
+   826→                <Shield className="h-4 w-4 text-emerald-500" />
+   827→                Alert Rule Configuration
+   828→              </CardTitle>
+   829→            </CardHeader>
+   830→            <CardContent>
+   831→              <div className="max-h-80 overflow-y-auto">
+   832→                <Table>
+   833→                  <TableHeader>
+   834→                    <TableRow>
+   835→                      <TableHead className="w-20">ID</TableHead>
+   836→                      <TableHead>Rule Name</TableHead>
+   837→                      <TableHead>Metric</TableHead>
+   838→                      <TableHead className="w-24">Condition</TableHead>
+   839→                      <TableHead className="w-28">Threshold</TableHead>
+   840→                      <TableHead className="w-28">Severity</TableHead>
+   841→                      <TableHead className="w-24">Status</TableHead>
+   842→                    </TableRow>
+   843→                  </TableHeader>
+   844→                  <TableBody>
+   845→                    {alertRules.map((rule) => (
+   846→                      <TableRow key={rule.id}>
+   847→                        <TableCell className="font-mono text-xs">{rule.id}</TableCell>
+   848→                        <TableCell className="text-sm font-medium">{rule.name}</TableCell>
+   849→                        <TableCell className="font-mono text-xs text-muted-foreground">{rule.metric}</TableCell>
+   850→                        <TableCell className="text-sm">{rule.condition}</TableCell>
+   851→                        <TableCell className="font-mono text-sm">{rule.threshold}</TableCell>
+   852→                        <TableCell>
+   853→                          <SeverityBadge severity={rule.severity} />
+   854→                        </TableCell>
+   855→                        <TableCell>
+   856→                          <Badge
+   857→                            variant={rule.enabled ? 'default' : 'secondary'}
+   858→                            className={
+   859→                              rule.enabled
+   860→                                ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-950 dark:text-emerald-400'
+   861→                                : ''
+   862→                            }
+   863→                          >
+   864→                            {rule.enabled ? 'Active' : 'Disabled'}
+   865→                          </Badge>
+   866→                        </TableCell>
+   867→                      </TableRow>
+   868→                    ))}
+   869→                  </TableBody>
+   870→                </Table>
+   871→              </div>
+   872→
+   873→              {/* Add Rule Row */}
+   874→              <div className="mt-4 flex flex-col gap-3 rounded-lg border border-dashed border-emerald-300 p-4 dark:border-emerald-800">
+   875→                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Add New Alert Rule</p>
+   876→                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+   877→                  <Input placeholder="Rule name" className="h-9 text-sm" />
+   878→                  <Input placeholder="Metric path" className="h-9 font-mono text-xs" />
+   879→                  <Select>
+   880→                    <SelectTrigger className="h-9 text-sm">
+   881→                      <SelectValue placeholder="Condition" />
+   882→                    </SelectTrigger>
+   883→                    <SelectContent>
+   884→                      <SelectItem value="gt">&gt; Greater than</SelectItem>
+   885→                      <SelectItem value="lt">&lt; Less than</SelectItem>
+   886→                      <SelectItem value="gte">&ge; Greater or equal</SelectItem>
+   887→                      <SelectItem value="lte">&le; Less or equal</SelectItem>
+   888→                      <SelectItem value="eq">= Equals</SelectItem>
+   889→                    </SelectContent>
+   890→                  </Select>
+   891→                  <Input placeholder="Threshold" className="h-9 text-sm" />
+   892→                  <Select>
+   893→                    <SelectTrigger className="h-9 text-sm">
+   894→                      <SelectValue placeholder="Severity" />
+   895→                    </SelectTrigger>
+   896→                    <SelectContent>
+   897→                      <SelectItem value="critical">Critical</SelectItem>
+   898→                      <SelectItem value="high">High</SelectItem>
+   899→                      <SelectItem value="medium">Medium</SelectItem>
+   900→                      <SelectItem value="low">Low</SelectItem>
+   901→                    </SelectContent>
+   902→                  </Select>
+   903→                  <Button className="h-9 bg-emerald-600 hover:bg-emerald-700">Add Rule</Button>
+   904→                </div>
+   905→              </div>
+   906→            </CardContent>
+   907→          </Card>
+   908→        </TabsContent>
+   909→
+   910→        {/* ─── Go-Live Tab ────────────────────────────────────────────────────── */}
+   911→        <TabsContent value="golive" className="space-y-6">
+   912→          {/* Overall Progress */}
+   913→          <Card className="border-emerald-200 bg-gradient-to-r from-emerald-50 to-green-50 dark:border-emerald-800 dark:from-emerald-950/50 dark:to-green-950/50">
+   914→            <CardContent className="p-6">
+   915→              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+   916→                <div>
+   917→                  <h3 className="text-lg font-semibold text-emerald-800 dark:text-emerald-300">
+   918→                    Go-Live Readiness
+   919→                  </h3>
+   920→                  <p className="text-sm text-emerald-600 dark:text-emerald-400">
+   921→                    {passedItems} of {totalItems} checks passed — {overallProgress}% complete
+   922→                  </p>
+   923→                </div>
+   924→                <div className="flex items-center gap-4">
+   925→                  <div className="text-right">
+   926→                    <div className="text-3xl font-bold text-emerald-700 dark:text-emerald-300">
+   927→                      {overallProgress}%
+   928→                    </div>
+   929→                    <div className="text-xs text-emerald-600 dark:text-emerald-400">Readiness</div>
+   930→                  </div>
+   931→                  <div className="flex gap-2 text-xs">
+   932→                    <div className="flex items-center gap-1">
+   933→                      <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />
+   934→                      <span>{passedItems}</span>
+   935→                    </div>
+   936→                    <div className="flex items-center gap-1">
+   937→                      <AlertTriangle className="h-3.5 w-3.5 text-yellow-500" />
+   938→                      <span>{goLiveData.reduce((s, c) => s + c.items.filter((i) => i.status === 'warning').length, 0)}</span>
+   939→                    </div>
+   940→                    <div className="flex items-center gap-1">
+   941→                      <XCircle className="h-3.5 w-3.5 text-red-500" />
+   942→                      <span>{goLiveData.reduce((s, c) => s + c.items.filter((i) => i.status === 'failed').length, 0)}</span>
+   943→                    </div>
+   944→                    <div className="flex items-center gap-1">
+   945→                      <Clock className="h-3.5 w-3.5 text-gray-400" />
+   946→                      <span>{goLiveData.reduce((s, c) => s + c.items.filter((i) => i.status === 'pending').length, 0)}</span>
+   947→                    </div>
+   948→                  </div>
+   949→                </div>
+   950→              </div>
+   951→              <Progress value={overallProgress} className="mt-4 h-3" />
+   952→            </CardContent>
+   953→          </Card>
+   954→
+   955→          {/* Go-Live Checklist Categories */}
+   956→          <div className="space-y-4">
+   957→            {goLiveData.map((category, catIndex) => {
+   958→              const catPassed = category.items.filter((i) => i.status === 'passed').length;
+   959→              const catTotal = category.items.length;
+   960→              const catPct = Math.round((catPassed / catTotal) * 100);
+   961→
+   962→              return (
+   963→                <Card key={category.category}>
+   964→                  <CardHeader className="pb-3">
+   965→                    <div className="flex items-center justify-between">
+   966→                      <CardTitle className="flex items-center gap-2 text-base">
+   967→                        <span className="text-emerald-600 dark:text-emerald-400">{category.icon}</span>
+   968→                        {category.category}
+   969→                      </CardTitle>
+   970→                      <div className="flex items-center gap-3">
+   971→                        <span className="text-xs text-muted-foreground">
+   972→                          {catPassed}/{catTotal} passed
+   973→                        </span>
+   974→                        <Progress value={catPct} className="h-2 w-24" />
+   975→                        <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+   976→                          {catPct}%
+   977→                        </span>
+   978→                      </div>
+   979→                    </div>
+   980→                  </CardHeader>
+   981→                  <CardContent>
+   982→                    <div className="space-y-3">
+   983→                      {category.items.map((item) => (
+   984→                        <div
+   985→                          key={item.id}
+   986→                          className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center"
+   987→                        >
+   988→                          <div className="flex items-center gap-3 sm:w-12">
+   989→                            <GoLiveStatusIcon status={item.status} />
+   990→                          </div>
+   991→                          <div className="flex-1">
+   992→                            <div className="flex items-center gap-2">
+   993→                              <span className="text-sm font-medium">{item.task}</span>
+   994→                              <GoLiveStatusBadge status={item.status} />
+   995→                            </div>
+   996→                            {item.notes && (
+   997→                              <p className="mt-0.5 text-xs text-muted-foreground">{item.notes}</p>
+   998→                            )}
+   999→                          </div>
+  1000→                          <div className="flex items-center gap-2">
+  1001→                            <Input
+  1002→                              placeholder="Add notes..."
+  1003→                              value={item.notes}
+  1004→                              onChange={(e) =>
+  1005→                                updateGoLiveNote(category.category, item.id, e.target.value)
+  1006→                              }
+  1007→                              className="h-8 w-40 text-xs"
+  1008→                            />
+  1009→                            <Button
+  1010→                              size="sm"
+  1011→                              variant="outline"
+  1012→                              className="h-8 border-emerald-300 text-xs hover:bg-emerald-50 dark:border-emerald-700 dark:hover:bg-emerald-950"
+  1013→                              onClick={() => validateGoLiveItem(category.category, item.id)}
+  1014→                              disabled={item.status === 'passed'}
+  1015→                            >
+  1016→                              Validate
+  1017→                            </Button>
+  1018→                          </div>
+  1019→                        </div>
+  1020→                      ))}
+  1021→                    </div>
+  1022→                  </CardContent>
+  1023→                </Card>
+  1024→              );
+  1025→            })}
+  1026→          </div>
+  1027→
+  1028→          {/* Go-Live Summary */}
+  1029→          <Card>
+  1030→            <CardHeader>
+  1031→              <CardTitle className="flex items-center gap-2 text-base">
+  1032→                <CheckCircle className="h-4 w-4 text-emerald-500" />
+  1033→                Go-Live Summary
+  1034→              </CardTitle>
+  1035→            </CardHeader>
+  1036→            <CardContent>
+  1037→              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+  1038→                {goLiveData.map((category) => {
+  1039→                  const catPassed = category.items.filter((i) => i.status === 'passed').length;
+  1040→                  const catTotal = category.items.length;
+  1041→                  const catFailed = category.items.filter((i) => i.status === 'failed').length;
+  1042→                  const catWarning = category.items.filter((i) => i.status === 'warning').length;
+  1043→
+  1044→                  return (
+  1045→                    <div key={category.category} className="rounded-lg border p-3">
+  1046→                      <div className="mb-2 flex items-center gap-2">
+  1047→                        <span className="text-emerald-600 dark:text-emerald-400">{category.icon}</span>
+  1048→                        <span className="text-sm font-medium">{category.category}</span>
+  1049→                      </div>
+  1050→                      <div className="flex items-center gap-1 text-xs">
+  1051→                        <span className="text-emerald-600">{catPassed}</span>
+  1052→                        <span className="text-muted-foreground">passed</span>
+  1053→                        {catWarning > 0 && (
+  1054→                          <>
+  1055→                            <span className="text-yellow-600 ml-1">{catWarning}</span>
+  1056→                            <span className="text-muted-foreground">warn</span>
+  1057→                          </>
+  1058→                        )}
+  1059→                        {catFailed > 0 && (
+  1060→                          <>
+  1061→                            <span className="text-red-600 ml-1">{catFailed}</span>
+  1062→                            <span className="text-muted-foreground">fail</span>
+  1063→                          </>
+  1064→                        )}
+  1065→                      </div>
+  1066→                      <Progress
+  1067→                        value={Math.round((catPassed / catTotal) * 100)}
+  1068→                        className="mt-2 h-1.5"
+  1069→                      />
+  1070→                    </div>
+  1071→                  );
+  1072→                })}
+  1073→              </div>
+  1074→
+  1075→              {overallProgress === 100 ? (
+  1076→                <div className="mt-4 rounded-lg border-2 border-emerald-300 bg-emerald-50 p-4 text-center dark:border-emerald-700 dark:bg-emerald-950/50">
+  1077→                  <CheckCircle className="mx-auto mb-2 h-8 w-8 text-emerald-500" />
+  1078→                  <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+  1079→                    All Checks Passed — Ready to Go Live!
+  1080→                  </p>
+  1081→                  <p className="mt-1 text-sm text-emerald-600 dark:text-emerald-400">
+  1082→                    All {totalItems} production readiness checks have been validated.
+  1083→                  </p>
+  1084→                </div>
+  1085→              ) : (
+  1086→                <div className="mt-4 rounded-lg border border-yellow-300 bg-yellow-50 p-4 dark:border-yellow-700 dark:bg-yellow-950/50">
+  1087→                  <AlertTriangle className="mb-2 h-5 w-5 text-yellow-600" />
+  1088→                  <p className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
+  1089→                    Go-Live Blocked
+  1090→                  </p>
+  1091→                  <p className="mt-1 text-xs text-yellow-600 dark:text-yellow-400">
+  1092→                    {totalItems - passedItems} check{totalItems - passedItems !== 1 ? 's' : ''} still need attention before production deployment.
+  1093→                    {goLiveData.reduce((s, c) => s + c.items.filter((i) => i.status === 'failed').length, 0) > 0 &&
+  1094→                      ` ${goLiveData.reduce((s, c) => s + c.items.filter((i) => i.status === 'failed').length, 0)} critical failure(s) must be resolved.`}
+  1095→                  </p>
+  1096→                </div>
+  1097→              )}
+  1098→            </CardContent>
+  1099→          </Card>
+  1100→        </TabsContent>
+  1101→      </Tabs>
+  1102→    </div>
+  1103→  );
+  1104→}
+  1105→
+  1106→export default AdminProductionMonitor;
+  1107→
+  1108→// ─── Utility Component (used in KPI card) ──────────────────────────────────────
+  1109→
+  1110→function DollarSign(props: React.SVGProps<SVGSVGElement>) {
+  1111→  return (
+  1112→    <svg
+  1113→      xmlns="http://www.w3.org/2000/svg"
+  1114→      width="24"
+  1115→      height="24"
+  1116→      viewBox="0 0 24 24"
+  1117→      fill="none"
+  1118→      stroke="currentColor"
+  1119→      strokeWidth="2"
+  1120→      strokeLinecap="round"
+  1121→      strokeLinejoin="round"
+  1122→      {...props}
+  1123→    >
+  1124→      <line x1="12" y1="2" x2="12" y2="22" />
+  1125→      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+  1126→    </svg>
+  1127→  );
+  1128→}
+  1129→

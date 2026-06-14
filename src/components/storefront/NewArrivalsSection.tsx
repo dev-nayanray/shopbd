@@ -1,15 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import Image from 'next/image';
+import { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUIStore } from '@/stores/ui-store';
 import { formatPriceShort, getDiscountPercent, getProductImage } from '@/lib/utils-ecommerce';
+import { useUIStore } from '@/stores/ui-store';
 import type { Product } from '@/types';
 
 export default function NewArrivalsSection() {

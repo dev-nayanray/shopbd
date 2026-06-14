@@ -1,0 +1,828 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Users,
+     5→  TrendingUp,
+     6→  Filter,
+     7→  MousePointer,
+     8→  BarChart3,
+     9→  ArrowDownRight,
+    10→  ArrowUpRight,
+    11→  Activity,
+    12→  Layers,
+    13→  Target,
+    14→} from 'lucide-react';
+    15→import React, { useState } from 'react';
+    16→import {
+    17→  LineChart,
+    18→  Line,
+    19→  BarChart,
+    20→  Bar,
+    21→  AreaChart,
+    22→  Area,
+    23→  XAxis,
+    24→  YAxis,
+    25→  CartesianGrid,
+    26→  Tooltip,
+    27→  ResponsiveContainer,
+    28→  Cell,
+    29→} from 'recharts';
+    30→import { Badge } from '@/components/ui/badge';
+    31→import { Button } from '@/components/ui/button';
+    32→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+    33→import { Progress } from '@/components/ui/progress';
+    34→import {
+    35→  Select,
+    36→  SelectContent,
+    37→  SelectItem,
+    38→  SelectTrigger,
+    39→  SelectValue,
+    40→} from '@/components/ui/select';
+    41→import {
+    42→  Table,
+    43→  TableBody,
+    44→  TableCell,
+    45→  TableHead,
+    46→  TableHeader,
+    47→  TableRow,
+    48→} from '@/components/ui/table';
+    49→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    50→
+    51→// ─────────────────────────────────────────────────────────────────────────────
+    52→// DEMO DATA
+    53→// ─────────────────────────────────────────────────────────────────────────────
+    54→
+    55→const cohortMonths = ['Jan 2024', 'Feb 2024', 'Mar 2024', 'Apr 2024', 'May 2024', 'Jun 2024'];
+    56→
+    57→const cohortSizes: Record<string, number> = {
+    58→  'Jan 2024': 1240,
+    59→  'Feb 2024': 1380,
+    60→  'Mar 2024': 1520,
+    61→  'Apr 2024': 1650,
+    62→  'May 2024': 1790,
+    63→  'Jun 2024': 1940,
+    64→};
+    65→
+    66→const cohortRevenue: Record<string, number> = {
+    67→  'Jan 2024': 89600,
+    68→  'Feb 2024': 97200,
+    69→  'Mar 2024': 112400,
+    70→  'Apr 2024': 128900,
+    71→  'May 2024': 141300,
+    72→  'Jun 2024': 159800,
+    73→};
+    74→
+    75→const cohortRetention: Record<string, number[]> = {
+    76→  'Jan 2024': [100, 72, 58, 48, 41, 35],
+    77→  'Feb 2024': [100, 68, 55, 46, 38, 0],
+    78→  'Mar 2024': [100, 74, 61, 52, 0, 0],
+    79→  'Apr 2024': [100, 70, 56, 0, 0, 0],
+    80→  'May 2024': [100, 76, 0, 0, 0, 0],
+    81→  'Jun 2024': [100, 0, 0, 0, 0, 0],
+    82→};
+    83→
+    84→const funnelSteps = [
+    85→  { name: 'Sign Up', count: 10000, avgTime: '0m' },
+    86→  { name: 'Email Verified', count: 7500, avgTime: '12m' },
+    87→  { name: 'Store Created', count: 4200, avgTime: '2.3h' },
+    88→  { name: 'First Product', count: 3100, avgTime: '1.1d' },
+    89→  { name: 'First Order', count: 1800, avgTime: '4.7d' },
+    90→  { name: 'First Payment', count: 1200, avgTime: '7.2d' },
+    91→];
+    92→
+    93→const features = [
+    94→  { name: 'Dashboard', category: 'Core' as const, totalUsage: 48230, activeUsers: 3120, avgPerUser: 15.5, trend: 12.4 },
+    95→  { name: 'Product Management', category: 'Core' as const, totalUsage: 35420, activeUsers: 2890, avgPerUser: 12.3, trend: 8.7 },
+    96→  { name: 'Order Processing', category: 'Core' as const, totalUsage: 29870, activeUsers: 2340, avgPerUser: 12.8, trend: -2.1 },
+    97→  { name: 'Analytics Reports', category: 'Analytics' as const, totalUsage: 22450, activeUsers: 1890, avgPerUser: 11.9, trend: 18.3 },
+    98→  { name: 'Revenue Dashboard', category: 'Analytics' as const, totalUsage: 19830, activeUsers: 1650, avgPerUser: 12.0, trend: 15.6 },
+    99→  { name: 'Email Campaigns', category: 'Marketing' as const, totalUsage: 15340, activeUsers: 980, avgPerUser: 15.6, trend: 22.1 },
+   100→  { name: 'SEO Tools', category: 'Marketing' as const, totalUsage: 11220, activeUsers: 870, avgPerUser: 12.9, trend: 6.4 },
+   101→  { name: 'Payment Gateway', category: 'Integration' as const, totalUsage: 27650, activeUsers: 2180, avgPerUser: 12.7, trend: 4.2 },
+   102→  { name: 'Shipping Integration', category: 'Integration' as const, totalUsage: 18940, activeUsers: 1540, avgPerUser: 12.3, trend: -1.5 },
+   103→  { name: 'Live Chat', category: 'Support' as const, totalUsage: 14320, activeUsers: 1120, avgPerUser: 12.8, trend: 9.8 },
+   104→  { name: 'Help Center', category: 'Support' as const, totalUsage: 9870, activeUsers: 760, avgPerUser: 13.0, trend: 3.2 },
+   105→  { name: 'Inventory Sync', category: 'Integration' as const, totalUsage: 16580, activeUsers: 1320, avgPerUser: 12.6, trend: 11.9 },
+   106→];
+   107→
+   108→const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+   109→
+   110→const usageHeatmap: Record<string, number[]> = {
+   111→  'Dashboard': [89, 92, 88, 95, 91, 64, 58],
+   112→  'Product Management': [76, 81, 79, 84, 80, 45, 42],
+   113→  'Order Processing': [72, 74, 71, 78, 73, 52, 48],
+   114→  'Analytics Reports': [58, 62, 60, 65, 61, 38, 35],
+   115→  'Revenue Dashboard': [54, 57, 55, 60, 56, 34, 31],
+   116→  'Email Campaigns': [42, 45, 43, 48, 44, 28, 25],
+   117→  'SEO Tools': [38, 41, 39, 43, 40, 24, 22],
+   118→  'Payment Gateway': [70, 73, 71, 76, 72, 50, 46],
+   119→  'Shipping Integration': [52, 55, 53, 58, 54, 32, 29],
+   120→  'Live Chat': [48, 51, 49, 54, 50, 30, 27],
+   121→  'Help Center': [32, 35, 33, 37, 34, 20, 18],
+   122→  'Inventory Sync': [62, 65, 63, 68, 64, 40, 36],
+   123→};
+   124→
+   125→const usageTrendData = [
+   126→  { week: 'W1', core: 3200, analytics: 1800, marketing: 1200, integration: 2400, support: 900 },
+   127→  { week: 'W2', core: 3400, analytics: 1950, marketing: 1350, integration: 2500, support: 950 },
+   128→  { week: 'W3', core: 3350, analytics: 2100, marketing: 1480, integration: 2450, support: 1020 },
+   129→  { week: 'W4', core: 3600, analytics: 2200, marketing: 1520, integration: 2600, support: 1080 },
+   130→  { week: 'W5', core: 3750, analytics: 2350, marketing: 1680, integration: 2700, support: 1150 },
+   131→  { week: 'W6', core: 3900, analytics: 2500, marketing: 1750, integration: 2800, support: 1200 },
+   132→  { week: 'W7', core: 3850, analytics: 2600, marketing: 1820, integration: 2750, support: 1280 },
+   133→  { week: 'W8', core: 4100, analytics: 2750, marketing: 1900, integration: 2900, support: 1350 },
+   134→  { week: 'W9', core: 4250, analytics: 2900, marketing: 2050, integration: 3050, support: 1400 },
+   135→  { week: 'W10', core: 4400, analytics: 3100, marketing: 2180, integration: 3150, support: 1480 },
+   136→  { week: 'W11', core: 4550, analytics: 3300, marketing: 2300, integration: 3300, support: 1550 },
+   137→  { week: 'W12', core: 4800, analytics: 3500, marketing: 2450, integration: 3450, support: 1620 },
+   138→];
+   139→
+   140→// ─────────────────────────────────────────────────────────────────────────────
+   141→// HELPERS
+   142→// ─────────────────────────────────────────────────────────────────────────────
+   143→
+   144→type FeatureCategory = 'Core' | 'Analytics' | 'Marketing' | 'Integration' | 'Support';
+   145→
+   146→const categoryColors: Record<FeatureCategory, string> = {
+   147→  Core: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+   148→  Analytics: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400',
+   149→  Marketing: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+   150→  Integration: 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400',
+   151→  Support: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400',
+   152→};
+   153→
+   154→function retentionColor(pct: number): string {
+   155→  if (pct === 0) return 'bg-gray-50 dark:bg-gray-900/20 text-gray-300 dark:text-gray-700';
+   156→  if (pct >= 60) return 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300';
+   157→  if (pct >= 30) return 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300';
+   158→  return 'bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-300';
+   159→}
+   160→
+   161→function formatNumber(n: number): string {
+   162→  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+   163→  return n.toString();
+   164→}
+   165→
+   166→function formatCurrency(n: number): string {
+   167→  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+   168→}
+   169→
+   170→// ─────────────────────────────────────────────────────────────────────────────
+   171→// MAIN COMPONENT
+   172→// ─────────────────────────────────────────────────────────────────────────────
+   173→
+   174→type GrowthTab = 'cohorts' | 'funnel' | 'usage';
+   175→
+   176→export function AdminGrowthAnalytics() {
+   177→  const [activeTab, setActiveTab] = useState<GrowthTab>('cohorts');
+   178→  const [period, setPeriod] = useState('6m');
+   179→
+   180→  return (
+   181→    <div className="p-4 lg:p-6 space-y-6">
+   182→      {/* Header */}
+   183→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   184→        <div>
+   185→          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+   186→            <Activity className="h-6 w-6 text-emerald-600" />
+   187→            Growth Analytics
+   188→          </h1>
+   189→          <p className="text-muted-foreground mt-1">
+   190→            Cohort retention, activation funnels &amp; feature usage insights
+   191→          </p>
+   192→        </div>
+   193→        <div className="flex items-center gap-3">
+   194→          <Select value={period} onValueChange={setPeriod}>
+   195→            <SelectTrigger className="w-[140px]">
+   196→              <SelectValue />
+   197→            </SelectTrigger>
+   198→            <SelectContent>
+   199→              <SelectItem value="3m">Last 3 months</SelectItem>
+   200→              <SelectItem value="6m">Last 6 months</SelectItem>
+   201→              <SelectItem value="12m">Last 12 months</SelectItem>
+   202→            </SelectContent>
+   203→          </Select>
+   204→          <Button variant="outline" size="sm" className="gap-1.5">
+   205→            <Filter className="h-4 w-4" />
+   206→            Filters
+   207→          </Button>
+   208→        </div>
+   209→      </div>
+   210→
+   211→      {/* KPI Cards */}
+   212→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   213→        <KpiCard
+   214→          title="Active Cohorts"
+   215→          value="6"
+   216→          change={14.2}
+   217→          icon={<Layers className="h-4 w-4 text-emerald-600" />}
+   218→        />
+   219→        <KpiCard
+   220→          title="Avg Retention (M3)"
+   221→          value="56.7%"
+   222→          change={3.8}
+   223→          icon={<Users className="h-4 w-4 text-emerald-600" />}
+   224→        />
+   225→        <KpiCard
+   226→          title="Funnel Conversion"
+   227→          value="12.0%"
+   228→          change={-1.4}
+   229→          icon={<Target className="h-4 w-4 text-emerald-600" />}
+   230→        />
+   231→        <KpiCard
+   232→          title="Feature Adoption"
+   233→          value="73.2%"
+   234→          change={8.6}
+   235→          icon={<MousePointer className="h-4 w-4 text-emerald-600" />}
+   236→        />
+   237→      </div>
+   238→
+   239→      {/* Tabs */}
+   240→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as GrowthTab)}>
+   241→        <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid">
+   242→          <TabsTrigger value="cohorts" className="gap-1.5">
+   243→            <Users className="h-4 w-4" />
+   244→            Cohorts
+   245→          </TabsTrigger>
+   246→          <TabsTrigger value="funnel" className="gap-1.5">
+   247→            <Target className="h-4 w-4" />
+   248→            Funnel
+   249→          </TabsTrigger>
+   250→          <TabsTrigger value="usage" className="gap-1.5">
+   251→            <BarChart3 className="h-4 w-4" />
+   252→            Usage
+   253→          </TabsTrigger>
+   254→        </TabsList>
+   255→
+   256→        <TabsContent value="cohorts" className="mt-4">
+   257→          <CohortsTab />
+   258→        </TabsContent>
+   259→        <TabsContent value="funnel" className="mt-4">
+   260→          <FunnelTab />
+   261→        </TabsContent>
+   262→        <TabsContent value="usage" className="mt-4">
+   263→          <UsageTab />
+   264→        </TabsContent>
+   265→      </Tabs>
+   266→    </div>
+   267→  );
+   268→}
+   269→
+   270→// ─────────────────────────────────────────────────────────────────────────────
+   271→// KPI CARD
+   272→// ─────────────────────────────────────────────────────────────────────────────
+   273→
+   274→function KpiCard({
+   275→  title,
+   276→  value,
+   277→  change,
+   278→  icon,
+   279→}: {
+   280→  title: string;
+   281→  value: string;
+   282→  change: number;
+   283→  icon: React.ReactNode;
+   284→}) {
+   285→  const isPositive = change >= 0;
+   286→  return (
+   287→    <Card>
+   288→      <CardContent className="p-4">
+   289→        <div className="flex items-center justify-between">
+   290→          <p className="text-sm text-muted-foreground">{title}</p>
+   291→          <div className="p-1.5 rounded-md bg-emerald-50 dark:bg-emerald-900/30">{icon}</div>
+   292→        </div>
+   293→        <div className="mt-2 flex items-baseline gap-2">
+   294→          <span className="text-2xl font-bold">{value}</span>
+   295→          <span
+   296→            className={`text-xs font-medium flex items-center gap-0.5 ${
+   297→              isPositive ? 'text-emerald-600' : 'text-red-600'
+   298→            }`}
+   299→          >
+   300→            {isPositive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+   301→            {Math.abs(change)}%
+   302→          </span>
+   303→        </div>
+   304→      </CardContent>
+   305→    </Card>
+   306→  );
+   307→}
+   308→
+   309→// ─────────────────────────────────────────────────────────────────────────────
+   310→// COHORTS TAB
+   311→// ─────────────────────────────────────────────────────────────────────────────
+   312→
+   313→function CohortsTab() {
+   314→  // Build retention curve data for the line chart
+   315→  const curveData = cohortMonths.map((_, mi) => {
+   316→    const entry: Record<string, string | number> = { month: `M${mi}` };
+   317→    cohortMonths.forEach((cm) => {
+   318→      const val = cohortRetention[cm][mi];
+   319→      if (val > 0) entry[cm] = val;
+   320→    });
+   321→    return entry;
+   322→  });
+   323→
+   324→  const lineColors = ['#10b981', '#34d399', '#6ee7b7', '#059669', '#047857', '#065f46'];
+   325→
+   326→  return (
+   327→    <div className="space-y-6">
+   328→      {/* Retention Curve Chart */}
+   329→      <Card>
+   330→        <CardHeader>
+   331→          <CardTitle className="flex items-center gap-2 text-base">
+   332→            <TrendingUp className="h-4 w-4 text-emerald-600" />
+   333→            Retention Curves
+   334→          </CardTitle>
+   335→        </CardHeader>
+   336→        <CardContent>
+   337→          <div className="h-[300px] w-full">
+   338→            <ResponsiveContainer width="100%" height="100%">
+   339→              <LineChart data={curveData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+   340→                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+   341→                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+   342→                <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} tickFormatter={(v) => `${v}%`} />
+   343→                <Tooltip
+   344→                  contentStyle={{
+   345→                    borderRadius: '8px',
+   346→                    border: '1px solid #e5e7eb',
+   347→                    fontSize: '12px',
+   348→                  }}
+   349→                  formatter={(value: number, name: string) => [`${value}%`, name]}
+   350→                />
+   351→                {cohortMonths.map((cm, i) => (
+   352→                  <Line
+   353→                    key={cm}
+   354→                    type="monotone"
+   355→                    dataKey={cm}
+   356→                    stroke={lineColors[i]}
+   357→                    strokeWidth={2}
+   358→                    dot={{ r: 3 }}
+   359→                    connectNulls={false}
+   360→                  />
+   361→                ))}
+   362→              </LineChart>
+   363→            </ResponsiveContainer>
+   364→          </div>
+   365→        </CardContent>
+   366→      </Card>
+   367→
+   368→      {/* Cohort Retention Heatmap Grid */}
+   369→      <Card>
+   370→        <CardHeader>
+   371→          <CardTitle className="flex items-center gap-2 text-base">
+   372→            <Layers className="h-4 w-4 text-emerald-600" />
+   373→            Cohort Retention Heatmap
+   374→          </CardTitle>
+   375→        </CardHeader>
+   376→        <CardContent>
+   377→          <div className="overflow-x-auto">
+   378→            <Table>
+   379→              <TableHeader>
+   380→                <TableRow>
+   381→                  <TableHead className="min-w-[110px]">Cohort</TableHead>
+   382→                  <TableHead className="text-right">Size</TableHead>
+   383→                  <TableHead className="text-right">Revenue</TableHead>
+   384→                  {Array.from({ length: 6 }, (_, i) => (
+   385→                    <TableHead key={i} className="text-center min-w-[72px]">
+   386→                      Month {i}
+   387→                    </TableHead>
+   388→                  ))}
+   389→                </TableRow>
+   390→              </TableHeader>
+   391→              <TableBody>
+   392→                {cohortMonths.map((cm) => {
+   393→                  const retention = cohortRetention[cm];
+   394→                  const size = cohortSizes[cm];
+   395→                  const revenue = cohortRevenue[cm];
+   396→                  return (
+   397→                    <TableRow key={cm}>
+   398→                      <TableCell className="font-medium">{cm}</TableCell>
+   399→                      <TableCell className="text-right text-sm">{formatNumber(size)}</TableCell>
+   400→                      <TableCell className="text-right text-sm">{formatCurrency(revenue)}</TableCell>
+   401→                      {retention.map((pct, mi) => (
+   402→                        <TableCell key={mi} className="text-center p-1">
+   403→                          <div
+   404→                            className={`rounded-md px-2 py-1.5 text-xs font-semibold ${retentionColor(pct)}`}
+   405→                          >
+   406→                            {pct > 0 ? `${pct}%` : '—'}
+   407→                          </div>
+   408→                        </TableCell>
+   409→                      ))}
+   410→                    </TableRow>
+   411→                  );
+   412→                })}
+   413→              </TableBody>
+   414→            </Table>
+   415→          </div>
+   416→
+   417→          {/* Legend */}
+   418→          <div className="flex items-center gap-4 mt-4 text-xs text-muted-foreground">
+   419→            <span>Color scale:</span>
+   420→            <span className="flex items-center gap-1.5">
+   421→              <span className="inline-block w-3 h-3 rounded bg-emerald-100 dark:bg-emerald-900/40" />
+   422→              ≥60%
+   423→            </span>
+   424→            <span className="flex items-center gap-1.5">
+   425→              <span className="inline-block w-3 h-3 rounded bg-amber-100 dark:bg-amber-900/40" />
+   426→              30-59%
+   427→            </span>
+   428→            <span className="flex items-center gap-1.5">
+   429→              <span className="inline-block w-3 h-3 rounded bg-red-100 dark:bg-red-900/40" />
+   430→              &lt;30%
+   431→            </span>
+   432→          </div>
+   433→        </CardContent>
+   434→      </Card>
+   435→    </div>
+   436→  );
+   437→}
+   438→
+   439→// ─────────────────────────────────────────────────────────────────────────────
+   440→// FUNNEL TAB
+   441→// ─────────────────────────────────────────────────────────────────────────────
+   442→
+   443→function FunnelTab() {
+   444→  const maxCount = funnelSteps[0].count;
+   445→
+   446→  // Build data for bar chart
+   447→  const chartData = funnelSteps.map((step, i) => {
+   448→    const prevCount = i === 0 ? step.count : funnelSteps[i - 1].count;
+   449→    const conversionRate = i === 0 ? 100 : ((step.count / prevCount) * 100);
+   450→    const dropOff = i === 0 ? 0 : prevCount - step.count;
+   451→    const dropOffPct = i === 0 ? 0 : ((dropOff / prevCount) * 100);
+   452→    return {
+   453→      name: step.name,
+   454→      count: step.count,
+   455→      conversionRate: Math.round(conversionRate * 10) / 10,
+   456→      dropOff,
+   457→      dropOffPct: Math.round(dropOffPct * 10) / 10,
+   458→      avgTime: step.avgTime,
+   459→    };
+   460→  });
+   461→
+   462→  const barColors = ['#065f46', '#047857', '#059669', '#10b981', '#34d399', '#6ee7b7'];
+   463→
+   464→  return (
+   465→    <div className="space-y-6">
+   466→      {/* Funnel Bar Chart */}
+   467→      <Card>
+   468→        <CardHeader>
+   469→          <CardTitle className="flex items-center gap-2 text-base">
+   470→            <BarChart3 className="h-4 w-4 text-emerald-600" />
+   471→            Activation Funnel
+   472→          </CardTitle>
+   473→        </CardHeader>
+   474→        <CardContent>
+   475→          <div className="h-[320px] w-full">
+   476→            <ResponsiveContainer width="100%" height="100%">
+   477→              <BarChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }} layout="vertical">
+   478→                <CartesianGrid strokeDasharray="3 3" className="opacity-30" horizontal={false} />
+   479→                <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => formatNumber(v)} />
+   480→                <YAxis
+   481→                  dataKey="name"
+   482→                  type="category"
+   483→                  tick={{ fontSize: 11 }}
+   484→                  width={110}
+   485→                />
+   486→                <Tooltip
+   487→                  contentStyle={{
+   488→                    borderRadius: '8px',
+   489→                    border: '1px solid #e5e7eb',
+   490→                    fontSize: '12px',
+   491→                  }}
+   492→                  formatter={(value: number, name: string) => {
+   493→                    if (name === 'count') return [value.toLocaleString(), 'Users'];
+   494→                    return [value, name];
+   495→                  }}
+   496→                />
+   497→                <Bar dataKey="count" radius={[0, 6, 6, 0]} barSize={28}>
+   498→                  {chartData.map((_, i) => (
+   499→                    <Cell key={i} fill={barColors[i]} />
+   500→                  ))}
+   501→                </Bar>
+   502→              </BarChart>
+   503→            </ResponsiveContainer>
+   504→          </div>
+   505→        </CardContent>
+   506→      </Card>
+   507→
+   508→      {/* Funnel Step Details */}
+   509→      <Card>
+   510→        <CardHeader>
+   511→          <CardTitle className="flex items-center gap-2 text-base">
+   512→            <Target className="h-4 w-4 text-emerald-600" />
+   513→            Funnel Step Details
+   514→          </CardTitle>
+   515→        </CardHeader>
+   516→        <CardContent>
+   517→          <div className="space-y-3">
+   518→            {chartData.map((step, i) => {
+   519→              const widthPct = (step.count / maxCount) * 100;
+   520→              return (
+   521→                <div key={step.name} className="space-y-2">
+   522→                  <div className="flex items-center justify-between text-sm">
+   523→                    <div className="flex items-center gap-2">
+   524→                      <span className="font-semibold">{step.name}</span>
+   525→                      <Badge variant="secondary" className="text-xs">
+   526→                        {step.count.toLocaleString()} users
+   527→                      </Badge>
+   528→                    </div>
+   529→                    <div className="flex items-center gap-3 text-muted-foreground">
+   530→                      {i > 0 && (
+   531→                        <>
+   532→                          <span className="text-xs">
+   533→                            Conversion:{' '}
+   534→                            <span className="font-medium text-foreground">{step.conversionRate}%</span>
+   535→                          </span>
+   536→                          <span className="text-xs">
+   537→                            Drop-off:{' '}
+   538→                            <span className="font-medium text-red-600">
+   539→                              -{step.dropOff.toLocaleString()} ({step.dropOffPct}%)
+   540→                            </span>
+   541→                          </span>
+   542→                        </>
+   543→                      )}
+   544→                      <span className="text-xs">
+   545→                        Avg time:{' '}
+   546→                        <span className="font-medium text-foreground">{step.avgTime}</span>
+   547→                      </span>
+   548→                    </div>
+   549→                  </div>
+   550→                  <div className="relative">
+   551→                    <div className="h-8 rounded-lg bg-gray-100 dark:bg-gray-800 overflow-hidden">
+   552→                      <div
+   553→                        className="h-full rounded-lg transition-all duration-500 flex items-center justify-end pr-3"
+   554→                        style={{
+   555→                          width: `${widthPct}%`,
+   556→                          background: `linear-gradient(90deg, ${barColors[i]}cc, ${barColors[i]})`,
+   557→                        }}
+   558→                      >
+   559→                        <span className="text-xs font-semibold text-white drop-shadow-sm">
+   560→                          {((step.count / maxCount) * 100).toFixed(1)}%
+   561→                        </span>
+   562→                      </div>
+   563→                    </div>
+   564→                  </div>
+   565→                  {i < chartData.length - 1 && (
+   566→                    <div className="flex justify-center">
+   567→                      <ArrowDownRight className="h-4 w-4 text-muted-foreground" />
+   568→                    </div>
+   569→                  )}
+   570→                </div>
+   571→              );
+   572→            })}
+   573→          </div>
+   574→
+   575→          {/* Summary */}
+   576→          <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t">
+   577→            <div>
+   578→              <p className="text-xs text-muted-foreground">Overall Conversion</p>
+   579→              <p className="text-lg font-bold text-emerald-600">
+   580→                {((funnelSteps[funnelSteps.length - 1].count / funnelSteps[0].count) * 100).toFixed(1)}%
+   581→              </p>
+   582→            </div>
+   583→            <div>
+   584→              <p className="text-xs text-muted-foreground">Total Drop-off</p>
+   585→              <p className="text-lg font-bold text-red-600">
+   586→                {(funnelSteps[0].count - funnelSteps[funnelSteps.length - 1].count).toLocaleString()}
+   587→              </p>
+   588→            </div>
+   589→            <div>
+   590→              <p className="text-xs text-muted-foreground">Biggest Drop</p>
+   591→              <p className="text-lg font-bold">
+   592→                Email → Store
+   593→              </p>
+   594→            </div>
+   595→            <div>
+   596→              <p className="text-xs text-muted-foreground">Avg Time to Payment</p>
+   597→              <p className="text-lg font-bold">7.2d</p>
+   598→            </div>
+   599→          </div>
+   600→        </CardContent>
+   601→      </Card>
+   602→    </div>
+   603→  );
+   604→}
+   605→
+   606→// ─────────────────────────────────────────────────────────────────────────────
+   607→// USAGE TAB
+   608→// ─────────────────────────────────────────────────────────────────────────────
+   609→
+   610→function UsageTab() {
+   611→  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+   612→
+   613→  const filteredFeatures =
+   614→    categoryFilter === 'all'
+   615→      ? features
+   616→      : features.filter((f) => f.category === categoryFilter);
+   617→
+   618→  function heatmapColor(val: number): string {
+   619→    if (val >= 80) return 'bg-emerald-500 text-white';
+   620→    if (val >= 60) return 'bg-emerald-400 text-white';
+   621→    if (val >= 40) return 'bg-emerald-300 text-emerald-900';
+   622→    if (val >= 20) return 'bg-emerald-200 text-emerald-800';
+   623→    return 'bg-emerald-100 text-emerald-700';
+   624→  }
+   625→
+   626→  return (
+   627→    <div className="space-y-6">
+   628→      {/* Usage Trend Chart */}
+   629→      <Card>
+   630→        <CardHeader>
+   631→          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+   632→            <CardTitle className="flex items-center gap-2 text-base">
+   633→              <TrendingUp className="h-4 w-4 text-emerald-600" />
+   634→              Usage Trends (12 Weeks)
+   635→            </CardTitle>
+   636→          </div>
+   637→        </CardHeader>
+   638→        <CardContent>
+   639→          <div className="h-[300px] w-full">
+   640→            <ResponsiveContainer width="100%" height="100%">
+   641→              <AreaChart data={usageTrendData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+   642→                <defs>
+   643→                  <linearGradient id="gradCore" x1="0" y1="0" x2="0" y2="1">
+   644→                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+   645→                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+   646→                  </linearGradient>
+   647→                  <linearGradient id="gradAnalytics" x1="0" y1="0" x2="0" y2="1">
+   648→                    <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.3} />
+   649→                    <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0} />
+   650→                  </linearGradient>
+   651→                  <linearGradient id="gradMarketing" x1="0" y1="0" x2="0" y2="1">
+   652→                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
+   653→                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+   654→                  </linearGradient>
+   655→                  <linearGradient id="gradIntegration" x1="0" y1="0" x2="0" y2="1">
+   656→                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
+   657→                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
+   658→                  </linearGradient>
+   659→                  <linearGradient id="gradSupport" x1="0" y1="0" x2="0" y2="1">
+   660→                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3} />
+   661→                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
+   662→                  </linearGradient>
+   663→                </defs>
+   664→                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+   665→                <XAxis dataKey="week" tick={{ fontSize: 11 }} />
+   666→                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatNumber(v)} />
+   667→                <Tooltip
+   668→                  contentStyle={{
+   669→                    borderRadius: '8px',
+   670→                    border: '1px solid #e5e7eb',
+   671→                    fontSize: '12px',
+   672→                  }}
+   673→                />
+   674→                <Area type="monotone" dataKey="core" name="Core" stroke="#10b981" fill="url(#gradCore)" strokeWidth={2} />
+   675→                <Area type="monotone" dataKey="analytics" name="Analytics" stroke="#0ea5e9" fill="url(#gradAnalytics)" strokeWidth={2} />
+   676→                <Area type="monotone" dataKey="marketing" name="Marketing" stroke="#f59e0b" fill="url(#gradMarketing)" strokeWidth={2} />
+   677→                <Area type="monotone" dataKey="integration" name="Integration" stroke="#8b5cf6" fill="url(#gradIntegration)" strokeWidth={2} />
+   678→                <Area type="monotone" dataKey="support" name="Support" stroke="#f43f5e" fill="url(#gradSupport)" strokeWidth={2} />
+   679→              </AreaChart>
+   680→            </ResponsiveContainer>
+   681→          </div>
+   682→        </CardContent>
+   683→      </Card>
+   684→
+   685→      {/* Usage Heatmap */}
+   686→      <Card>
+   687→        <CardHeader>
+   688→          <CardTitle className="flex items-center gap-2 text-base">
+   689→            <Activity className="h-4 w-4 text-emerald-600" />
+   690→            Feature Usage Heatmap (Last 7 Days)
+   691→          </CardTitle>
+   692→        </CardHeader>
+   693→        <CardContent>
+   694→          <div className="overflow-x-auto">
+   695→            <Table>
+   696→              <TableHeader>
+   697→                <TableRow>
+   698→                  <TableHead className="min-w-[150px]">Feature</TableHead>
+   699→                  {dayLabels.map((d) => (
+   700→                    <TableHead key={d} className="text-center min-w-[64px]">
+   701→                      {d}
+   702→                    </TableHead>
+   703→                  ))}
+   704→                </TableRow>
+   705→              </TableHeader>
+   706→              <TableBody>
+   707→                {filteredFeatures.map((f) => {
+   708→                  const heatValues = usageHeatmap[f.name];
+   709→                  if (!heatValues) return null;
+   710→                  return (
+   711→                    <TableRow key={f.name}>
+   712→                      <TableCell className="font-medium text-sm">{f.name}</TableCell>
+   713→                      {heatValues.map((val, di) => (
+   714→                        <TableCell key={di} className="text-center p-1">
+   715→                          <div
+   716→                            className={`rounded-md px-2 py-1.5 text-xs font-semibold ${heatmapColor(val)}`}
+   717→                          >
+   718→                            {val}
+   719→                          </div>
+   720→                        </TableCell>
+   721→                      ))}
+   722→                    </TableRow>
+   723→                  );
+   724→                })}
+   725→              </TableBody>
+   726→            </Table>
+   727→          </div>
+   728→
+   729→          {/* Heatmap Legend */}
+   730→          <div className="flex items-center gap-3 mt-4 text-xs text-muted-foreground flex-wrap">
+   731→            <span>Usage intensity:</span>
+   732→            <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded bg-emerald-100" /> Low</span>
+   733→            <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded bg-emerald-200" /> </span>
+   734→            <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded bg-emerald-300" /> </span>
+   735→            <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded bg-emerald-400" /> </span>
+   736→            <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded bg-emerald-500" /> High</span>
+   737→          </div>
+   738→        </CardContent>
+   739→      </Card>
+   740→
+   741→      {/* Top Features Table */}
+   742→      <Card>
+   743→        <CardHeader>
+   744→          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+   745→            <CardTitle className="flex items-center gap-2 text-base">
+   746→              <BarChart3 className="h-4 w-4 text-emerald-600" />
+   747→              Top Features
+   748→            </CardTitle>
+   749→            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+   750→              <SelectTrigger className="w-[150px]">
+   751→                <SelectValue placeholder="Category" />
+   752→              </SelectTrigger>
+   753→              <SelectContent>
+   754→                <SelectItem value="all">All Categories</SelectItem>
+   755→                <SelectItem value="Core">Core</SelectItem>
+   756→                <SelectItem value="Analytics">Analytics</SelectItem>
+   757→                <SelectItem value="Marketing">Marketing</SelectItem>
+   758→                <SelectItem value="Integration">Integration</SelectItem>
+   759→                <SelectItem value="Support">Support</SelectItem>
+   760→              </SelectContent>
+   761→            </Select>
+   762→          </div>
+   763→        </CardHeader>
+   764→        <CardContent>
+   765→          <div className="overflow-x-auto max-h-96 overflow-y-auto">
+   766→            <Table>
+   767→              <TableHeader>
+   768→                <TableRow>
+   769→                  <TableHead>Feature Name</TableHead>
+   770→                  <TableHead>Category</TableHead>
+   771→                  <TableHead className="text-right">Total Usage</TableHead>
+   772→                  <TableHead className="text-right">Active Users</TableHead>
+   773→                  <TableHead className="text-right">Avg / User</TableHead>
+   774→                  <TableHead className="min-w-[120px]">Adoption</TableHead>
+   775→                  <TableHead className="text-right">Trend</TableHead>
+   776→                </TableRow>
+   777→              </TableHeader>
+   778→              <TableBody>
+   779→                {filteredFeatures.map((f) => (
+   780→                  <TableRow key={f.name}>
+   781→                    <TableCell className="font-medium">{f.name}</TableCell>
+   782→                    <TableCell>
+   783→                      <Badge className={`${categoryColors[f.category]} text-xs`}>
+   784→                        {f.category}
+   785→                      </Badge>
+   786→                    </TableCell>
+   787→                    <TableCell className="text-right">{f.totalUsage.toLocaleString()}</TableCell>
+   788→                    <TableCell className="text-right">{f.activeUsers.toLocaleString()}</TableCell>
+   789→                    <TableCell className="text-right">{f.avgPerUser}</TableCell>
+   790→                    <TableCell>
+   791→                      <div className="flex items-center gap-2">
+   792→                        <Progress value={(f.activeUsers / 3120) * 100} className="h-2 flex-1" />
+   793→                        <span className="text-xs text-muted-foreground w-10 text-right">
+   794→                          {Math.round((f.activeUsers / 3120) * 100)}%
+   795→                        </span>
+   796→                      </div>
+   797→                    </TableCell>
+   798→                    <TableCell className="text-right">
+   799→                      <span
+   800→                        className={`inline-flex items-center gap-0.5 text-xs font-semibold ${
+   801→                          f.trend >= 0 ? 'text-emerald-600' : 'text-red-600'
+   802→                        }`}
+   803→                      >
+   804→                        {f.trend >= 0 ? (
+   805→                          <ArrowUpRight className="h-3 w-3" />
+   806→                        ) : (
+   807→                          <ArrowDownRight className="h-3 w-3" />
+   808→                        )}
+   809→                        {Math.abs(f.trend)}%
+   810→                      </span>
+   811→                    </TableCell>
+   812→                  </TableRow>
+   813→                ))}
+   814→              </TableBody>
+   815→            </Table>
+   816→          </div>
+   817→        </CardContent>
+   818→      </Card>
+   819→    </div>
+   820→  );
+   821→}
+   822→
+   823→// ─────────────────────────────────────────────────────────────────────────────
+   824→// DEFAULT EXPORT
+   825→// ─────────────────────────────────────────────────────────────────────────────
+   826→
+   827→export default AdminGrowthAnalytics;
+   828→

@@ -1,0 +1,233 @@
+# =============================================================================
+# ShopBD CommerceOS - Data Replication Strategy
+# =============================================================================
+# Defines how data is replicated across regions for:
+#   - Database (PostgreSQL)
+#   - Cache (Redis)
+#   - Object Storage (S3)
+#   - Search Index (Elasticsearch/OpenSearch)
+#   - Session State
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Global Replication Settings
+# ---------------------------------------------------------------------------
+replication:
+  # Replication mode: async | sync | semi_sync
+  # async:    Best performance, potential data loss on failover (~1s)
+  # sync:     Zero data loss, higher latency on writes
+  # semi_sync: Compromise - waits for at least 1 replica acknowledgment
+  default_mode: semi_sync
+
+  # Maximum replication lag tolerance before alerting
+  max_lag_seconds: 5
+
+  # Conflict resolution strategy for multi-master writes
+  conflict_resolution: last_write_wins  # last_write_wins | application_defined | manual
+
+# ---------------------------------------------------------------------------
+# Database Replication (PostgreSQL / RDS)
+# ---------------------------------------------------------------------------
+database:
+  # Primary replication method
+  method: logical_replication  # physical | logical_replication | dms
+
+  # RDS Cross-Region Read Replicas
+  cross_region_replicas:
+    # US East → EU West replica
+    - source_region: us-east-1
+      target_region: eu-west-1
+      replication_mode: async  # Cross-region is always async (latency)
+      lag_threshold_seconds: 10
+      failover_promotable: true
+
+    # US East → AP Southeast replica
+    - source_region: us-east-1
+      target_region: ap-southeast-1
+      replication_mode: async
+      lag_threshold_seconds: 15
+      failover_promotable: true
+
+  # AWS DMS (Database Migration Service) for CDC (Change Data Capture)
+  dms:
+    enabled: true
+    # DMS replication instances
+    instances:
+      - name: commerceos-us-to-eu
+        source_endpoint: us-east-rds-primary
+        target_endpoint: eu-west-rds-primary
+        replication_type: full_load_and_cdc
+        instance_class: dms.r6g.large
+        allocated_storage: 100
+
+      - name: commerceos-us-to-ap
+        source_endpoint: us-east-rds-primary
+        target_endpoint: ap-southeast-rds-primary
+        replication_type: full_load_and_cdc
+        instance_class: dms.r6g.large
+        allocated_storage: 100
+
+    # Table-level replication rules
+    replication_rules:
+      # Global tables: replicate everywhere
+      - schema: public
+        tables: ["User", "Product", "Category", "Brand", "Vendor", "Coupon"]
+        scope: global  # Replicate to all regions
+
+      # Regional tables: replicate only for cross-region analytics
+      - schema: public
+        tables: ["Order", "OrderItem", "Payment", "Cart"]
+        scope: regional_with_analytics  # Keep regional, replicate summary to primary
+
+      # Analytics tables: replicate to primary only
+      - schema: public
+        tables: ["EventStream", "DataWarehouseQuery", "PerformanceMetric"]
+        scope: regional  # Stay in originating region
+
+  # Data consistency checks
+  consistency_checks:
+    enabled: true
+    schedule: "0 */6 * * *"  # Every 6 hours
+    method: row_count_and_checksum
+    alert_on_mismatch: true
+
+# ---------------------------------------------------------------------------
+# Cache Replication (Redis / ElastiCache)
+# ---------------------------------------------------------------------------
+cache:
+  # Redis replication is regional only (no cross-region replication)
+  # Cache is considered disposable and rebuildable from database
+
+  # Cache warming strategy on failover
+  warm_on_failover: true
+
+  # Cache warming priority (what to warm first)
+  warming_priority:
+    - session_data       # User sessions first
+    - product_catalog    # Then product listings
+    - category_tree      # Category navigation
+    - vendor_data        # Vendor information
+    - settings           # Platform settings
+
+  # Global cache invalidation (via Pub/Sub)
+  invalidation:
+    method: redis_pubsub  # redis_pubsub | sns | eventbridge
+    # SNS topic for cross-region invalidation
+    sns_topic_arn: "arn:aws:sns:us-east-1:ACCOUNT:commerceos-cache-invalidation"
+    # TTL for stale data while invalidation propagates
+    stale_ttl_seconds: 30
+
+# ---------------------------------------------------------------------------
+# Object Storage Replication (S3)
+# ---------------------------------------------------------------------------
+object_storage:
+  # S3 Cross-Region Replication
+  replication_rules:
+    # Media files (product images, uploads)
+    - name: media-replication
+      source_bucket_prefix: uploads/
+      source_region: us-east-1
+      target_regions:
+        - eu-west-1
+        - ap-southeast-1
+      replication_mode: async
+      delete_marker_replication: true
+      # Only replicate objects > 100KB (smaller objects served from primary)
+      minimum_object_size: 102400
+
+    # Static assets (Next.js build output)
+    - name: static-assets-replication
+      source_bucket_prefix: _next/static/
+      source_region: us-east-1
+      target_regions:
+        - eu-west-1
+        - ap-southeast-1
+      replication_mode: async
+      delete_marker_replication: false  # Keep old assets for in-flight requests
+
+  # CloudFront per-region distribution
+  cdn:
+    # Each region has its own CloudFront distribution pointing to local S3
+    us-east:
+      distribution_id: CHANGE_ME_CF_DISTRIBUTION_US
+      origin_bucket: commerceos-production-media-us-east-1
+    eu-west:
+      distribution_id: CHANGE_ME_CF_DISTRIBUTION_EU
+      origin_bucket: commerceos-production-media-eu-west-1
+    ap-southeast:
+      distribution_id: CHANGE_ME_CF_DISTRIBUTION_AP
+      origin_bucket: commerceos-production-media-ap-southeast-1
+
+# ---------------------------------------------------------------------------
+# Search Index Replication (OpenSearch)
+# ---------------------------------------------------------------------------
+search:
+  # OpenSearch cross-cluster replication
+  method: cross_cluster_replication
+
+  clusters:
+    - name: commerceos-us-east
+      region: us-east-1
+      role: leader  # Primary index writer
+      instance_type: r6g.large.search
+      instance_count: 3
+
+    - name: commerceos-eu-west
+      region: eu-west-1
+      role: follower  # Read-only replica
+      instance_type: r6g.large.search
+      instance_count: 2
+
+    - name: commerceos-ap-southeast
+      region: ap-southeast-1
+      role: follower
+      instance_type: r6g.large.search
+      instance_count: 2
+
+  # Index patterns to replicate
+  replicated_indices:
+    - "products-*"
+    - "categories-*"
+    - "vendors-*"
+    - "reviews-*"
+
+  # Non-replicated indices (regional only)
+  regional_indices:
+    - "orders-*"
+    - "analytics-*"
+    - "logs-*"
+    - "search-queries-*"
+
+# ---------------------------------------------------------------------------
+# Session State Replication
+# ---------------------------------------------------------------------------
+sessions:
+  # Session storage method
+  storage: redis  # redis | database | jwt
+
+  # Session replication for cross-region failover
+  replication:
+    enabled: true
+    method: dynamodb_global_table  # redis_pubsub | dynamodb_global_table | s3
+
+    # DynamoDB Global Table for cross-region sessions
+    dynamodb:
+      table_name: commerceos-sessions
+      regions:
+        - us-east-1
+        - eu-west-1
+        - ap-southeast-1
+      ttl_attribute: expires_at
+      billing_mode: pay_per_request
+
+    # Session data to replicate
+    replicated_fields:
+      - user_id
+      - tenant_id
+      - cart_id
+      - authentication_state
+      - locale
+      - currency
+
+    # Session TTL
+    ttl_seconds: 86400  # 24 hours

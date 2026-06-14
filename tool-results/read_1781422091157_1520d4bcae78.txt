@@ -1,0 +1,2002 @@
+     1→generator client {
+     2→  provider = "prisma-client-js"
+     3→}
+     4→
+     5→datasource db {
+     6→  provider = "sqlite"
+     7→  url      = env("DATABASE_URL")
+     8→}
+     9→
+    10→// ============ USER & AUTH ============
+    11→
+    12→model User {
+    13→  id               String    @id @default(cuid())
+    14→  email            String    @unique
+    15→  name             String?
+    16→  password         String
+    17→  role             String    @default("customer") // super_admin, admin, vendor, customer
+    18→  avatar           String?
+    19→  phone            String?
+    20→  emailVerifiedAt  DateTime?
+    21→  twoFactorEnabled Boolean   @default(false)
+    22→  twoFactorSecret  String?
+    23→  status           String    @default("active") // active, suspended, banned
+    24→  loyaltyPoints    Int       @default(0)
+    25→  referralCode     String?   @unique
+    26→  referredBy       String?
+    27→  lastLoginAt      DateTime?
+    28→  lastLoginIp      String?
+    29→  loginCount       Int       @default(0)
+    30→  createdAt        DateTime  @default(now())
+    31→  updatedAt        DateTime  @updatedAt
+    32→
+    33→  addresses        Address[]
+    34→  orders           Order[]
+    35→  reviews          Review[]
+    36→  wishlistItems    WishlistItem[]
+    37→  cartItems        CartItem[]
+    38→  notifications    Notification[]
+    39→  supportTickets   SupportTicket[]
+    40→  blogPosts        BlogPost[]
+    41→  vendorProfile    VendorProfile?
+    42→  accounts         Account[]
+    43→  sessions         Session[]
+    44→  loginAttempts    LoginAttempt[]
+    45→  loyaltyTransactions LoyaltyTransaction[]
+    46→  referralsMade    Referral[]      @relation("Referrer")
+    47→  referralReceived Referral?       @relation("Referred")
+    48→  affiliate        Affiliate?
+    49→  chatConversations ChatConversation[]
+    50→  auditLogs        AuditLog[]
+    51→  pushSubscriptions PushSubscription[]
+    52→  vendorReviews    VendorReview[]
+    53→}
+    54→
+    55→model Account {
+    56→  id                String  @id @default(cuid())
+    57→  userId            String
+    58→  type              String  // oauth, credentials
+    59→  provider          String  // google, github, credentials
+    60→  providerAccountId String
+    61→  refresh_token     String?
+    62→  access_token      String?
+    63→  expires_at        Int?
+    64→  token_type        String?
+    65→  scope             String?
+    66→  id_token          String?
+    67→  session_state     String?
+    68→  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+    69→
+    70→  createdAt         DateTime @default(now())
+    71→  updatedAt         DateTime @updatedAt
+    72→
+    73→  @@unique([provider, providerAccountId])
+    74→}
+    75→
+    76→model Session {
+    77→  id           String   @id @default(cuid())
+    78→  sessionToken String   @unique
+    79→  userId       String
+    80→  expires      DateTime
+    81→  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    82→
+    83→  createdAt    DateTime @default(now())
+    84→  updatedAt    DateTime @updatedAt
+    85→}
+    86→
+    87→model VerificationToken {
+    88→  identifier String   @id
+    89→  token      String   @unique
+    90→  expires    DateTime
+    91→
+    92→  createdAt  DateTime @default(now())
+    93→}
+    94→
+    95→model PasswordResetToken {
+    96→  id        String   @id @default(cuid())
+    97→  email     String
+    98→  token     String   @unique
+    99→  expires   DateTime
+   100→  used      Boolean  @default(false)
+   101→
+   102→  createdAt DateTime @default(now())
+   103→}
+   104→
+   105→model TwoFactorConfirmation {
+   106→  id        String   @id @default(cuid())
+   107→  userId    String   @unique
+   108→  token     String   @unique
+   109→  expires   DateTime
+   110→
+   111→  createdAt DateTime @default(now())
+   112→}
+   113→
+   114→model LoginAttempt {
+   115→  id        String   @id @default(cuid())
+   116→  userId    String?
+   117→  email     String
+   118→  ip        String?
+   119→  userAgent String?
+   120→  success   Boolean
+   121→  reason    String?
+   122→
+   123→  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+   124→
+   125→  createdAt DateTime @default(now())
+   126→}
+   127→
+   128→model Address {
+   129→  id        String  @id @default(cuid())
+   130→  userId    String
+   131→  label     String  // Home, Office, etc.
+   132→  firstName String
+   133→  lastName  String
+   134→  phone     String
+   135→  street    String
+   136→  city      String
+   137→  state     String
+   138→  zipCode   String
+   139→  country   String  @default("Bangladesh")
+   140→  isDefault Boolean @default(false)
+   141→  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+   142→
+   143→  createdAt DateTime @default(now())
+   144→  updatedAt DateTime @updatedAt
+   145→}
+   146→
+   147→// ============ PRODUCT MANAGEMENT ============
+   148→
+   149→model Category {
+   150→  id              String     @id @default(cuid())
+   151→  name            String
+   152→  slug            String     @unique
+   153→  description     String?
+   154→  image           String?
+   155→  parentId        String?
+   156→  parent          Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+   157→  children        Category[] @relation("CategoryHierarchy")
+   158→  sortOrder       Int        @default(0)
+   159→  isActive        Boolean    @default(true)
+   160→  metaTitle       String?
+   161→  metaDescription String?
+   162→  canonicalUrl    String?
+   163→
+   164→  products        Product[]
+   165→  createdAt       DateTime   @default(now())
+   166→  updatedAt       DateTime   @updatedAt
+   167→}
+   168→
+   169→model Brand {
+   170→  id              String   @id @default(cuid())
+   171→  name            String
+   172→  slug            String   @unique
+   173→  logo            String?
+   174→  description     String?
+   175→  website         String?
+   176→  isActive        Boolean  @default(true)
+   177→  metaTitle       String?
+   178→  metaDescription String?
+   179→
+   180→  products        Product[]
+   181→  createdAt       DateTime @default(now())
+   182→  updatedAt       DateTime @updatedAt
+   183→}
+   184→
+   185→model Product {
+   186→  id                String   @id @default(cuid())
+   187→  name              String
+   188→  slug              String   @unique
+   189→  description       String
+   190→  shortDesc         String?
+   191→  sku               String   @unique
+   192→  barcode           String?
+   193→  price             Float
+   194→  comparePrice      Float?
+   195→  costPrice         Float?
+   196→  images            String   @default("[]") // JSON array of image URLs
+   197→  mainImage         String?
+   198→  stock             Int      @default(0)
+   199→  lowStockThreshold Int      @default(10)
+   200→  manageStock       Boolean  @default(true)
+   201→  weight            Float?   // in kg
+   202→  dimensions        String?  // JSON: {length, width, height}
+   203→  type              String   @default("physical") // physical, digital
+   204→  tags              String   @default("[]") // JSON array
+   205→  isActive          Boolean  @default(true)
+   206→  isFeatured        Boolean  @default(false)
+   207→  isNewArrival      Boolean  @default(false)
+   208→  isBestSeller      Boolean  @default(false)
+   209→  metaTitle         String?
+   210→  metaDescription   String?
+   211→  schemaMarkup      String?  // JSON-LD
+   212→  canonicalUrl      String?
+   213→  ogTitle           String?
+   214→  ogDescription     String?
+   215→  ogImage           String?
+   216→  warehouseId       String?
+   217→
+   218→  categoryId        String?
+   219→  category          Category?       @relation(fields: [categoryId], references: [id])
+   220→  brandId           String?
+   221→  brand             Brand?          @relation(fields: [brandId], references: [id])
+   222→  vendorId          String?
+   223→  vendor            VendorProfile?  @relation(fields: [vendorId], references: [id])
+   224→  warehouse         Warehouse?      @relation(fields: [warehouseId], references: [id])
+   225→
+   226→  variations        ProductVariation[]
+   227→  attributes        ProductAttribute[]
+   228→  reviews           Review[]
+   229→  cartItems         CartItem[]
+   230→  orderItems        OrderItem[]
+   231→  wishlistItems     WishlistItem[]
+   232→  flashDeals        FlashDeal[]
+   233→  inventoryLogs     InventoryLog[]
+   234→  stockAdjustments  StockAdjustment[]
+   235→  purchaseOrderItems PurchaseOrderItem[]
+   236→
+   237→  createdAt         DateTime        @default(now())
+   238→  updatedAt         DateTime        @updatedAt
+   239→}
+   240→
+   241→model ProductVariation {
+   242→  id           String   @id @default(cuid())
+   243→  productId    String
+   244→  sku          String
+   245→  price        Float
+   246→  comparePrice Float?
+   247→  stock        Int      @default(0)
+   248→  attributes   String   // JSON: {color: "Red", size: "XL"}
+   249→  image        String?
+   250→  isActive     Boolean  @default(true)
+   251→  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+   252→  cartItems    CartItem[]
+   253→  orderItems   OrderItem[]
+   254→
+   255→  createdAt    DateTime @default(now())
+   256→  updatedAt    DateTime @updatedAt
+   257→}
+   258→
+   259→model ProductAttribute {
+   260→  id        String  @id @default(cuid())
+   261→  productId String
+   262→  name      String  // Color, Size, Material
+   263→  value     String  // Red, XL, Cotton
+   264→  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+   265→
+   266→  createdAt DateTime @default(now())
+   267→}
+   268→
+   269→// ============ FLASH DEALS & MARKETING ============
+   270→
+   271→model FlashDeal {
+   272→  id              String   @id @default(cuid())
+   273→  productId       String
+   274→  discountPercent Float
+   275→  startDate       DateTime
+   276→  endDate         DateTime
+   277→  maxQuantity     Int?
+   278→  soldQuantity    Int      @default(0)
+   279→  isActive        Boolean  @default(true)
+   280→  product         Product  @relation(fields: [productId], references: [id])
+   281→
+   282→  createdAt       DateTime @default(now())
+   283→  updatedAt       DateTime @updatedAt
+   284→}
+   285→
+   286→model Coupon {
+   287→  id                   String   @id @default(cuid())
+   288→  code                 String   @unique
+   289→  type                 String   // percentage, fixed, free_shipping
+   290→  value                Float
+   291→  minOrderAmount       Float    @default(0)
+   292→  maxDiscount          Float?
+   293→  usageLimit           Int?
+   294→  usedCount            Int      @default(0)
+   295→  perUserLimit         Int      @default(1)
+   296→  startDate            DateTime
+   297→  endDate              DateTime
+   298→  isActive             Boolean  @default(true)
+   299→  applicableCategories String   @default("[]") // JSON array of category IDs
+   300→  applicableProducts   String   @default("[]") // JSON array of product IDs
+   301→  applicableVendors    String   @default("[]") // JSON array of vendor IDs
+   302→
+   303→  createdAt            DateTime @default(now())
+   304→  updatedAt            DateTime @updatedAt
+   305→}
+   306→
+   307→model GiftCard {
+   308→  id              String   @id @default(cuid())
+   309→  code            String   @unique
+   310→  balance         Float
+   311→  initialBalance  Float
+   312→  currency        String   @default("BDT")
+   313→  buyerEmail      String?
+   314→  recipientEmail  String?
+   315→  message         String?
+   316→  isActive        Boolean  @default(true)
+   317→  purchasedAt     DateTime @default(now())
+   318→  expiresAt       DateTime?
+   319→
+   320→  createdAt       DateTime @default(now())
+   321→  updatedAt       DateTime @updatedAt
+   322→}
+   323→
+   324→// ============ SHOPPING CART ============
+   325→
+   326→model CartItem {
+   327→  id          String            @id @default(cuid())
+   328→  userId      String
+   329→  productId   String
+   330→  variationId String?
+   331→  quantity    Int               @default(1)
+   332→  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+   333→  product     Product           @relation(fields: [productId], references: [id])
+   334→  variation   ProductVariation? @relation(fields: [variationId], references: [id])
+   335→
+   336→  createdAt   DateTime          @default(now())
+   337→  updatedAt   DateTime          @updatedAt
+   338→}
+   339→
+   340→model WishlistItem {
+   341→  id        String   @id @default(cuid())
+   342→  userId    String
+   343→  productId String
+   344→  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+   345→  product   Product  @relation(fields: [productId], references: [id])
+   346→
+   347→  createdAt DateTime @default(now())
+   348→
+   349→  @@unique([userId, productId])
+   350→}
+   351→
+   352→// ============ ORDERS ============
+   353→
+   354→model Order {
+   355→  id             String     @id @default(cuid())
+   356→  orderNumber    String     @unique
+   357→  userId         String
+   358→  status         String     @default("pending") // pending, processing, confirmed, shipped, delivered, completed, refunded, cancelled
+   359→  subtotal       Float
+   360→  discountAmount Float      @default(0)
+   361→  shippingCost   Float      @default(0)
+   362→  taxAmount      Float      @default(0)
+   363→  totalAmount    Float
+   364→  currency       String     @default("BDT")
+   365→
+   366→  shippingMethod String?
+   367→  trackingNumber String?
+   368→  shippedAt      DateTime?
+   369→  deliveredAt    DateTime?
+   370→
+   371→  customerNotes  String?
+   372→  adminNotes     String?
+   373→
+   374→  couponId       String?
+   375→  couponCode     String?
+   376→
+   377→  paymentMethod  String? // cod, bkash, nagad, rocket, stripe, paypal, sslcommerz
+   378→  paymentStatus  String  @default("pending") // pending, paid, failed, refunded, partially_refunded
+   379→  paidAt         DateTime?
+   380→  transactionId  String?
+   381→
+   382→  billingAddress  String // JSON
+   383→  shippingAddress String // JSON
+   384→
+   385→  user           User       @relation(fields: [userId], references: [id])
+   386→  items          OrderItem[]
+   387→  statusHistory  OrderStatusHistory[]
+   388→  refund         Refund?
+   389→  payment        PaymentTransaction?
+   390→  shipment       Shipment?
+   391→
+   392→  createdAt      DateTime   @default(now())
+   393→  updatedAt      DateTime   @updatedAt
+   394→}
+   395→
+   396→model OrderItem {
+   397→  id           String            @id @default(cuid())
+   398→  orderId      String
+   399→  productId    String
+   400→  variationId  String?
+   401→  productName  String
+   402→  productSku   String
+   403→  productImage String?
+   404→  quantity     Int
+   405→  unitPrice    Float
+   406→  totalPrice   Float
+   407→  attributes   String? // JSON: variation attributes
+   408→  vendorId     String?
+   409→  commissionRate Float?
+   410→  vendorEarnings  Float?
+   411→
+   412→  order        Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+   413→  product      Product           @relation(fields: [productId], references: [id])
+   414→  variation    ProductVariation? @relation(fields: [variationId], references: [id])
+   415→
+   416→  createdAt    DateTime          @default(now())
+   417→}
+   418→
+   419→model OrderStatusHistory {
+   420→  id        String  @id @default(cuid())
+   421→  orderId   String
+   422→  status    String
+   423→  comment   String?
+   424→  updatedBy String? // user id or "system"
+   425→  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+   426→
+   427→  createdAt DateTime @default(now())
+   428→}
+   429→
+   430→model Refund {
+   431→  id            String   @id @default(cuid())
+   432→  orderId       String   @unique
+   433→  amount        Float
+   434→  reason        String
+   435→  status        String   @default("pending") // pending, approved, rejected, processed
+   436→  bankAccount   String?
+   437→  bankName      String?
+   438→  transactionId String?
+   439→  processedAt   DateTime?
+   440→  order         Order    @relation(fields: [orderId], references: [id])
+   441→
+   442→  createdAt     DateTime @default(now())
+   443→  updatedAt     DateTime @updatedAt
+   444→}
+   445→
+   446→// ============ REVIEWS ============
+   447→
+   448→model Review {
+   449→  id           String        @id @default(cuid())
+   450→  productId    String
+   451→  userId       String
+   452→  rating       Int // 1-5
+   453→  title        String?
+   454→  comment      String
+   455→  images       String        @default("[]") // JSON array
+   456→  isVerified   Boolean       @default(false)
+   457→  isApproved   Boolean       @default(false)
+   458→  helpfulCount Int           @default(0)
+   459→  aiSentiment  String?       // positive, neutral, negative
+   460→  aiSummary    String?
+   461→
+   462→  product      Product       @relation(fields: [productId], references: [id])
+   463→  user         User          @relation(fields: [userId], references: [id])
+   464→  helpfuls     ReviewHelpful[]
+   465→
+   466→  createdAt    DateTime      @default(now())
+   467→  updatedAt    DateTime      @updatedAt
+   468→
+   469→  @@unique([productId, userId])
+   470→}
+   471→
+   472→model ReviewHelpful {
+   473→  id        String   @id @default(cuid())
+   474→  reviewId  String
+   475→  userId    String
+   476→  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+   477→
+   478→  createdAt DateTime @default(now())
+   479→
+   480→  @@unique([reviewId, userId])
+   481→}
+   482→
+   483→// ============ SHIPPING ============
+   484→
+   485→model ShippingZone {
+   486→  id        String           @id @default(cuid())
+   487→  name      String
+   488→  regions   String // JSON array of country/state codes
+   489→  isActive  Boolean          @default(true)
+   490→
+   491→  methods   ShippingMethod[]
+   492→
+   493→  createdAt DateTime         @default(now())
+   494→  updatedAt DateTime         @updatedAt
+   495→}
+   496→
+   497→model ShippingMethod {
+   498→  id             String       @id @default(cuid())
+   499→  zoneId         String
+   500→  name           String // Standard, Express, Free Shipping
+   501→  type           String // flat_rate, free, weight_based, price_based
+   502→  cost           Float        @default(0)
+   503→  minOrderAmount Float?
+   504→  maxWeight      Float?
+   505→  estimatedDays  String? // "3-5 business days"
+   506→  isActive       Boolean      @default(true)
+   507→  zone           ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+   508→
+   509→  createdAt      DateTime     @default(now())
+   510→  updatedAt      DateTime     @updatedAt
+   511→}
+   512→
+   513→model Shipment {
+   514→  id              String   @id @default(cuid())
+   515→  orderId         String   @unique
+   516→  provider        String?  // pathao, steadfast, redx, manual
+   517→  trackingId      String?
+   518→  trackingNumber  String?
+   519→  status          String   @default("pending") // pending, picked_up, in_transit, out_for_delivery, delivered, failed, returned
+   520→  weight          Float?
+   521→  codAmount       Float?
+   522→  deliveryFee     Float?
+   523→  senderInfo      String?  // JSON
+   524→  receiverInfo    String?  // JSON
+   525→  labelUrl        String?
+   526→  estimatedDelivery DateTime?
+   527→  shippedAt       DateTime?
+   528→  deliveredAt     DateTime?
+   529→
+   530→  order           Order    @relation(fields: [orderId], references: [id])
+   531→  trackingUpdates ShipmentTrackingUpdate[]
+   532→
+   533→  createdAt       DateTime @default(now())
+   534→  updatedAt       DateTime @updatedAt
+   535→}
+   536→
+   537→model ShipmentTrackingUpdate {
+   538→  id          String   @id @default(cuid())
+   539→  shipmentId  String
+   540→  status      String
+   541→  location    String?
+   542→  description String?
+   543→  trackedAt   DateTime
+   544→
+   545→  shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+   546→
+   547→  createdAt   DateTime @default(now())
+   548→}
+   549→
+   550→// ============ VENDOR SYSTEM ============
+   551→
+   552→model VendorProfile {
+   553→  id                String   @id @default(cuid())
+   554→  userId            String   @unique
+   555→  storeName         String
+   556→  storeSlug         String   @unique
+   557→  description       String?
+   558→  logo              String?
+   559→  banner            String?
+   560→  phone             String?
+   561→  address           String?
+   562→  commissionRate    Float    @default(10) // percentage
+   563→  balance           Float    @default(0)
+   564→  totalEarnings     Float    @default(0)
+   565→  status            String   @default("pending") // pending, approved, verified, suspended
+   566→  bankName          String?
+   567→  bankAccount       String?
+   568→  bankBranch        String?
+   569→  routingNumber     String?
+   570→  nidNumber         String?
+   571→  tradeLicense      String?
+   572→  verifiedAt        DateTime?
+   573→  rating            Float    @default(0)
+   574→  totalReviews      Int      @default(0)
+   575→  totalProducts     Int      @default(0)
+   576→  totalSales        Int      @default(0)
+   577→  facebook          String?
+   578→  instagram         String?
+   579→  website           String?
+   580→  metaTitle         String?
+   581→  metaDescription   String?
+   582→
+   583→  user              User     @relation(fields: [userId], references: [id])
+   584→  products          Product[]
+   585→  withdrawals       VendorWithdrawal[]
+   586→  reviews           VendorReview[]
+   587→
+   588→  createdAt         DateTime @default(now())
+   589→  updatedAt         DateTime @updatedAt
+   590→}
+   591→
+   592→model VendorWithdrawal {
+   593→  id          String   @id @default(cuid())
+   594→  vendorId    String
+   595→  amount      Float
+   596→  method      String // bank, bkash, nagad, rocket
+   597→  accountInfo String // JSON
+   598→  status      String   @default("pending") // pending, approved, rejected, processed
+   599→  processedAt DateTime?
+   600→  notes       String?
+   601→  transactionRef String?
+   602→
+   603→  vendor      VendorProfile @relation(fields: [vendorId], references: [id])
+   604→
+   605→  createdAt   DateTime @default(now())
+   606→  updatedAt   DateTime @updatedAt
+   607→}
+   608→
+   609→model VendorReview {
+   610→  id         String        @id @default(cuid())
+   611→  vendorId   String
+   612→  userId     String
+   613→  orderId    String?
+   614→  rating     Int // 1-5
+   615→  comment    String?
+   616→  isApproved Boolean       @default(false)
+   617→
+   618→  vendor     VendorProfile @relation(fields: [vendorId], references: [id])
+   619→  user       User          @relation(fields: [userId], references: [id])
+   620→
+   621→  createdAt  DateTime      @default(now())
+   622→  updatedAt  DateTime      @updatedAt
+   623→
+   624→  @@unique([vendorId, userId, orderId])
+   625→}
+   626→
+   627→// ============ INVENTORY MANAGEMENT ============
+   628→
+   629→model Warehouse {
+   630→  id          String   @id @default(cuid())
+   631→  name        String
+   632→  code        String   @unique
+   633→  address     String
+   634→  city        String
+   635→  state       String
+   636→  phone       String?
+   637→  email       String?
+   638→  manager     String?
+   639→  capacity    Int      @default(10000)
+   640→  isActive    Boolean  @default(true)
+   641→
+   642→  products    Product[]
+   643→  inventoryLogs InventoryLog[]
+   644→  stockAdjustments StockAdjustment[]
+   645→
+   646→  createdAt   DateTime @default(now())
+   647→  updatedAt   DateTime @updatedAt
+   648→}
+   649→
+   650→model InventoryLog {
+   651→  id          String    @id @default(cuid())
+   652→  productId   String
+   653→  warehouseId String?
+   654→  type        String    // in, out, adjustment, return, purchase_order
+   655→  quantity    Int
+   656→  previousStock Int
+   657→  newStock    Int
+   658→  reason      String?
+   659→  referenceId String?   // order ID, PO ID, etc.
+   660→  performedBy String?   // user ID
+   661→
+   662→  product     Product   @relation(fields: [productId], references: [id])
+   663→  warehouse   Warehouse? @relation(fields: [warehouseId], references: [id])
+   664→
+   665→  createdAt   DateTime  @default(now())
+   666→}
+   667→
+   668→model StockAdjustment {
+   669→  id          String   @id @default(cuid())
+   670→  productId   String
+   671→  warehouseId String?
+   672→  type        String   // increase, decrease
+   673→  quantity    Int
+   674→  reason      String   // damaged, lost, correction, stock_take, expired, other
+   675→  notes       String?
+   676→  status      String   @default("pending") // pending, approved, rejected
+   677→  performedBy String?  // user ID
+   678→
+   679→  product     Product  @relation(fields: [productId], references: [id])
+   680→  warehouse   Warehouse? @relation(fields: [warehouseId], references: [id])
+   681→
+   682→  createdAt   DateTime @default(now())
+   683→  updatedAt   DateTime @default(now()) @updatedAt
+   684→}
+   685→
+   686→model PurchaseOrder {
+   687→  id              String   @id @default(cuid())
+   688→  poNumber        String   @unique
+   689→  vendorId        String?  // supplier vendor ID
+   690→  supplierName    String
+   691→  status          String   @default("draft") // draft, sent, partially_received, received, cancelled
+   692→  totalAmount     Float
+   693→  notes           String?
+   694→  expectedDate    DateTime?
+   695→  orderedAt       DateTime?
+   696→  receivedAt      DateTime?
+   697→
+   698→  items           PurchaseOrderItem[]
+   699→
+   700→  createdAt       DateTime @default(now())
+   701→  updatedAt       DateTime @updatedAt
+   702→}
+   703→
+   704→model PurchaseOrderItem {
+   705→  id              String   @id @default(cuid())
+   706→  purchaseOrderId String
+   707→  productId       String
+   708→  quantity        Int
+   709→  unitCost        Float
+   710→  totalCost       Float
+   711→  receivedQty     Int      @default(0)
+   712→
+   713→  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+   714→  product         Product       @relation(fields: [productId], references: [id])
+   715→
+   716→  createdAt       DateTime      @default(now())
+   717→}
+   718→
+   719→// ============ PAYMENT SYSTEM ============
+   720→
+   721→model PaymentTransaction {
+   722→  id              String   @id @default(cuid())
+   723→  orderId         String?  @unique
+   724→  userId          String?
+   725→  amount          Float
+   726→  currency        String   @default("BDT")
+   727→  method          String   // cod, bkash, nagad, rocket, stripe, paypal, sslcommerz
+   728→  status          String   @default("pending") // pending, processing, completed, failed, refunded, partially_refunded
+   729→  gatewayRef      String?  // Gateway transaction reference
+   730→  gatewayData     String?  // JSON: Full gateway response
+   731→  paymentDetails  String?  // JSON: Method-specific details
+   732→  refundAmount    Float    @default(0)
+   733→  refundReason    String?
+   734→  refundedAt      DateTime?
+   735→  metadata        String?  // JSON: Additional metadata
+   736→
+   737→  order           Order?   @relation(fields: [orderId], references: [id])
+   738→
+   739→  createdAt       DateTime @default(now())
+   740→  updatedAt       DateTime @updatedAt
+   741→}
+   742→
+   743→model PaymentWebhookLog {
+   744→  id          String   @id @default(cuid())
+   745→  gateway     String   // bkash, nagad, stripe, paypal, sslcommerz
+   746→  eventType   String
+   747→  payload     String   // JSON
+   748→  headers     String?  // JSON
+   749→  processed   Boolean  @default(false)
+   750→  error       String?
+   751→
+   752→  createdAt   DateTime @default(now())
+   753→}
+   754→
+   755→// ============ BLOG ============
+   756→
+   757→model BlogCategory {
+   758→  id          String     @id @default(cuid())
+   759→  name        String
+   760→  slug        String     @unique
+   761→  description String?
+   762→  posts       BlogPost[]
+   763→
+   764→  createdAt   DateTime   @default(now())
+   765→  updatedAt   DateTime   @updatedAt
+   766→}
+   767→
+   768→model BlogPost {
+   769→  id              String        @id @default(cuid())
+   770→  title           String
+   771→  slug            String        @unique
+   772→  content         String
+   773→  excerpt         String?
+   774→  featuredImage   String?
+   775→  authorId        String
+   776→  categoryId      String?
+   777→  tags            String        @default("[]") // JSON array
+   778→  status          String        @default("draft") // draft, published, archived
+   779→  metaTitle       String?
+   780→  metaDescription String?
+   781→  canonicalUrl    String?
+   782→  ogTitle         String?
+   783→  ogDescription   String?
+   784→  ogImage         String?
+   785→  viewCount       Int           @default(0)
+   786→
+   787→  author          User          @relation(fields: [authorId], references: [id])
+   788→  category        BlogCategory? @relation(fields: [categoryId], references: [id])
+   789→  comments        BlogComment[]
+   790→
+   791→  publishedAt     DateTime?
+   792→  createdAt       DateTime      @default(now())
+   793→  updatedAt       DateTime      @updatedAt
+   794→}
+   795→
+   796→model BlogComment {
+   797→  id         String    @id @default(cuid())
+   798→  postId     String
+   799→  name       String
+   800→  email      String
+   801→  content    String
+   802→  isApproved Boolean   @default(false)
+   803→  post       BlogPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+   804→
+   805→  createdAt  DateTime  @default(now())
+   806→  updatedAt  DateTime  @updatedAt
+   807→}
+   808→
+   809→// ============ NOTIFICATIONS ============
+   810→
+   811→model Notification {
+   812→  id        String   @id @default(cuid())
+   813→  userId    String
+   814→  title     String
+   815→  message   String
+   816→  type      String   @default("info") // info, success, warning, error, order, promotion
+   817→  link      String?
+   818→  isRead    Boolean  @default(false)
+   819→  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+   820→
+   821→  createdAt DateTime @default(now())
+   822→}
+   823→
+   824→model PushSubscription {
+   825→  id          String   @id @default(cuid())
+   826→  userId      String
+   827→  endpoint    String
+   828→  p256dh      String?
+   829→  auth        String?
+   830→  userAgent   String?
+   831→  isActive    Boolean  @default(true)
+   832→
+   833→  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+   834→
+   835→  createdAt   DateTime @default(now())
+   836→  updatedAt   DateTime @updatedAt
+   837→}
+   838→
+   839→// ============ SUPPORT TICKETS ============
+   840→
+   841→model SupportTicket {
+   842→  id        String        @id @default(cuid())
+   843→  userId    String
+   844→  subject   String
+   845→  category  String? // order, product, payment, shipping, other
+   846→  priority  String        @default("medium") // low, medium, high, urgent
+   847→  status    String        @default("open") // open, in_progress, resolved, closed
+   848→  user      User          @relation(fields: [userId], references: [id])
+   849→  replies   TicketReply[]
+   850→
+   851→  createdAt DateTime      @default(now())
+   852→  updatedAt DateTime      @updatedAt
+   853→}
+   854→
+   855→model TicketReply {
+   856→  id          String         @id @default(cuid())
+   857→  ticketId    String
+   858→  userId      String? // null if admin reply
+   859→  isAdmin     Boolean        @default(false)
+   860→  message     String
+   861→  attachments String         @default("[]") // JSON array
+   862→  ticket      SupportTicket  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+   863→
+   864→  createdAt   DateTime       @default(now())
+   865→  updatedAt   DateTime       @updatedAt
+   866→}
+   867→
+   868→model Faq {
+   869→  id        String   @id @default(cuid())
+   870→  question  String
+   871→  answer    String
+   872→  category  String?
+   873→  sortOrder Int      @default(0)
+   874→  isActive  Boolean  @default(true)
+   875→
+   876→  createdAt DateTime @default(now())
+   877→  updatedAt DateTime @updatedAt
+   878→}
+   879→
+   880→model KnowledgeBaseArticle {
+   881→  id          String   @id @default(cuid())
+   882→  title       String
+   883→  slug        String   @unique
+   884→  content     String
+   885→  category    String?
+   886→  tags        String   @default("[]") // JSON array
+   887→  viewCount   Int      @default(0)
+   888→  helpfulCount Int     @default(0)
+   889→  isActive    Boolean  @default(true)
+   890→  authorId    String?
+   891→
+   892→  createdAt   DateTime @default(now())
+   893→  updatedAt   DateTime @updatedAt
+   894→}
+   895→
+   896→model ChatConversation {
+   897→  id          String        @id @default(cuid())
+   898→  userId      String
+   899→  agentId     String?
+   900→  status      String        @default("waiting") // waiting, active, closed
+   901→  subject     String?
+   902→  user        User          @relation(fields: [userId], references: [id])
+   903→  messages    ChatMessage[]
+   904→
+   905→  createdAt   DateTime      @default(now())
+   906→  updatedAt   DateTime      @updatedAt
+   907→}
+   908→
+   909→model ChatMessage {
+   910→  id             String           @id @default(cuid())
+   911→  conversationId String
+   912→  senderId       String?
+   913→  senderType     String           @default("customer") // customer, agent, bot
+   914→  message        String
+   915→  attachments    String           @default("[]") // JSON array
+   916→  isRead         Boolean          @default(false)
+   917→
+   918→  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+   919→
+   920→  createdAt      DateTime         @default(now())
+   921→}
+   922→
+   923→// ============ NEWSLETTER ============
+   924→
+   925→model NewsletterSubscriber {
+   926→  id        String   @id @default(cuid())
+   927→  email     String   @unique
+   928→  isActive  Boolean  @default(true)
+   929→  source    String? // footer, popup, checkout
+   930→
+   931→  createdAt DateTime @default(now())
+   932→}
+   933→
+   934→// ============ ANALYTICS ============
+   935→
+   936→model PageView {
+   937→  id        String   @id @default(cuid())
+   938→  path      String
+   939→  referrer  String?
+   940→  userAgent String?
+   941→  ip        String?
+   942→  country   String?
+   943→  sessionId String?
+   944→
+   945→  createdAt DateTime @default(now())
+   946→}
+   947→
+   948→model ActivityLog {
+   949→  id        String   @id @default(cuid())
+   950→  userId    String?
+   951→  action    String
+   952→  subject   String?
+   953→  details   String? // JSON
+   954→  ip        String?
+   955→
+   956→  createdAt DateTime @default(now())
+   957→}
+   958→
+   959→// ============ SETTINGS ============
+   960→
+   961→model Setting {
+   962→  id       String   @id @default(cuid())
+   963→  key      String   @unique
+   964→  value    String
+   965→  group    String   @default("general") // general, payment, shipping, email, seo, cms, marketing
+   966→
+   967→  updatedAt DateTime @updatedAt
+   968→}
+   969→
+   970→// ============ CMS BUILDER ============
+   971→
+   972→model CmsPage {
+   973→  id              String   @id @default(cuid())
+   974→  title           String
+   975→  slug            String   @unique
+   976→  content         String   // HTML or rich content
+   977→  template        String   @default("default") // default, fullwidth, sidebar, landing
+   978→  metaTitle       String?
+   979→  metaDescription String?
+   980→  canonicalUrl    String?
+   981→  ogTitle         String?
+   982→  ogDescription   String?
+   983→  ogImage         String?
+   984→  isActive        Boolean  @default(true)
+   985→  showInMenu      Boolean  @default(false)
+   986→  sortOrder       Int      @default(0)
+   987→
+   988→  createdAt       DateTime @default(now())
+   989→  updatedAt       DateTime @updatedAt
+   990→}
+   991→
+   992→model CmsBlock {
+   993→  id          String   @id @default(cuid())
+   994→  name        String
+   995→  identifier  String   @unique
+   996→  content     String   // HTML content
+   997→  type        String   @default("html") // html, twig, react
+   998→  isActive    Boolean  @default(true)
+   999→
+  1000→  createdAt   DateTime @default(now())
+  1001→  updatedAt   DateTime @updatedAt
+  1002→}
+  1003→
+  1004→model Banner {
+  1005→  id          String    @id @default(cuid())
+  1006→  title       String
+  1007→  image       String
+  1008→  link        String?
+  1009→  altText     String?
+  1010→  position    String    @default("home_top") // home_top, home_middle, sidebar, category, product
+  1011→  startDate   DateTime?
+  1012→  endDate     DateTime?
+  1013→  isActive    Boolean   @default(true)
+  1014→  sortOrder   Int       @default(0)
+  1015→  target      String    @default("_self") // _self, _blank
+  1016→
+  1017→  createdAt   DateTime  @default(now())
+  1018→  updatedAt   DateTime  @updatedAt
+  1019→}
+  1020→
+  1021→model Slider {
+  1022→  id          String       @id @default(cuid())
+  1023→  name        String
+  1024→  position    String       @default("home_hero") // home_hero, home_promo, category_top
+  1025→  isActive    Boolean      @default(true)
+  1026→  autoPlay    Boolean      @default(true)
+  1027→  interval    Int          @default(5000)
+  1028→  items       SliderItem[]
+  1029→
+  1030→  createdAt   DateTime     @default(now())
+  1031→  updatedAt   DateTime     @updatedAt
+  1032→}
+  1033→
+  1034→model SliderItem {
+  1035→  id          String   @id @default(cuid())
+  1036→  sliderId    String
+  1037→  image       String
+  1038→  title       String?
+  1039→  subtitle    String?
+  1040→  link        String?
+  1041→  altText     String?
+  1042→  sortOrder   Int      @default(0)
+  1043→  isActive    Boolean  @default(true)
+  1044→  target      String   @default("_self")
+  1045→
+  1046→  slider      Slider   @relation(fields: [sliderId], references: [id], onDelete: Cascade)
+  1047→
+  1048→  createdAt   DateTime @default(now())
+  1049→  updatedAt   DateTime @updatedAt
+  1050→}
+  1051→
+  1052→model Menu {
+  1053→  id          String     @id @default(cuid())
+  1054→  name        String
+  1055→  location    String     @default("header") // header, footer, mobile, sidebar
+  1056→  isActive    Boolean    @default(true)
+  1057→  items       MenuItem[]
+  1058→
+  1059→  createdAt   DateTime   @default(now())
+  1060→  updatedAt   DateTime   @updatedAt
+  1061→}
+  1062→
+  1063→model MenuItem {
+  1064→  id          String     @id @default(cuid())
+  1065→  menuId      String
+  1066→  parentId    String?
+  1067→  label       String
+  1068→  url         String?
+  1069→  target      String     @default("_self")
+  1070→  icon        String?
+  1071→  sortOrder   Int        @default(0)
+  1072→  isActive    Boolean     @default(true)
+  1073→  menu        Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  1074→  parent      MenuItem?  @relation("MenuItemHierarchy", fields: [parentId], references: [id])
+  1075→  children    MenuItem[] @relation("MenuItemHierarchy")
+  1076→
+  1077→  createdAt   DateTime   @default(now())
+  1078→  updatedAt   DateTime   @updatedAt
+  1079→}
+  1080→
+  1081→// ============ MARKETING AUTOMATION ============
+  1082→
+  1083→model Referral {
+  1084→  id            String   @id @default(cuid())
+  1085→  referrerId    String
+  1086→  referredId    String   @unique
+  1087→  code          String   @unique
+  1088→  rewardType    String   @default("points") // points, coupon, cash
+  1089→  rewardAmount  Float    @default(0)
+  1090→  status        String   @default("pending") // pending, completed, rewarded
+  1091→  completedAt   DateTime?
+  1092→
+  1093→  referrer      User     @relation("Referrer", fields: [referrerId], references: [id])
+  1094→  referred      User     @relation("Referred", fields: [referredId], references: [id])
+  1095→
+  1096→  createdAt     DateTime @default(now())
+  1097→  updatedAt     DateTime @updatedAt
+  1098→}
+  1099→
+  1100→model LoyaltyTransaction {
+  1101→  id          String   @id @default(cuid())
+  1102→  userId      String
+  1103→  points      Int      // positive for earn, negative for redeem
+  1104→  type        String   // earn, redeem, expire, bonus
+  1105→  reason      String
+  1106→  referenceId String?  // order ID, referral ID, etc.
+  1107→
+  1108→  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  1109→
+  1110→  createdAt   DateTime @default(now())
+  1111→}
+  1112→
+  1113→model Affiliate {
+  1114→  id            String   @id @default(cuid())
+  1115→  userId        String   @unique
+  1116→  code          String   @unique
+  1117→  commissionRate Float   @default(5) // percentage
+  1118→  balance       Float    @default(0)
+  1119→  totalEarnings Float    @default(0)
+  1120→  totalClicks   Int      @default(0)
+  1121→  totalConversions Int   @default(0)
+  1122→  status        String   @default("active") // active, suspended, banned
+  1123→
+  1124→  user          User     @relation(fields: [userId], references: [id])
+  1125→  clicks        AffiliateClick[]
+  1126→  commissions   AffiliateCommission[]
+  1127→
+  1128→  createdAt     DateTime @default(now())
+  1129→  updatedAt     DateTime @updatedAt
+  1130→}
+  1131→
+  1132→model AffiliateClick {
+  1133→  id          String    @id @default(cuid())
+  1134→  affiliateId String
+  1135→  ip          String?
+  1136→  userAgent   String?
+  1137→  referrer    String?
+  1138→  productId   String?
+  1139→
+  1140→  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  1141→
+  1142→  createdAt   DateTime  @default(now())
+  1143→}
+  1144→
+  1145→model AffiliateCommission {
+  1146→  id          String    @id @default(cuid())
+  1147→  affiliateId String
+  1148→  orderId     String
+  1149→  amount      Float
+  1150→  status      String    @default("pending") // pending, approved, paid, cancelled
+  1151→
+  1152→  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  1153→
+  1154→  createdAt   DateTime  @default(now())
+  1155→  updatedAt   DateTime  @updatedAt
+  1156→}
+  1157→
+  1158→model EmailCampaign {
+  1159→  id          String   @id @default(cuid())
+  1160→  name        String
+  1161→  subject     String
+  1162→  body        String   // HTML
+  1163→  type        String   @default("promotional") // promotional, transactional, newsletter
+  1164→  status      String   @default("draft") // draft, scheduled, sending, sent, cancelled
+  1165→  targetGroup String?  // all, customers, vendors, newsletter_subscribers
+  1166→  scheduledAt DateTime?
+  1167→  sentAt      DateTime?
+  1168→  totalSent   Int      @default(0)
+  1169→  totalOpened Int      @default(0)
+  1170→  totalClicked Int     @default(0)
+  1171→  totalBounced Int     @default(0)
+  1172→
+  1173→  logs        EmailCampaignLog[]
+  1174→
+  1175→  createdAt   DateTime @default(now())
+  1176→  updatedAt   DateTime @updatedAt
+  1177→}
+  1178→
+  1179→model EmailCampaignLog {
+  1180→  id          String        @id @default(cuid())
+  1181→  campaignId  String
+  1182→  email       String
+  1183→  status      String        @default("sent") // sent, opened, clicked, bounced, failed
+  1184→  openedAt    DateTime?
+  1185→  clickedAt   DateTime?
+  1186→
+  1187→  campaign    EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  1188→
+  1189→  createdAt   DateTime      @default(now())
+  1190→}
+  1191→
+  1192→// ============ CUSTOMER GROUPS ============
+  1193→
+  1194→model CustomerGroup {
+  1195→  id          String   @id @default(cuid())
+  1196→  name        String
+  1197→  description String?
+  1198→  discount    Float    @default(0) // percentage discount
+  1199→  color       String   @default("#10b981") // hex color
+  1200→  autoRule    String?  // JSON: auto-assignment rules
+  1201→  isActive    Boolean  @default(true)
+  1202→  members     CustomerGroupMember[]
+  1203→
+  1204→  createdAt   DateTime @default(now())
+  1205→  updatedAt   DateTime @updatedAt
+  1206→}
+  1207→
+  1208→model CustomerGroupMember {
+  1209→  id       String        @id @default(cuid())
+  1210→  groupId  String
+  1211→  userId   String
+  1212→  group    CustomerGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  1213→
+  1214→  createdAt DateTime     @default(now())
+  1215→
+  1216→  @@unique([groupId, userId])
+  1217→}
+  1218→
+  1219→// ============ AI FEATURES ============
+  1220→
+  1221→model AiGenerationLog {
+  1222→  id          String   @id @default(cuid())
+  1223→  userId      String?
+  1224→  type        String   // product_description, seo_meta, tags, review_analysis, sales_forecast
+  1225→  input       String   // JSON: input parameters
+  1226→  output      String   // JSON: generated output
+  1227→  model       String?  // gpt-4, gpt-3.5-turbo, etc.
+  1228→  tokensUsed  Int?
+  1229→  cost        Float?
+  1230→
+  1231→  createdAt   DateTime @default(now())
+  1232→}
+  1233→
+  1234→// ============ AUDIT & SECURITY ============
+  1235→
+  1236→model AuditLog {
+  1237→  id          String   @id @default(cuid())
+  1238→  userId      String?
+  1239→  action      String
+  1240→  entity      String?  // model name
+  1241→  entityId    String?  // record ID
+  1242→  oldValues   String?  // JSON
+  1243→  newValues   String?  // JSON
+  1244→  ip          String?
+  1245→  userAgent   String?
+  1246→
+  1247→  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  1248→
+  1249→  createdAt   DateTime @default(now())
+  1250→}
+  1251→
+  1252→model SecurityEvent {
+  1253→  id          String   @id @default(cuid())
+  1254→  type        String   // login_failed, brute_force, suspicious_activity, rate_limit_exceeded
+  1255→  severity    String   @default("medium") // low, medium, high, critical
+  1256→  ip          String?
+  1257→  userId      String?
+  1258→  details     String?  // JSON
+  1259→  resolved    Boolean  @default(false)
+  1260→
+  1261→  createdAt   DateTime @default(now())
+  1262→}
+  1263→
+  1264→// ============ MULTI-TENANT SAAS ARCHITECTURE ============
+  1265→
+  1266→model Tenant {
+  1267→  id              String    @id @default(cuid())
+  1268→  name            String
+  1269→  slug            String    @unique
+  1270→  subdomain       String    @unique
+  1271→  customDomain    String?   @unique
+  1272→  logo            String?
+  1273→  favicon         String?
+  1274→  status          String    @default("active") // active, suspended, archived
+  1275→  plan            String    @default("free") // free, starter, professional, business, enterprise
+  1276→  dbStrategy      String    @default("shared") // shared, isolated, hybrid
+  1277→  settings        String    @default("{}") // JSON: tenant-specific settings
+  1278→  features        String    @default("[]") // JSON: enabled feature flags
+  1279→  limits          String    @default("{}") // JSON: {maxProducts, maxOrders, maxUsers, storage}
+  1280→  locale          String    @default("en")
+  1281→  currency        String    @default("BDT")
+  1282→  timezone        String    @default("Asia/Dhaka")
+  1283→  ownerEmail      String
+  1284→  ownerName       String?
+  1285→  trialEndsAt     DateTime?
+  1286→  suspendedAt     DateTime?
+  1287→
+  1288→  subscription    TenantSubscription?
+  1289→  themeConfig     TenantThemeConfig?
+  1290→  users           TenantUser[]
+  1291→  analytics       TenantAnalytic[]
+  1292→  apiKeys         ApiKey[]
+  1293→  webhooks        Webhook[]
+  1294→  plugins         TenantPlugin[]
+  1295→  searchConfig    SearchConfig?
+  1296→
+  1297→  createdAt       DateTime  @default(now())
+  1298→  updatedAt       DateTime  @updatedAt
+  1299→}
+  1300→
+  1301→model TenantUser {
+  1302→  id        String   @id @default(cuid())
+  1303→  tenantId  String
+  1304→  userId    String
+  1305→  role      String   @default("owner") // owner, admin, editor, viewer
+  1306→  invitedAt DateTime?
+  1307→  acceptedAt DateTime?
+  1308→
+  1309→  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  1310→
+  1311→  @@unique([tenantId, userId])
+  1312→  createdAt DateTime @default(now())
+  1313→  updatedAt DateTime @updatedAt
+  1314→}
+  1315→
+  1316→model TenantSubscription {
+  1317→  id                  String   @id @default(cuid())
+  1318→  tenantId            String   @unique
+  1319→  planId              String
+  1320→  status              String   @default("trialing") // trialing, active, past_due, canceled, unpaid
+  1321→  currentPeriodStart  DateTime
+  1322→  currentPeriodEnd    DateTime
+  1323→  trialEndsAt         DateTime?
+  1324→  canceledAt          DateTime?
+  1325→  endsAt              DateTime?
+  1326→  stripeSubscriptionId String?
+  1327→  stripeCustomerId    String?
+  1328→  paypalSubscriptionId String?
+  1329→
+  1330→  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  1331→  plan                PricingPlan @relation(fields: [planId], references: [id])
+  1332→  invoices            SubscriptionInvoice[]
+  1333→  usageRecords        UsageRecord[]
+  1334→
+  1335→  createdAt           DateTime @default(now())
+  1336→  updatedAt           DateTime @updatedAt
+  1337→}
+  1338→
+  1339→model SubscriptionPlan {
+  1340→  id                String   @id @default(cuid())
+  1341→  name              String   @unique
+  1342→  slug              String   @unique
+  1343→  description       String?
+  1344→  priceMonthly      Float
+  1345→  priceYearly       Float
+  1346→  trialDays         Int      @default(14)
+  1347→  features          String   @default("[]") // JSON
+  1348→  limits            String   @default("{}") // JSON
+  1349→  isActive          Boolean  @default(true)
+  1350→  sortOrder         Int      @default(0)
+  1351→  stripePriceIdMonthly String?
+  1352→  stripePriceIdYearly  String?
+  1353→  paypalPlanIdMonthly  String?
+  1354→  paypalPlanIdYearly   String?
+  1355→
+  1356→  createdAt         DateTime @default(now())
+  1357→  updatedAt         DateTime @updatedAt
+  1358→}
+  1359→
+  1360→model SubscriptionInvoice {
+  1361→  id                String   @id @default(cuid())
+  1362→  subscriptionId    String
+  1363→  amount            Float
+  1364→  currency          String   @default("BDT")
+  1365→  status            String   @default("pending") // pending, paid, failed, refunded
+  1366→  stripeInvoiceId   String?
+  1367→  billingPeriod     String   // monthly, yearly
+  1368→  paidAt            DateTime?
+  1369→  dueDate           DateTime?
+  1370→  pdfUrl            String?
+  1371→
+  1372→  subscription      TenantSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  1373→
+  1374→  createdAt         DateTime @default(now())
+  1375→  updatedAt         DateTime @updatedAt
+  1376→}
+  1377→
+  1378→model UsageRecord {
+  1379→  id              String   @id @default(cuid())
+  1380→  subscriptionId  String
+  1381→  metric          String   // products, orders, users, storage_mb, api_calls
+  1382→  value           Int
+  1383→  period          String   // YYYY-MM
+  1384→
+  1385→  subscription    TenantSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  1386→
+  1387→  @@unique([subscriptionId, metric, period])
+  1388→  createdAt       DateTime @default(now())
+  1389→  updatedAt       DateTime @updatedAt
+  1390→}
+  1391→
+  1392→// ============ THEME BUILDER ============
+  1393→
+  1394→model TenantThemeConfig {
+  1395→  id            String   @id @default(cuid())
+  1396→  tenantId      String   @unique
+  1397→  themeId       String   @default("default")
+  1398→  primaryColor  String   @default("#f59e0b")
+  1399→  secondaryColor String  @default("#10b981")
+  1400→  accentColor   String   @default("#8b5cf6")
+  1401→  backgroundColor String @default("#ffffff")
+  1402→  textColor     String   @default("#1f2937")
+  1403→  fontFamily    String   @default("Inter")
+  1404→  headingFont   String   @default("Inter")
+  1405→  borderRadius  String   @default("8px")
+  1406→  layoutStyle   String   @default("fullwidth") // fullwidth, boxed, sidebar
+  1407→  headerStyle   String   @default("standard") // standard, minimal, mega
+  1408→  footerStyle   String   @default("standard") // standard, minimal, extended
+  1409→  customCSS     String?
+  1410→  customJS      String?
+  1411→  sections      String   @default("{}") // JSON: section configuration
+  1412→  headerConfig  String   @default("{}") // JSON
+  1413→  footerConfig  String   @default("{}") // JSON
+  1414→  homepageConfig String  @default("{}") // JSON: ordered sections
+  1415→
+  1416→  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  1417→
+  1418→  createdAt     DateTime @default(now())
+  1419→  updatedAt     DateTime @updatedAt
+  1420→}
+  1421→
+  1422→model Theme {
+  1423→  id          String   @id @default(cuid())
+  1424→  name        String
+  1425→  slug        String   @unique
+  1426→  description String?
+  1427→  preview     String?  // screenshot URL
+  1428→  version     String   @default("1.0.0")
+  1429→  author      String?
+  1430→  category    String?  // free, premium, enterprise
+  1431→  price       Float    @default(0)
+  1432→  config      String   @default("{}") // JSON: default theme configuration
+  1433→  sections    String   @default("[]") // JSON: available sections
+  1434→  isActive    Boolean  @default(true)
+  1435→  downloads   Int      @default(0)
+  1436→
+  1437→  createdAt   DateTime @default(now())
+  1438→  updatedAt   DateTime @updatedAt
+  1439→}
+  1440→
+  1441→// ============ ADVANCED ANALYTICS ============
+  1442→
+  1443→model TenantAnalytic {
+  1444→  id          String   @id @default(cuid())
+  1445→  tenantId    String
+  1446→  date        DateTime
+  1447→  metric      String   // revenue, orders, visitors, conversion_rate, avg_order_value
+  1448→  value       Float
+  1449→  dimensions  String?  // JSON: {source, campaign, country, device}
+  1450→
+  1451→  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  1452→
+  1453→  @@unique([tenantId, date, metric])
+  1454→  createdAt   DateTime @default(now())
+  1455→}
+  1456→
+  1457→model CohortData {
+  1458→  id            String   @id @default(cuid())
+  1459→  tenantId      String
+  1460→  cohortMonth   String   // YYYY-MM
+  1461→  monthNumber   Int      // 0,1,2... months since first purchase
+  1462→  totalUsers    Int
+  1463→  retainedUsers Int
+  1464→  revenue       Float
+  1465→
+  1466→  createdAt     DateTime @default(now())
+  1467→}
+  1468→
+  1469→model ConversionFunnel {
+  1470→  id            String   @id @default(cuid())
+  1471→  tenantId      String
+  1472→  name          String
+  1473→  steps         String   // JSON: [{name, event}]
+  1474→  data          String   // JSON: [{step, count, dropoff}]
+  1475→  dateRange     String   // JSON: {start, end}
+  1476→
+  1477→  createdAt     DateTime @default(now())
+  1478→  updatedAt     DateTime @updatedAt
+  1479→}
+  1480→
+  1481→// ============ HEADLESS COMMERCE API ============
+  1482→
+  1483→model ApiKey {
+  1484→  id          String   @id @default(cuid())
+  1485→  tenantId    String
+  1486→  name        String
+  1487→  key         String   @unique
+  1488→  type        String   @default("private") // public, private, secret
+  1489→  permissions String   @default("[]") // JSON: [read, write, admin]
+  1490→  lastUsedAt  DateTime?
+  1491→  expiresAt   DateTime?
+  1492→  isActive    Boolean  @default(true)
+  1493→
+  1494→  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  1495→
+  1496→  createdAt   DateTime @default(now())
+  1497→  updatedAt   DateTime @updatedAt
+  1498→}
+  1499→
+  1500→model Webhook {
+  1501→  id          String   @id @default(cuid())
+  1502→  tenantId    String
+  1503→  url         String
+  1504→  events      String   // JSON: [order.created, product.updated, ...]
+  1505→  secret      String
+  1506→  isActive    Boolean  @default(true)
+  1507→  lastFiredAt DateTime?
+  1508→  failureCount Int     @default(0)
+  1509→
+  1510→  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  1511→  deliveries  WebhookDelivery[]
+  1512→
+  1513→  createdAt   DateTime @default(now())
+  1514→  updatedAt   DateTime @updatedAt
+  1515→}
+  1516→
+  1517→model WebhookDelivery {
+  1518→  id          String   @id @default(cuid())
+  1519→  webhookId   String
+  1520→  event       String
+  1521→  payload     String   // JSON
+  1522→  statusCode  Int?
+  1523→  response    String?
+  1524→  success     Boolean  @default(false)
+  1525→  nextRetryAt DateTime?
+  1526→  retryCount  Int      @default(0)
+  1527→
+  1528→  webhook     Webhook  @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  1529→
+  1530→  createdAt   DateTime @default(now())
+  1531→}
+  1532→
+  1533→// ============ MARKETPLACE & PLUGIN SYSTEM ============
+  1534→
+  1535→model Plugin {
+  1536→  id          String   @id @default(cuid())
+  1537→  name        String
+  1538→  slug        String   @unique
+  1539→  description String?
+  1540→  version     String   @default("1.0.0")
+  1541→  author      String?
+  1542→  category    String?  // payment, shipping, marketing, analytics, social
+  1543→  price       Float    @default(0)
+  1544→  icon        String?
+  1545→  config      String   @default("{}") // JSON: plugin configuration schema
+  1546→  permissions String   @default("[]") // JSON
+  1547→  isActive    Boolean  @default(true)
+  1548→  downloads   Int      @default(0)
+  1549→  rating      Float    @default(0)
+  1550→  reviewCount Int      @default(0)
+  1551→
+  1552→  installations TenantPlugin[]
+  1553→
+  1554→  createdAt   DateTime @default(now())
+  1555→  updatedAt   DateTime @updatedAt
+  1556→}
+  1557→
+  1558→model TenantPlugin {
+  1559→  id          String   @id @default(cuid())
+  1560→  tenantId    String
+  1561→  pluginId    String
+  1562→  status      String   @default("active") // active, disabled, error
+  1563→  config      String   @default("{}") // JSON: instance-specific config
+  1564→  installedAt DateTime
+  1565→
+  1566→  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  1567→  plugin      Plugin   @relation(fields: [pluginId], references: [id])
+  1568→
+  1569→  @@unique([tenantId, pluginId])
+  1570→  createdAt   DateTime @default(now())
+  1571→  updatedAt   DateTime @updatedAt
+  1572→}
+  1573→
+  1574→// ============ ENTERPRISE SEARCH ============
+  1575→
+  1576→model SearchConfig {
+  1577→  id              String   @id @default(cuid())
+  1578→  tenantId        String   @unique
+  1579→  engine          String   @default("database") // database, elasticsearch, opensearch
+  1580→  endpoint        String?
+  1581→  indexName       String?
+  1582→  synonyms        String   @default("[]") // JSON
+  1583→  stopWords       String   @default("[]") // JSON
+  1584→  rankingRules    String   @default("[]") // JSON
+  1585→  facetFields     String   @default("[]") // JSON
+  1586→  searchableFields String  @default("[]") // JSON
+  1587→
+  1588→  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  1589→
+  1590→  createdAt       DateTime @default(now())
+  1591→  updatedAt       DateTime @updatedAt
+  1592→}
+  1593→
+  1594→model SearchQuery {
+  1595→  id          String   @id @default(cuid())
+  1596→  tenantId    String?
+  1597→  query       String
+  1598→  results     Int
+  1599→  clickedProductId String?
+  1600→  source      String?  // header, shop, mobile
+  1601→  userId      String?
+  1602→
+  1603→  createdAt   DateTime @default(now())
+  1604→}
+  1605→
+  1606→// ============ GLOBAL COMMERCE ============
+  1607→
+  1608→model Currency {
+  1609→  id          String   @id @default(cuid())
+  1610→  code        String   @unique // BDT, USD, EUR, GBP
+  1611→  name        String
+  1612→  symbol      String
+  1613→  exchangeRate Float  @default(1) // relative to base currency
+  1614→  isActive    Boolean  @default(true)
+  1615→  sortOrder   Int      @default(0)
+  1616→
+  1617→  createdAt   DateTime @default(now())
+  1618→  updatedAt   DateTime @updatedAt
+  1619→}
+  1620→
+  1621→model Language {
+  1622→  id          String   @id @default(cuid())
+  1623→  code        String   @unique // en, bn, hi, ar
+  1624→  name        String
+  1625→  nativeName  String
+  1626→  isRtl       Boolean  @default(false)
+  1627→  isActive    Boolean  @default(true)
+  1628→  sortOrder   Int      @default(0)
+  1629→
+  1630→  createdAt   DateTime @default(now())
+  1631→  updatedAt   DateTime @updatedAt
+  1632→}
+  1633→
+  1634→model Translation {
+  1635→  id          String   @id @default(cuid())
+  1636→  languageCode String
+  1637→  group       String   // product, category, email, ui
+  1638→  key         String
+  1639→  value       String
+  1640→
+  1641→  @@unique([languageCode, group, key])
+  1642→  createdAt   DateTime @default(now())
+  1643→  updatedAt   DateTime @updatedAt
+  1644→}
+  1645→
+  1646→model TaxRule {
+  1647→  id          String   @id @default(cuid())
+  1648→  name        String
+  1649→  country     String?  // null = all countries
+  1650→  state       String?  // null = all states
+  1651→  rate        Float
+  1652→  type        String   @default("vat") // vat, gst, sales_tax, custom
+  1653→  isActive    Boolean  @default(true)
+  1654→  priority    Int      @default(0)
+  1655→
+  1656→  createdAt   DateTime @default(now())
+  1657→  updatedAt   DateTime @updatedAt
+  1658→}
+  1659→
+  1660→model GeoPricingRule {
+  1661→  id          String   @id @default(cuid())
+  1662→  country     String
+  1663→  currency    String
+  1664→  markupPercent Float  @default(0)
+  1665→  discountPercent Float @default(0)
+  1666→  isActive    Boolean  @default(true)
+  1667→
+  1668→  createdAt   DateTime @default(now())
+  1669→  updatedAt   DateTime @updatedAt
+  1670→}
+  1671→
+  1672→// ============ ENTERPRISE SECURITY ============
+  1673→
+  1674→model SsoConnection {
+  1675→  id            String   @id @default(cuid())
+  1676→  tenantId      String?
+  1677→  provider      String   // saml, oidc, oauth2
+  1678→  name          String
+  1679→  config        String   // JSON: provider-specific configuration
+  1680→  isActive      Boolean  @default(true)
+  1681→
+  1682→  createdAt     DateTime @default(now())
+  1683→  updatedAt     DateTime @updatedAt
+  1684→}
+  1685→
+  1686→model FraudRule {
+  1687→  id            String   @id @default(cuid())
+  1688→  name          String
+  1689→  type          String   // velocity, amount, location, pattern
+  1690→  condition     String   // JSON
+  1691→  action        String   // block, flag, review
+  1692→  severity      String   @default("medium")
+  1693→  isActive      Boolean  @default(true)
+  1694→
+  1695→  createdAt     DateTime @default(now())
+  1696→  updatedAt     DateTime @updatedAt
+  1697→}
+  1698→
+  1699→model FraudEvent {
+  1700→  id            String   @id @default(cuid())
+  1701→  ruleId        String?
+  1702→  userId        String?
+  1703→  orderId       String?
+  1704→  type          String
+  1705→  riskScore     Float    @default(0)
+  1706→  details       String?  // JSON
+  1707→  action        String   // allowed, blocked, flagged
+  1708→  resolved      Boolean  @default(false)
+  1709→
+  1710→  createdAt     DateTime @default(now())
+  1711→}
+  1712→
+  1713→model BotProtectionConfig {
+  1714→  id            String   @id @default(cuid())
+  1715→  tenantId      String?
+  1716→  enabled       Boolean  @default(true)
+  1717→  challengeType String   @default("captcha") // captcha, hcaptcha, turnstile, recaptcha
+  1718→  siteKey       String?
+  1719→  secretKey     String?
+  1720→  blockPatterns String   @default("[]") // JSON: user agent patterns
+  1721→  rateLimiting  String   @default("{}") // JSON
+  1722→
+  1723→  createdAt     DateTime @default(now())
+  1724→  updatedAt     DateTime @updatedAt
+  1725→}
+  1726→
+  1727→// ============ OBSERVABILITY ============
+  1728→
+  1729→model ErrorLog {
+  1730→  id            String   @id @default(cuid())
+  1731→  tenantId      String?
+  1732→  message       String
+  1733→  stack         String?
+  1734→  source        String?  // client, server, worker
+  1735→  severity      String   @default("error") // warning, error, critical
+  1736→  context       String?  // JSON
+  1737→  occurrences   Int      @default(1)
+  1738→  resolvedAt    DateTime?
+  1739→  sentryId      String?
+  1740→
+  1741→  createdAt     DateTime @default(now())
+  1742→  updatedAt     DateTime @updatedAt
+  1743→}
+  1744→
+  1745→model PerformanceMetric {
+  1746→  id            String   @id @default(cuid())
+  1747→  tenantId      String?
+  1748→  endpoint      String
+  1749→  method        String
+  1750→  statusCode    Int
+  1751→  duration      Int      // ms
+  1752→  memoryUsage   Float?   // MB
+  1753→  cpuUsage      Float?   // percent
+  1754→  timestamp     DateTime
+  1755→
+  1756→  createdAt     DateTime @default(now())
+  1757→}
+  1758→
+  1759→model HealthCheck {
+  1760→  id            String   @id @default(cuid())
+  1761→  service       String
+  1762→  status        String   // healthy, degraded, down
+  1763→  responseTime  Int?     // ms
+  1764→  details       String?  // JSON
+  1765→  checkedAt     DateTime
+  1766→
+  1767→  createdAt     DateTime @default(now())
+  1768→}
+  1769→
+  1770→// ============ ENTERPRISE REPORTING ============
+  1771→
+  1772→model Report {
+  1773→  id            String   @id @default(cuid())
+  1774→  tenantId      String?
+  1775→  name          String
+  1776→  type          String   // sales, inventory, customer, vendor, financial
+  1777→  format        String   @default("pdf") // pdf, excel, csv
+  1778→  schedule      String?  // daily, weekly, monthly
+  1779→  recipients    String   @default("[]") // JSON: email list
+  1780→  parameters    String   @default("{}") // JSON
+  1781→  lastGeneratedAt DateTime?
+  1782→  fileUrl       String?
+  1783→  isActive      Boolean  @default(true)
+  1784→
+  1785→  createdAt     DateTime @default(now())
+  1786→  updatedAt     DateTime @updatedAt
+  1787→}
+  1788→
+  1789→// ============ AI COMMERCE ENGINE ============
+  1790→
+  1791→model AiModel {
+  1792→  id            String   @id @default(cuid())
+  1793→  name          String
+  1794→  type          String   // recommendation, pricing, segmentation, forecasting
+  1795→  config        String   @default("{}") // JSON
+  1796→  isActive      Boolean  @default(true)
+  1797→  lastTrainedAt DateTime?
+  1798→
+  1799→  createdAt     DateTime @default(now())
+  1800→  updatedAt     DateTime @updatedAt
+  1801→}
+  1802→
+  1803→model AiRecommendation {
+  1804→  id            String   @id @default(cuid())
+  1805→  userId        String
+  1806→  productId     String
+  1807→  type          String   // similar, upsell, cross_sell, trending, personalized
+  1808→  score         Float
+  1809→  source        String   // collaborative, content_based, hybrid
+  1810→  tenantId      String?
+  1811→
+  1812→  createdAt     DateTime @default(now())
+  1813→}
+  1814→
+  1815→model CustomerSegment {
+  1816→  id            String   @id @default(cuid())
+  1817→  tenantId      String?
+  1818→  name          String
+  1819→  description   String?
+  1820→  type          String   // auto, manual
+  1821→  criteria      String   @default("{}") // JSON: segment rules
+  1822→  customerCount Int      @default(0)
+  1823→  isActive      Boolean  @default(true)
+  1824→
+  1825→  createdAt     DateTime @default(now())
+  1826→  updatedAt     DateTime @updatedAt
+  1827→}
+  1828→
+  1829→model DynamicPricingRule {
+  1830→  id            String   @id @default(cuid())
+  1831→  tenantId      String?
+  1832→  name          String
+  1833→  condition     String   // JSON: conditions for price adjustment
+  1834→  adjustment    String   // JSON: {type: "percent|fixed", value: X}
+  1835→  priority      Int      @default(0)
+  1836→  isActive      Boolean  @default(true)
+  1837→
+  1838→  createdAt     DateTime @default(now())
+  1839→  updatedAt     DateTime @updatedAt
+  1840→}
+  1841→
+  1842→// ============ PHASE 4: COMMERCE OS ============
+  1843→
+  1844→// ──── 1. ENTERPRISE CRM ────
+  1845→
+  1846→model CrmContact {
+  1847→  id            String   @id @default(cuid())
+  1848→  tenantId      String?
+  1849→  type          String   @default("lead") // lead, prospect, customer, partner
+  1850→  firstName     String
+  1851→  lastName      String
+  1852→  email         String
+  1853→  phone         String?
+  1854→  company       String?
+  1855→  jobTitle      String?
+  1856→  website       String?
+  1857→  linkedin      String?
+  1858→  source        String?  // organic, referral, ads, social, manual
+  1859→  industry      String?
+  1860→  leadScore     Int      @default(0)
+  1861→  lifecycleStage String  @default("subscriber") // subscriber, lead, mql, sql, opportunity, customer, evangelist
+  1862→  status        String   @default("active") // active, inactive, churned, disqualified
+  1863→  ownerId       String?  // assigned sales rep user id
+  1864→  value         Float    @default(0) // estimated deal value
+  1865→  lastContactedAt DateTime?
+  1866→  tags          String?  // JSON array
+  1867→  customFields  String?  // JSON object
+  1868→  address       String?  // JSON object
+  1869→
+  1870→  notes         CrmContactNote[]
+  1871→  activities    CrmActivity[]
+  1872→  deals         CrmDeal[]
+  1873→  tasks         CrmTask[]
+  1874→  communications CrmCommunication[]
+  1875→
+  1876→  createdAt     DateTime @default(now())
+  1877→  updatedAt     DateTime @updatedAt
+  1878→}
+  1879→
+  1880→model CrmContactNote {
+  1881→  id          String   @id @default(cuid())
+  1882→  contactId   String
+  1883→  userId      String?  // author
+  1884→  content     String
+  1885→  type        String   @default("general") // general, call, meeting, email
+  1886→  pinned      Boolean  @default(false)
+  1887→
+  1888→  contact     CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  1889→
+  1890→  createdAt   DateTime @default(now())
+  1891→  updatedAt   DateTime @updatedAt
+  1892→}
+  1893→
+  1894→model CrmActivity {
+  1895→  id          String   @id @default(cuid())
+  1896→  contactId   String
+  1897→  userId      String?
+  1898→  type        String   // email, call, meeting, note, deal_update, task_completed
+  1899→  subject     String
+  1900→  description String?
+  1901→  outcome     String?  // completed, no_answer, left_voicemail, rescheduled
+  1902→
+  1903→  contact     CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  1904→
+  1905→  createdAt   DateTime @default(now())
+  1906→}
+  1907→
+  1908→model CrmDeal {
+  1909→  id            String   @id @default(cuid())
+  1910→  contactId     String
+  1911→  tenantId      String?
+  1912→  title         String
+  1913→  value         Float    @default(0)
+  1914→  stage         String   @default("qualification") // qualification, needs_analysis, proposal, negotiation, closed_won, closed_lost
+  1915→  probability   Int      @default(20) // 0-100
+  1916→  expectedCloseDate DateTime?
+  1917→  actualCloseDate   DateTime?
+  1918→  lostReason    String?
+  1919→  ownerId       String?  // sales rep user id
+  1920→  products      String?  // JSON: product interests
+  1921→
+  1922→  contact       CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  1923→
+  1924→  createdAt     DateTime @default(now())
+  1925→  updatedAt     DateTime @updatedAt
+  1926→}
+  1927→
+  1928→model CrmTask {
+  1929→  id          String   @id @default(cuid())
+  1930→  contactId   String?
+  1931→  dealId      String?
+  1932→  tenantId    String?
+  1933→  title       String
+  1934→  description String?
+  1935→  dueDate     DateTime?
+  1936→  priority    String   @default("medium") // low, medium, high, urgent
+  1937→  status      String   @default("pending") // pending, in_progress, completed, cancelled
+  1938→  assigneeId  String?  // user id
+  1939→  type        String   @default("follow_up") // call, email, meeting, follow_up, demo, proposal
+  1940→
+  1941→  contact     CrmContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  1942→
+  1943→  createdAt   DateTime @default(now())
+  1944→  updatedAt   DateTime @updatedAt
+  1945→}
+  1946→
+  1947→model CrmCommunication {
+  1948→  id          String   @id @default(cuid())
+  1949→  contactId   String
+  1950→  channel     String   // email, phone, chat, sms, social
+  1951→  direction   String   // inbound, outbound
+  1952→  subject     String?
+  1953→  content     String
+  1954→  status      String   @default("sent") // draft, sent, delivered, read, failed
+  1955→  userId      String?  // sender/recipient user id
+  1956→
+  1957→  contact     CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  1958→
+  1959→  createdAt   DateTime @default(now())
+  1960→}
+  1961→
+  1962→model SalesTeam {
+  1963→  id          String   @id @default(cuid())
+  1964→  tenantId    String?
+  1965→  userId      String
+  1966→  role        String   @default("rep") // rep, senior_rep, team_lead, manager, director
+  1967→  team        String?  // team name
+  1968→  quota       Float    @default(0) // monthly quota
+  1969→  commissionRate Float @default(0) // percentage
+  1970→  region      String?
+  1971→
+  1972→  createdAt   DateTime @default(now())
+  1973→  updatedAt   DateTime @updatedAt
+  1974→}
+  1975→
+  1976→// ──── 2. ERP / ACCOUNTING ────
+  1977→
+  1978→model ChartOfAccount {
+  1979→  id          String   @id @default(cuid())
+  1980→  tenantId    String?
+  1981→  code        String   // e.g., 1000, 2000, 3000
+  1982→  name        String
+  1983→  type        String   // asset, liability, equity, revenue, expense
+  1984→  subType     String?  // current_asset, fixed_asset, current_liability, etc.
+  1985→  parentId    String?
+  1986→  isSystem    Boolean  @default(false)
+  1987→  isActive    Boolean  @default(true)
+  1988→  balance     Float    @default(0)
+  1989→
+  1990→  journalLines JournalLine[]
+  1991→
+  1992→  createdAt   DateTime @default(now())
+  1993→  updatedAt   DateTime @updatedAt
+  1994→}
+  1995→
+  1996→model JournalEntry {
+  1997→  id            String   @id @default(cuid())
+  1998→  tenantId      String?
+  1999→  entryNumber   String   @unique
+  2000→  date          DateTime
+
+[showing lines 1-2000 of 3651; use offset=2001 with limit to continue reading]

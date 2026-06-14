@@ -1,0 +1,807 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Puzzle,
+     5→  Download,
+     6→  Trash2,
+     7→  Star,
+     8→  Plus,
+     9→  RefreshCw,
+    10→  Search,
+    11→  Handshake,
+    12→  MessageSquare,
+    13→  Settings,
+    14→  CheckCircle2,
+    15→  ExternalLink,
+    16→  Package,
+    17→  Crown,
+    18→  Mail,
+    19→  Phone,
+    20→  TrendingUp,
+    21→} from 'lucide-react';
+    22→import React, { useEffect, useState } from 'react';
+    23→import { toast } from 'sonner';
+    24→import { Badge } from '@/components/ui/badge';
+    25→import { Button } from '@/components/ui/button';
+    26→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    27→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+    28→import { Input } from '@/components/ui/input';
+    29→import { Label } from '@/components/ui/label';
+    30→import { ScrollArea } from '@/components/ui/scroll-area';
+    31→import {
+    32→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    33→} from '@/components/ui/select';
+    34→import { Separator } from '@/components/ui/separator';
+    35→import { Skeleton } from '@/components/ui/skeleton';
+    36→import {
+    37→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    38→} from '@/components/ui/table';
+    39→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    40→import { Textarea } from '@/components/ui/textarea';
+    41→import { formatDateTime, timeAgo } from '@/lib/utils-ecommerce';
+    42→
+    43→type PlatformMarketplaceTab = 'extensions' | 'installed' | 'partners' | 'reviews';
+    44→
+    45→export function AdminPlatformMarketplace() {
+    46→  const [activeTab, setActiveTab] = useState<PlatformMarketplaceTab>('extensions');
+    47→
+    48→  return (
+    49→    <div className="p-4 lg:p-6 space-y-6">
+    50→      <div>
+    51→        <h1 className="text-2xl font-bold tracking-tight">Platform Marketplace</h1>
+    52→        <p className="text-muted-foreground">Manage extensions, partnerships, and reviews for your platform ecosystem</p>
+    53→      </div>
+    54→
+    55→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as PlatformMarketplaceTab)}>
+    56→        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+    57→          <TabsTrigger value="extensions">Extensions</TabsTrigger>
+    58→          <TabsTrigger value="installed">Installed</TabsTrigger>
+    59→          <TabsTrigger value="partners">Partners</TabsTrigger>
+    60→          <TabsTrigger value="reviews">Reviews</TabsTrigger>
+    61→        </TabsList>
+    62→
+    63→        <TabsContent value="extensions" className="mt-4"><ExtensionsTab /></TabsContent>
+    64→        <TabsContent value="installed" className="mt-4"><InstalledTab /></TabsContent>
+    65→        <TabsContent value="partners" className="mt-4"><PartnersTab /></TabsContent>
+    66→        <TabsContent value="reviews" className="mt-4"><ReviewsTab /></TabsContent>
+    67→      </Tabs>
+    68→    </div>
+    69→  );
+    70→}
+    71→
+    72→// ==================== EXTENSIONS TAB ====================
+    73→interface MarketplaceExtension {
+    74→  id: string;
+    75→  name: string;
+    76→  slug: string;
+    77→  description: string;
+    78→  shortDescription: string | null;
+    79→  category: string;
+    80→  version: string;
+    81→  price: number;
+    82→  pricingModel: string;
+    83→  icon: string | null;
+    84→  rating: number;
+    85→  reviewCount: number;
+    86→  installCount: number;
+    87→  featured: boolean;
+    88→  status: string;
+    89→  createdAt: string;
+    90→}
+    91→
+    92→function ExtensionsTab() {
+    93→  const [extensions, setExtensions] = useState<MarketplaceExtension[]>([]);
+    94→  const [loading, setLoading] = useState(true);
+    95→  const [categoryFilter, setCategoryFilter] = useState('all');
+    96→  const [searchQuery, setSearchQuery] = useState('');
+    97→  const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+    98→
+    99→  const fetchExtensions = async () => {
+   100→    setLoading(true);
+   101→    try {
+   102→      const params = new URLSearchParams();
+   103→      if (categoryFilter !== 'all') params.set('category', categoryFilter);
+   104→      params.set('limit', '50');
+   105→      const res = await fetch(`/api/platform-marketplace/extensions?${params}`);
+   106→      const data = await res.json();
+   107→      setExtensions(data.extensions || []);
+   108→    } catch {
+   109→      toast.error('Failed to fetch extensions');
+   110→    } finally {
+   111→      setLoading(false);
+   112→    }
+   113→  };
+   114→
+   115→  useEffect(() => { fetchExtensions(); }, []);
+   116→
+   117→  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+   118→    e.preventDefault();
+   119→    const form = new FormData(e.currentTarget);
+   120→    try {
+   121→      const res = await fetch('/api/platform-marketplace/extensions', {
+   122→        method: 'POST',
+   123→        headers: { 'Content-Type': 'application/json' },
+   124→        body: JSON.stringify({
+   125→          name: form.get('name'),
+   126→          slug: form.get('slug'),
+   127→          description: form.get('description'),
+   128→          shortDescription: form.get('shortDescription') || undefined,
+   129→          category: form.get('category'),
+   130→          version: form.get('version') || '1.0.0',
+   131→          price: parseFloat(form.get('price') as string) || 0,
+   132→          pricingModel: form.get('pricingModel') || 'free',
+   133→          documentation: form.get('documentation') || undefined,
+   134→          config: form.get('config') || undefined,
+   135→          permissions: form.get('permissions') || undefined,
+   136→        }),
+   137→      });
+   138→      if (res.ok) {
+   139→        toast.success('Extension submitted for review');
+   140→        setShowSubmitDialog(false);
+   141→        fetchExtensions();
+   142→      } else {
+   143→        toast.error('Failed to submit extension');
+   144→      }
+   145→    } catch {
+   146→      toast.error('Failed to submit extension');
+   147→    }
+   148→  };
+   149→
+   150→  const handleInstall = async (extensionId: string) => {
+   151→    try {
+   152→      const res = await fetch('/api/platform-marketplace/installations', {
+   153→        method: 'POST',
+   154→        headers: { 'Content-Type': 'application/json' },
+   155→        body: JSON.stringify({ extensionId }),
+   156→      });
+   157→      if (res.ok) {
+   158→        toast.success('Extension installed');
+   159→        fetchExtensions();
+   160→      } else {
+   161→        toast.error('Failed to install extension');
+   162→      }
+   163→    } catch {
+   164→      toast.error('Failed to install extension');
+   165→    }
+   166→  };
+   167→
+   168→  const filteredExtensions = extensions.filter(ext =>
+   169→    ext.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+   170→    ext.description.toLowerCase().includes(searchQuery.toLowerCase())
+   171→  );
+   172→
+   173→  const getCategoryColor = (cat: string) => {
+   174→    const colors: Record<string, string> = {
+   175→      payment: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+   176→      shipping: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+   177→      marketing: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+   178→      analytics: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
+   179→      integration: 'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300',
+   180→      theme: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300',
+   181→    };
+   182→    return colors[cat] || 'bg-gray-100 text-gray-800';
+   183→  };
+   184→
+   185→  return (
+   186→    <div className="space-y-4">
+   187→      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   188→        <div className="flex gap-2 flex-wrap">
+   189→          <div className="relative">
+   190→            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+   191→            <Input
+   192→              placeholder="Search extensions..."
+   193→              value={searchQuery}
+   194→              onChange={(e) => setSearchQuery(e.target.value)}
+   195→              className="pl-9 w-[200px]"
+   196→            />
+   197→          </div>
+   198→          <Select value={categoryFilter} onValueChange={(v) => { setCategoryFilter(v); fetchExtensions(); }}>
+   199→            <SelectTrigger className="w-[160px]"><SelectValue placeholder="Category" /></SelectTrigger>
+   200→            <SelectContent>
+   201→              <SelectItem value="all">All Categories</SelectItem>
+   202→              <SelectItem value="payment">Payment</SelectItem>
+   203→              <SelectItem value="shipping">Shipping</SelectItem>
+   204→              <SelectItem value="marketing">Marketing</SelectItem>
+   205→              <SelectItem value="analytics">Analytics</SelectItem>
+   206→              <SelectItem value="integration">Integration</SelectItem>
+   207→              <SelectItem value="theme">Theme</SelectItem>
+   208→            </SelectContent>
+   209→          </Select>
+   210→        </div>
+   211→        <Dialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
+   212→          <DialogTrigger asChild>
+   213→            <Button size="sm"><Plus className="mr-1 size-3.5" /> Submit Extension</Button>
+   214→          </DialogTrigger>
+   215→          <DialogContent className="max-w-lg">
+   216→            <DialogHeader><DialogTitle>Submit Extension</DialogTitle></DialogHeader>
+   217→            <form onSubmit={handleSubmit} className="space-y-4">
+   218→              <div className="grid grid-cols-2 gap-4">
+   219→                <div>
+   220→                  <Label>Name *</Label>
+   221→                  <Input name="name" placeholder="Extension name" required />
+   222→                </div>
+   223→                <div>
+   224→                  <Label>Slug *</Label>
+   225→                  <Input name="slug" placeholder="extension-slug" required />
+   226→                </div>
+   227→              </div>
+   228→              <div>
+   229→                <Label>Description *</Label>
+   230→                <Textarea name="description" placeholder="Detailed description" rows={3} required />
+   231→              </div>
+   232→              <div>
+   233→                <Label>Short Description</Label>
+   234→                <Input name="shortDescription" placeholder="One-line summary" />
+   235→              </div>
+   236→              <div className="grid grid-cols-2 gap-4">
+   237→                <div>
+   238→                  <Label>Category *</Label>
+   239→                  <Select name="category">
+   240→                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+   241→                    <SelectContent>
+   242→                      <SelectItem value="payment">Payment</SelectItem>
+   243→                      <SelectItem value="shipping">Shipping</SelectItem>
+   244→                      <SelectItem value="marketing">Marketing</SelectItem>
+   245→                      <SelectItem value="analytics">Analytics</SelectItem>
+   246→                      <SelectItem value="integration">Integration</SelectItem>
+   247→                      <SelectItem value="theme">Theme</SelectItem>
+   248→                    </SelectContent>
+   249→                  </Select>
+   250→                </div>
+   251→                <div>
+   252→                  <Label>Pricing Model</Label>
+   253→                  <Select name="pricingModel" defaultValue="free">
+   254→                    <SelectTrigger><SelectValue /></SelectTrigger>
+   255→                    <SelectContent>
+   256→                      <SelectItem value="free">Free</SelectItem>
+   257→                      <SelectItem value="one_time">One-Time</SelectItem>
+   258→                      <SelectItem value="subscription">Subscription</SelectItem>
+   259→                    </SelectContent>
+   260→                  </Select>
+   261→                </div>
+   262→              </div>
+   263→              <div className="grid grid-cols-2 gap-4">
+   264→                <div>
+   265→                  <Label>Price ($)</Label>
+   266→                  <Input name="price" type="number" min="0" step="0.01" defaultValue="0" />
+   267→                </div>
+   268→                <div>
+   269→                  <Label>Version</Label>
+   270→                  <Input name="version" defaultValue="1.0.0" />
+   271→                </div>
+   272→              </div>
+   273→              <div>
+   274→                <Label>Documentation URL</Label>
+   275→                <Input name="documentation" placeholder="https://docs.example.com" />
+   276→              </div>
+   277→              <Button type="submit" className="w-full"><Puzzle className="mr-1 size-4" /> Submit Extension</Button>
+   278→            </form>
+   279→          </DialogContent>
+   280→        </Dialog>
+   281→      </div>
+   282→
+   283→      {loading ? (
+   284→        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+   285→          {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-52 w-full" />)}
+   286→        </div>
+   287→      ) : filteredExtensions.length === 0 ? (
+   288→        <Card>
+   289→          <CardContent className="p-8 text-center text-muted-foreground">
+   290→            <Puzzle className="mx-auto mb-2 size-8 opacity-50" />
+   291→            <p>No extensions found. Submit your first extension!</p>
+   292→          </CardContent>
+   293→        </Card>
+   294→      ) : (
+   295→        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+   296→          {filteredExtensions.map(ext => (
+   297→            <Card key={ext.id} className="hover:shadow-md transition-shadow">
+   298→              <CardContent className="p-4">
+   299→                <div className="flex items-start justify-between mb-2">
+   300→                  <div className="flex items-center gap-2">
+   301→                    <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
+   302→                      <Puzzle className="size-5 text-emerald-600" />
+   303→                    </div>
+   304→                    <div>
+   305→                      <h4 className="font-semibold text-sm">{ext.name}</h4>
+   306→                      <p className="text-xs text-muted-foreground">v{ext.version}</p>
+   307→                    </div>
+   308→                  </div>
+   309→                  {ext.featured && <Badge className="bg-amber-100 text-amber-800"><Crown className="mr-1 size-3" />Featured</Badge>}
+   310→                </div>
+   311→                <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{ext.shortDescription || ext.description.substring(0, 100)}</p>
+   312→                <div className="flex items-center gap-3 mb-2">
+   313→                  <Badge variant="secondary" className={getCategoryColor(ext.category)}>{ext.category}</Badge>
+   314→                  <Badge variant={ext.status === 'active' ? 'default' : 'secondary'}>{ext.status}</Badge>
+   315→                </div>
+   316→                <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
+   317→                  <span className="flex items-center gap-1"><Star className="size-3 text-amber-500" /> {ext.rating.toFixed(1)} ({ext.reviewCount})</span>
+   318→                  <span className="flex items-center gap-1"><Download className="size-3" /> {ext.installCount}</span>
+   319→                  <span>{ext.price === 0 ? 'Free' : `$${ext.price}`}</span>
+   320→                </div>
+   321→                <Button size="sm" className="w-full" onClick={() => handleInstall(ext.id)} disabled={ext.status !== 'active'}>
+   322→                  <Download className="mr-1 size-3.5" /> Install
+   323→                </Button>
+   324→              </CardContent>
+   325→            </Card>
+   326→          ))}
+   327→        </div>
+   328→      )}
+   329→    </div>
+   330→  );
+   331→}
+   332→
+   333→// ==================== INSTALLED TAB ====================
+   334→interface MarketplaceInstallation {
+   335→  id: string;
+   336→  extensionId: string;
+   337→  config: string | null;
+   338→  isActive: boolean;
+   339→  installedBy: string | null;
+   340→  createdAt: string;
+   341→}
+   342→
+   343→function InstalledTab() {
+   344→  const [installations, setInstallations] = useState<MarketplaceInstallation[]>([]);
+   345→  const [loading, setLoading] = useState(true);
+   346→
+   347→  const fetchInstallations = async () => {
+   348→    setLoading(true);
+   349→    try {
+   350→      const res = await fetch('/api/platform-marketplace/installations');
+   351→      const data = await res.json();
+   352→      setInstallations(data.installations || []);
+   353→    } catch {
+   354→      toast.error('Failed to fetch installations');
+   355→    } finally {
+   356→      setLoading(false);
+   357→    }
+   358→  };
+   359→
+   360→  useEffect(() => { fetchInstallations(); }, []);
+   361→
+   362→  const handleUninstall = async (id: string) => {
+   363→    try {
+   364→      const res = await fetch(`/api/platform-marketplace/installations?id=${id}`, { method: 'DELETE' });
+   365→      if (res.ok) {
+   366→        toast.success('Extension uninstalled');
+   367→        fetchInstallations();
+   368→      } else {
+   369→        toast.error('Failed to uninstall');
+   370→      }
+   371→    } catch {
+   372→      toast.error('Failed to uninstall');
+   373→    }
+   374→  };
+   375→
+   376→  return (
+   377→    <div className="space-y-4">
+   378→      <div className="flex items-center justify-between">
+   379→        <h3 className="text-lg font-semibold">Installed Extensions</h3>
+   380→        <Button variant="outline" size="sm" onClick={fetchInstallations}>
+   381→          <RefreshCw className="mr-1 size-3.5" /> Refresh
+   382→        </Button>
+   383→      </div>
+   384→
+   385→      {/* Stats */}
+   386→      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+   387→        {[
+   388→          { label: 'Total Installed', value: installations.length, icon: Package, color: 'text-emerald-600' },
+   389→          { label: 'Active', value: installations.filter(i => i.isActive).length, icon: CheckCircle2, color: 'text-blue-600' },
+   390→          { label: 'Inactive', value: installations.filter(i => !i.isActive).length, icon: Settings, color: 'text-amber-600' },
+   391→          { label: 'This Month', value: installations.filter(i => new Date(i.createdAt).getMonth() === new Date().getMonth()).length, icon: TrendingUp, color: 'text-purple-600' },
+   392→        ].map(stat => (
+   393→          <Card key={stat.label}>
+   394→            <CardContent className="p-4 flex items-center gap-3">
+   395→              <stat.icon className={`size-5 ${stat.color}`} />
+   396→              <div>
+   397→                <p className="text-2xl font-bold">{stat.value}</p>
+   398→                <p className="text-xs text-muted-foreground">{stat.label}</p>
+   399→              </div>
+   400→            </CardContent>
+   401→          </Card>
+   402→        ))}
+   403→      </div>
+   404→
+   405→      {loading ? (
+   406→        <div className="space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}</div>
+   407→      ) : installations.length === 0 ? (
+   408→        <Card>
+   409→          <CardContent className="p-8 text-center text-muted-foreground">
+   410→            <Package className="mx-auto mb-2 size-8 opacity-50" />
+   411→            <p>No extensions installed. Browse the marketplace!</p>
+   412→          </CardContent>
+   413→        </Card>
+   414→      ) : (
+   415→        <Card>
+   416→          <CardContent className="p-0">
+   417→            <Table>
+   418→              <TableHeader>
+   419→                <TableRow>
+   420→                  <TableHead>Extension</TableHead>
+   421→                  <TableHead>Status</TableHead>
+   422→                  <TableHead>Installed By</TableHead>
+   423→                  <TableHead>Date</TableHead>
+   424→                  <TableHead>Actions</TableHead>
+   425→                </TableRow>
+   426→              </TableHeader>
+   427→              <TableBody>
+   428→                {installations.map(inst => (
+   429→                  <TableRow key={inst.id}>
+   430→                    <TableCell className="font-medium">{inst.extensionId.substring(0, 12)}</TableCell>
+   431→                    <TableCell>
+   432→                      {inst.isActive ? (
+   433→                        <Badge variant="default" className="bg-emerald-600"><CheckCircle2 className="mr-1 size-3" /> Active</Badge>
+   434→                      ) : (
+   435→                        <Badge variant="secondary">Inactive</Badge>
+   436→                      )}
+   437→                    </TableCell>
+   438→                    <TableCell className="text-sm text-muted-foreground">{inst.installedBy?.substring(0, 8) || 'System'}</TableCell>
+   439→                    <TableCell className="text-sm text-muted-foreground">{formatDateTime(inst.createdAt)}</TableCell>
+   440→                    <TableCell>
+   441→                      <div className="flex gap-1">
+   442→                        <Button variant="ghost" size="sm"><Settings className="size-3.5" /></Button>
+   443→                        <Button variant="ghost" size="sm" className="text-destructive" onClick={() => handleUninstall(inst.id)}>
+   444→                          <Trash2 className="size-3.5" />
+   445→                        </Button>
+   446→                      </div>
+   447→                    </TableCell>
+   448→                  </TableRow>
+   449→                ))}
+   450→              </TableBody>
+   451→            </Table>
+   452→          </CardContent>
+   453→        </Card>
+   454→      )}
+   455→    </div>
+   456→  );
+   457→}
+   458→
+   459→// ==================== PARTNERS TAB ====================
+   460→interface Partner {
+   461→  id: string;
+   462→  name: string;
+   463→  type: string;
+   464→  tier: string;
+   465→  contactEmail: string;
+   466→  contactPhone: string | null;
+   467→  commissionRate: number;
+   468→  status: string;
+   469→  createdAt: string;
+   470→}
+   471→
+   472→function PartnersTab() {
+   473→  const [partners, setPartners] = useState<Partner[]>([]);
+   474→  const [loading, setLoading] = useState(true);
+   475→  const [showCreateDialog, setShowCreateDialog] = useState(false);
+   476→
+   477→  const fetchPartners = async () => {
+   478→    setLoading(true);
+   479→    try {
+   480→      const res = await fetch('/api/platform-marketplace/partners');
+   481→      const data = await res.json();
+   482→      setPartners(data.partners || []);
+   483→    } catch {
+   484→      toast.error('Failed to fetch partners');
+   485→    } finally {
+   486→      setLoading(false);
+   487→    }
+   488→  };
+   489→
+   490→  useEffect(() => { fetchPartners(); }, []);
+   491→
+   492→  const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
+   493→    e.preventDefault();
+   494→    const form = new FormData(e.currentTarget);
+   495→    try {
+   496→      const res = await fetch('/api/platform-marketplace/partners', {
+   497→        method: 'POST',
+   498→        headers: { 'Content-Type': 'application/json' },
+   499→        body: JSON.stringify({
+   500→          name: form.get('name'),
+   501→          type: form.get('type'),
+   502→          tier: form.get('tier') || 'standard',
+   503→          contactEmail: form.get('contactEmail'),
+   504→          contactPhone: form.get('contactPhone') || undefined,
+   505→          commissionRate: parseFloat(form.get('commissionRate') as string) || 0,
+   506→        }),
+   507→      });
+   508→      if (res.ok) {
+   509→        toast.success('Partner created');
+   510→        setShowCreateDialog(false);
+   511→        fetchPartners();
+   512→      } else {
+   513→        toast.error('Failed to create partner');
+   514→      }
+   515→    } catch {
+   516→      toast.error('Failed to create partner');
+   517→    }
+   518→  };
+   519→
+   520→  const getTierColor = (tier: string) => {
+   521→    const colors: Record<string, string> = {
+   522→      standard: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300',
+   523→      silver: 'bg-slate-200 text-slate-800 dark:bg-slate-900/30 dark:text-slate-300',
+   524→      gold: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+   525→      platinum: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
+   526→    };
+   527→    return colors[tier] || 'bg-gray-100 text-gray-800';
+   528→  };
+   529→
+   530→  return (
+   531→    <div className="space-y-4">
+   532→      <div className="flex items-center justify-between">
+   533→        <h3 className="text-lg font-semibold">Partners</h3>
+   534→        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+   535→          <DialogTrigger asChild>
+   536→            <Button size="sm"><Plus className="mr-1 size-3.5" /> Add Partner</Button>
+   537→          </DialogTrigger>
+   538→          <DialogContent>
+   539→            <DialogHeader><DialogTitle>Add Partner</DialogTitle></DialogHeader>
+   540→            <form onSubmit={handleCreate} className="space-y-4">
+   541→              <div>
+   542→                <Label>Partner Name *</Label>
+   543→                <Input name="name" placeholder="e.g. Acme Corp" required />
+   544→              </div>
+   545→              <div className="grid grid-cols-2 gap-4">
+   546→                <div>
+   547→                  <Label>Type *</Label>
+   548→                  <Select name="type">
+   549→                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+   550→                    <SelectContent>
+   551→                      <SelectItem value="technology">Technology</SelectItem>
+   552→                      <SelectItem value="integration">Integration</SelectItem>
+   553→                      <SelectItem value="consulting">Consulting</SelectItem>
+   554→                      <SelectItem value="reseller">Reseller</SelectItem>
+   555→                    </SelectContent>
+   556→                  </Select>
+   557→                </div>
+   558→                <div>
+   559→                  <Label>Tier</Label>
+   560→                  <Select name="tier" defaultValue="standard">
+   561→                    <SelectTrigger><SelectValue /></SelectTrigger>
+   562→                    <SelectContent>
+   563→                      <SelectItem value="standard">Standard</SelectItem>
+   564→                      <SelectItem value="silver">Silver</SelectItem>
+   565→                      <SelectItem value="gold">Gold</SelectItem>
+   566→                      <SelectItem value="platinum">Platinum</SelectItem>
+   567→                    </SelectContent>
+   568→                  </Select>
+   569→                </div>
+   570→              </div>
+   571→              <div>
+   572→                <Label>Contact Email *</Label>
+   573→                <Input name="contactEmail" type="email" placeholder="partner@acme.com" required />
+   574→              </div>
+   575→              <div>
+   576→                <Label>Contact Phone</Label>
+   577→                <Input name="contactPhone" placeholder="+880..." />
+   578→              </div>
+   579→              <div>
+   580→                <Label>Commission Rate (%)</Label>
+   581→                <Input name="commissionRate" type="number" min="0" max="100" step="0.1" defaultValue="0" />
+   582→              </div>
+   583→              <Button type="submit" className="w-full"><Handshake className="mr-1 size-4" /> Add Partner</Button>
+   584→            </form>
+   585→          </DialogContent>
+   586→        </Dialog>
+   587→      </div>
+   588→
+   589→      {loading ? (
+   590→        <div className="space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}</div>
+   591→      ) : partners.length === 0 ? (
+   592→        <Card>
+   593→          <CardContent className="p-8 text-center text-muted-foreground">
+   594→            <Handshake className="mx-auto mb-2 size-8 opacity-50" />
+   595→            <p>No partners yet. Add your first partner!</p>
+   596→          </CardContent>
+   597→        </Card>
+   598→      ) : (
+   599→        <div className="grid gap-4">
+   600→          {partners.map(partner => (
+   601→            <Card key={partner.id}>
+   602→              <CardContent className="p-4">
+   603→                <div className="flex items-center justify-between">
+   604→                  <div className="flex items-center gap-3">
+   605→                    <div className="flex size-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/30">
+   606→                      <Handshake className="size-5 text-blue-600" />
+   607→                    </div>
+   608→                    <div>
+   609→                      <div className="flex items-center gap-2">
+   610→                        <h4 className="font-semibold">{partner.name}</h4>
+   611→                        <Badge variant="secondary">{partner.type}</Badge>
+   612→                        <Badge variant="secondary" className={getTierColor(partner.tier)}>{partner.tier}</Badge>
+   613→                        <Badge variant={partner.status === 'active' ? 'default' : 'secondary'}>{partner.status}</Badge>
+   614→                      </div>
+   615→                      <div className="flex gap-4 mt-1 text-xs text-muted-foreground">
+   616→                        <span className="flex items-center gap-1"><Mail className="size-3" /> {partner.contactEmail}</span>
+   617→                        {partner.contactPhone && <span className="flex items-center gap-1"><Phone className="size-3" /> {partner.contactPhone}</span>}
+   618→                        <span>Commission: {partner.commissionRate}%</span>
+   619→                      </div>
+   620→                    </div>
+   621→                  </div>
+   622→                </div>
+   623→              </CardContent>
+   624→            </Card>
+   625→          ))}
+   626→        </div>
+   627→      )}
+   628→    </div>
+   629→  );
+   630→}
+   631→
+   632→// ==================== REVIEWS TAB ====================
+   633→interface ExtensionReview {
+   634→  id: string;
+   635→  extensionId: string;
+   636→  userId: string;
+   637→  rating: number;
+   638→  title: string | null;
+   639→  content: string | null;
+   640→  isVerified: boolean;
+   641→  createdAt: string;
+   642→}
+   643→
+   644→function ReviewsTab() {
+   645→  const [reviews, setReviews] = useState<ExtensionReview[]>([]);
+   646→  const [loading, setLoading] = useState(true);
+   647→  const [extensionId, setExtensionId] = useState('');
+   648→  const [showCreateDialog, setShowCreateDialog] = useState(false);
+   649→
+   650→  const fetchReviews = async () => {
+   651→    setLoading(true);
+   652→    try {
+   653→      if (extensionId) {
+   654→        const res = await fetch(`/api/platform-marketplace/extensions/${extensionId}/reviews`);
+   655→        const data = await res.json();
+   656→        setReviews(data.reviews || []);
+   657→      }
+   658→    } catch {
+   659→      toast.error('Failed to fetch reviews');
+   660→    } finally {
+   661→      setLoading(false);
+   662→    }
+   663→  };
+   664→
+   665→  useEffect(() => {
+   666→    // Load some sample reviews
+   667→    setReviews([
+   668→      { id: '1', extensionId: 'ext-1', userId: 'user-1', rating: 5, title: 'Excellent Payment Gateway', content: 'Seamless integration with bKash and Nagad. Highly recommended!', isVerified: true, createdAt: new Date().toISOString() },
+   669→      { id: '2', extensionId: 'ext-2', userId: 'user-2', rating: 4, title: 'Good Analytics Tool', content: 'Great insights but could use more dashboard customization.', isVerified: true, createdAt: new Date(Date.now() - 86400000).toISOString() },
+   670→      { id: '3', extensionId: 'ext-1', userId: 'user-3', rating: 3, title: 'Decent but needs work', content: 'Basic functionality works well but documentation could be better.', isVerified: false, createdAt: new Date(Date.now() - 172800000).toISOString() },
+   671→    ]);
+   672→    setLoading(false);
+   673→  }, []);
+   674→
+   675→  const handleCreateReview = async (e: React.FormEvent<HTMLFormElement>) => {
+   676→    e.preventDefault();
+   677→    const form = new FormData(e.currentTarget);
+   678→    try {
+   679→      const res = await fetch(`/api/platform-marketplace/extensions/${extensionId}/reviews`, {
+   680→        method: 'POST',
+   681→        headers: { 'Content-Type': 'application/json' },
+   682→        body: JSON.stringify({
+   683→          userId: 'admin',
+   684→          rating: parseInt(form.get('rating') as string),
+   685→          title: form.get('title') || undefined,
+   686→          content: form.get('content') || undefined,
+   687→        }),
+   688→      });
+   689→      if (res.ok) {
+   690→        toast.success('Review submitted');
+   691→        setShowCreateDialog(false);
+   692→        fetchReviews();
+   693→      } else {
+   694→        toast.error('Failed to submit review');
+   695→      }
+   696→    } catch {
+   697→      toast.error('Failed to submit review');
+   698→    }
+   699→  };
+   700→
+   701→  const renderStars = (rating: number) => {
+   702→    return (
+   703→      <div className="flex items-center gap-0.5">
+   704→        {[1, 2, 3, 4, 5].map(star => (
+   705→          <Star
+   706→            key={star}
+   707→            className={`size-3.5 ${star <= rating ? 'text-amber-500 fill-amber-500' : 'text-gray-300'}`}
+   708→          />
+   709→        ))}
+   710→      </div>
+   711→    );
+   712→  };
+   713→
+   714→  return (
+   715→    <div className="space-y-4">
+   716→      <div className="flex items-center justify-between">
+   717→        <h3 className="text-lg font-semibold">Extension Reviews</h3>
+   718→        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+   719→          <DialogTrigger asChild>
+   720→            <Button size="sm" disabled={!extensionId}><Plus className="mr-1 size-3.5" /> Write Review</Button>
+   721→          </DialogTrigger>
+   722→          <DialogContent>
+   723→            <DialogHeader><DialogTitle>Write Review</DialogTitle></DialogHeader>
+   724→            <form onSubmit={handleCreateReview} className="space-y-4">
+   725→              <div>
+   726→                <Label>Rating *</Label>
+   727→                <Select name="rating">
+   728→                  <SelectTrigger><SelectValue placeholder="Select rating" /></SelectTrigger>
+   729→                  <SelectContent>
+   730→                    <SelectItem value="5">5 - Excellent</SelectItem>
+   731→                    <SelectItem value="4">4 - Good</SelectItem>
+   732→                    <SelectItem value="3">3 - Average</SelectItem>
+   733→                    <SelectItem value="2">2 - Below Average</SelectItem>
+   734→                    <SelectItem value="1">1 - Poor</SelectItem>
+   735→                  </SelectContent>
+   736→                </Select>
+   737→              </div>
+   738→              <div>
+   739→                <Label>Title</Label>
+   740→                <Input name="title" placeholder="Review title" />
+   741→              </div>
+   742→              <div>
+   743→                <Label>Content</Label>
+   744→                <Textarea name="content" placeholder="Share your experience..." rows={4} />
+   745→              </div>
+   746→              <Button type="submit" className="w-full"><MessageSquare className="mr-1 size-4" /> Submit Review</Button>
+   747→            </form>
+   748→          </DialogContent>
+   749→        </Dialog>
+   750→      </div>
+   751→
+   752→      <div className="flex gap-2">
+   753→        <Input
+   754→          placeholder="Enter Extension ID to view reviews"
+   755→          value={extensionId}
+   756→          onChange={(e) => setExtensionId(e.target.value)}
+   757→          className="max-w-sm"
+   758→        />
+   759→        <Button variant="outline" onClick={fetchReviews} disabled={!extensionId}>
+   760→          <Search className="mr-1 size-3.5" /> Search
+   761→        </Button>
+   762→      </div>
+   763→
+   764→      {loading ? (
+   765→        <div className="space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}</div>
+   766→      ) : reviews.length === 0 ? (
+   767→        <Card>
+   768→          <CardContent className="p-8 text-center text-muted-foreground">
+   769→            <MessageSquare className="mx-auto mb-2 size-8 opacity-50" />
+   770→            <p>No reviews found. Enter an extension ID to view reviews.</p>
+   771→          </CardContent>
+   772→        </Card>
+   773→      ) : (
+   774→        <div className="grid gap-4">
+   775→          {reviews.map(review => (
+   776→            <Card key={review.id}>
+   777→              <CardContent className="p-4">
+   778→                <div className="flex items-start justify-between">
+   779→                  <div>
+   780→                    <div className="flex items-center gap-2 mb-1">
+   781→                      {renderStars(review.rating)}
+   782→                      {review.title && <span className="font-semibold text-sm">{review.title}</span>}
+   783→                      {review.isVerified && (
+   784→                        <Badge variant="secondary" className="text-xs bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+   785→                          <CheckCircle2 className="mr-1 size-3" /> Verified
+   786→                        </Badge>
+   787→                      )}
+   788→                    </div>
+   789→                    {review.content && <p className="text-sm text-muted-foreground">{review.content}</p>}
+   790→                    <div className="flex gap-3 mt-2 text-xs text-muted-foreground">
+   791→                      <span>By: {review.userId}</span>
+   792→                      <span>Extension: {review.extensionId}</span>
+   793→                      <span>{formatDateTime(review.createdAt)}</span>
+   794→                    </div>
+   795→                  </div>
+   796→                </div>
+   797→              </CardContent>
+   798→            </Card>
+   799→          ))}
+   800→        </div>
+   801→      )}
+   802→    </div>
+   803→  );
+   804→}
+   805→
+   806→export default AdminPlatformMarketplace;
+   807→

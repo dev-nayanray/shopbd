@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { db } from '@/lib/db';
 import { verifyPassword } from '@/lib/auth-utils';
+import { db } from '@/lib/db';
 
 /**
  * Disable 2FA on the user's account.

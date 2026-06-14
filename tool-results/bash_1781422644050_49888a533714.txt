@@ -1,0 +1,1379 @@
+$ eslint .
+
+/home/z/my-project/src/app/api/admin/analytics/route.ts
+  11:7  warning  'recentOrders' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/admin/blog/categories/route.ts
+  30:38  warning  'parentId' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/admin/reviews/route.ts
+  72:29  warning  'status' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/auth/register/route.ts
+  108:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/cart/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/comms/meetings/route.ts
+  27:53  warning  'scheduledAt' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/flash-deals/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/marketing/push/send/route.ts
+  60:16  warning  'sub' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/newsletter/route.ts
+  2:10  warning  'db' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/payments/analytics/route.ts
+  4:27  warning  'request' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/payments/bkash/route.ts
+   2:10  warning  'db' is defined but never used. Allowed unused vars must match /^_/u                       @typescript-eslint/no-unused-vars
+  10:11  warning  'bkashAppKey' is assigned a value but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  11:11  warning  'bkashAppSecret' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  12:11  warning  'bkashUsername' is assigned a value but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  13:11  warning  'bkashPassword' is assigned a value but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/payments/gateways/route.ts
+  57:71  warning  'id' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/payments/nagad/route.ts
+  2:10  warning  'db' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/payments/paypal/route.ts
+  16:11  warning  'paypalClientId' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  19:11  warning  'orderData' is assigned a value but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/payments/refund/route.ts
+  73:11  warning  'updatedPayment' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  84:30  warning  Forbidden non-null assertion                                                               @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/app/api/payments/sslcommerz/route.ts
+  20:11  warning  'sslData' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/payments/stripe/route.ts
+  15:11  warning  'stripeSecretKey' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  18:11  warning  'sessionData' is assigned a value but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/compliance/route.ts
+  22:55  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  24:40  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  28:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  56:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/finance/route.ts
+  28:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  38:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/global-expansion/route.ts
+   8:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  18:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/golive/route.ts
+   9:41  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  10:41  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  11:42  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  15:35  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  26:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  36:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  47:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/growth-analytics/route.ts
+  17:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/onboarding/route.ts
+   8:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  18:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  29:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/pricing/route.ts
+  17:57  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  18:55  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  19:41  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  20:43  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  23:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  51:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/production-monitor/route.ts
+  36:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/reliability/route.ts
+  23:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/sales-pipeline/route.ts
+  17:54  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  18:54  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  20:31  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  22:63  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  25:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  49:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/security-audit/route.ts
+  12:36  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  13:36  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  14:38  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  15:48  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  18:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  28:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/phase6/support-ops/route.ts
+  19:34  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  20:40  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  21:38  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  25:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+  35:12  warning  'error' is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/plugins/installed/[id]/route.ts
+  21:11  warning  'tenantId' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/plugins/registry/route.ts
+  2:10  warning  'cache' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/products/[slug]/route.ts
+   4:69  warning  Unexpected any. Specify a different type                                            @typescript-eslint/no-explicit-any
+  75:15  warning  'reviews' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/products/route.ts
+    4:69  warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  114:15  warning  'reviews' is assigned a value but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  114:24  warning  'flashDeals' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/saas/ai/pricing/route.ts
+  108:15  warning  Empty block statement  no-empty
+
+/home/z/my-project/src/app/api/saas/ai/recommendations/route.ts
+  8:21  warning  'productId' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/saas/analytics/clv/route.ts
+  7:11  warning  'tenantId' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/saas/analytics/cohort/route.ts
+  71:13  warning  'orderMonth' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/saas/analytics/funnels/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/analytics/retention/route.ts
+  7:11  warning  'tenantId' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/saas/analytics/revenue/route.ts
+  36:13  warning  'prevEnd' is assigned a value but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  38:13  warning  'prevWhere' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/saas/api-keys/route.ts
+  5:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/bot-protection/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/error-logs/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/fraud-events/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/fraud-rules/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/health/route.ts
+  53:13  warning  Empty block statement  no-empty
+
+/home/z/my-project/src/app/api/saas/plans/[id]/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/plans/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/plugins/[id]/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/plugins/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/reports/[id]/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/reports/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/search/config/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/search/suggest/route.ts
+  23:63  warning  Empty block statement                                                                 no-empty
+  24:15  warning  'stopWords' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  24:65  warning  Empty block statement                                                                 no-empty
+
+/home/z/my-project/src/app/api/saas/sso/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/subscriptions/[id]/route.ts
+  4:10  warning  'parseJsonField' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  4:69  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/tenant-plugins/[id]/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/tenant-plugins/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/tenant-theme/footer/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/tenant-theme/header/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/tenant-theme/homepage/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/tenant-theme/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/tenants/[id]/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/tenants/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/themes/[id]/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/themes/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/webhooks/[id]/deliveries/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/webhooks/[id]/route.ts
+  4:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/saas/webhooks/route.ts
+  5:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/app/api/search/route.ts
+   4:69  warning  Unexpected any. Specify a different type                                               @typescript-eslint/no-explicit-any
+  53:15  warning  'reviews' is assigned a value but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  53:24  warning  'flashDeals' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/shipping/label/[orderId]/route.ts
+  33:11  warning  'billingAddress' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/shipping/pathao/route.ts
+   7:46  warning  'areaId' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+   7:54  warning  'storeId' is assigned a value but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   7:63  warning  'orderData' is assigned a value but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   9:11  warning  'pathaoBaseUrl' is assigned a value but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  10:11  warning  'pathaoClientId' is assigned a value but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  11:11  warning  'pathaoClientSecret' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  31:15  warning  'shippingAddress' is assigned a value but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/shipping/redx/route.ts
+   9:11  warning  'redxBaseUrl' is assigned a value but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  10:11  warning  'redxAccessToken' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  30:15  warning  'shippingAddress' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/shipping/steadfast/route.ts
+   9:11  warning  'steadfastBaseUrl' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  10:11  warning  'steadfastApiKey' is assigned a value but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  30:15  warning  'shippingAddress' is assigned a value but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/wishlist/route.ts
+  40:15  warning  'reviews' is assigned a value but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  40:24  warning  'flashDeals' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/app/api/workflow/workflows/[id]/steps/route.ts
+  52:13  warning  'id' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminAiCopilot.tsx
+  25:11  warning  'adminSection' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminCrm.tsx
+  4:22  warning  'Phone' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  4:29  warning  'Mail' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  4:35  warning  'Calendar' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminDevOps.tsx
+  31:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/admin/AdminErp.tsx
+  4:3  warning  'Building2' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminHrm.tsx
+  4:33  warning  'UserCheck' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminInventoryLogs.tsx
+   6:3   warning  'Filter' is defined but never used. Allowed unused vars must match /^_/u                                      @typescript-eslint/no-unused-vars
+  16:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u                                  @typescript-eslint/no-unused-vars
+  16:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u                                   @typescript-eslint/no-unused-vars
+  16:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u                             @typescript-eslint/no-unused-vars
+  48:6   warning  React Hook useEffect has a missing dependency: 'fetchLogs'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/AdminLayout.tsx
+    6:16  warning  'Menu' is defined but never used. Allowed unused vars must match /^_/u                            @typescript-eslint/no-unused-vars
+    6:22  warning  'X' is defined but never used. Allowed unused vars must match /^_/u                               @typescript-eslint/no-unused-vars
+    6:81  warning  'Gift' is defined but never used. Allowed unused vars must match /^_/u                            @typescript-eslint/no-unused-vars
+    7:3   warning  'Zap' is defined but never used. Allowed unused vars must match /^_/u                             @typescript-eslint/no-unused-vars
+    7:19  warning  'ClipboardList' is defined but never used. Allowed unused vars must match /^_/u                   @typescript-eslint/no-unused-vars
+    7:34  warning  'RefreshCw' is defined but never used. Allowed unused vars must match /^_/u                       @typescript-eslint/no-unused-vars
+    7:45  warning  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u                   @typescript-eslint/no-unused-vars
+    7:60  warning  'Receipt' is defined but never used. Allowed unused vars must match /^_/u                         @typescript-eslint/no-unused-vars
+    7:76  warning  'MessageCircle' is defined but never used. Allowed unused vars must match /^_/u                   @typescript-eslint/no-unused-vars
+    8:40  warning  'Languages' is defined but never used. Allowed unused vars must match /^_/u                       @typescript-eslint/no-unused-vars
+   10:29  warning  'Hash' is defined but never used. Allowed unused vars must match /^_/u                            @typescript-eslint/no-unused-vars
+   11:38  warning  'PackageCheck' is defined but never used. Allowed unused vars must match /^_/u                    @typescript-eslint/no-unused-vars
+   17:34  warning  'AvatarImage' is defined but never used. Allowed unused vars must match /^_/u                     @typescript-eslint/no-unused-vars
+   46:7   warning  'AdminInventoryLogs' is assigned a value but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+   47:7   warning  'AdminStockAdjustments' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   48:7   warning  'AdminPurchaseOrders' is assigned a value but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  612:10  warning  'PlaceholderPage' is defined but never used. Allowed unused vars must match /^_/u                 @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminOnboarding.tsx
+  28:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/admin/AdminPaymentRefunds.tsx
+    5:3   warning  'Search' is defined but never used. Allowed unused vars must match /^_/u                                              @typescript-eslint/no-unused-vars
+    8:3   warning  'DollarSign' is defined but never used. Allowed unused vars must match /^_/u                                          @typescript-eslint/no-unused-vars
+    9:3   warning  'ChevronLeft' is defined but never used. Allowed unused vars must match /^_/u                                         @typescript-eslint/no-unused-vars
+   10:3   warning  'ChevronRight' is defined but never used. Allowed unused vars must match /^_/u                                        @typescript-eslint/no-unused-vars
+   11:3   warning  'RefreshCw' is defined but never used. Allowed unused vars must match /^_/u                                           @typescript-eslint/no-unused-vars
+   34:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u                                           @typescript-eslint/no-unused-vars
+   44:10  warning  'Textarea' is defined but never used. Allowed unused vars must match /^_/u                                            @typescript-eslint/no-unused-vars
+   50:10  warning  'orders' is assigned a value but never used. Allowed unused vars must match /^_/u                                     @typescript-eslint/no-unused-vars
+   52:16  warning  'setPage' is assigned a value but never used. Allowed unused vars must match /^_/u                                    @typescript-eslint/no-unused-vars
+   66:6   warning  React Hook useEffect has a missing dependency: 'fetchTransactions'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  133:9   warning  'totalPages' is assigned a value but never used. Allowed unused vars must match /^_/u                                 @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminPlatformMarketplace.tsx
+  31:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/admin/AdminPricingEngine.tsx
+  31:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/admin/AdminProductionMonitor.tsx
+  28:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/admin/AdminPurchaseOrders.tsx
+  16:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u                                    @typescript-eslint/no-unused-vars
+  16:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u                                     @typescript-eslint/no-unused-vars
+  16:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u                               @typescript-eslint/no-unused-vars
+  44:40  warning  'formatDateTime' is defined but never used. Allowed unused vars must match /^_/u                                @typescript-eslint/no-unused-vars
+  45:39  warning  'PurchaseOrderItem' is defined but never used. Allowed unused vars must match /^_/u                             @typescript-eslint/no-unused-vars
+  69:6   warning  React Hook useEffect has a missing dependency: 'fetchOrders'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/AdminReliability.tsx
+  3:50  warning  'Server' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminReviews.tsx
+  12:42  warning  'RatingDistribution' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminSearch.tsx
+  4:13  warning  'SearchIcon' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminSettings.tsx
+  4:17  warning  'useState' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/AdminStockAdjustments.tsx
+   8:3   warning  'RefreshCw' is defined but never used. Allowed unused vars must match /^_/u                                          @typescript-eslint/no-unused-vars
+  16:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u                                         @typescript-eslint/no-unused-vars
+  16:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u                                          @typescript-eslint/no-unused-vars
+  16:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u                                    @typescript-eslint/no-unused-vars
+  65:6   warning  React Hook useEffect has a missing dependency: 'fetchAdjustments'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/AdminVendorApprovals.tsx
+   25:10  warning  'formatPriceShort' is defined but never used. Allowed unused vars must match /^_/u                                      @typescript-eslint/no-unused-vars
+   59:6   warning  React Hook useEffect has a missing dependency: 'fetchPendingVendors'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  101:22  warning  Unexpected any. Specify a different type                                                                                @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/admin/AdminVendors.tsx
+  61:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/admin/ai-copilot/ChatInterface.tsx
+  59:78  warning  Forbidden non-null assertion                                                                                                                    @typescript-eslint/no-non-null-assertion
+  82:6   warning  React Hook useEffect has missing dependencies: 'activeConv', 'createConv', and 'isLoading'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/ai-market/Browse.tsx
+  34:39  warning  React Hook useEffect has a missing dependency: 'fetchAgents'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/analytics-pro/CohortTab.tsx
+  3:10  warning  'Users' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/analytics-pro/FunnelsTab.tsx
+  7:20  warning  'Legend' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/analytics-pro/RetentionTab.tsx
+  3:10  warning  'UserCheck' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  7:18  warning  'Legend' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/analytics-pro/RevenueTab.tsx
+   4:3   warning  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u                                     @typescript-eslint/no-unused-vars
+   8:3   warning  'DollarSign' is defined but never used. Allowed unused vars must match /^_/u                                     @typescript-eslint/no-unused-vars
+   9:3   warning  'CreditCard' is defined but never used. Allowed unused vars must match /^_/u                                     @typescript-eslint/no-unused-vars
+  10:3   warning  'ShoppingCart' is defined but never used. Allowed unused vars must match /^_/u                                   @typescript-eslint/no-unused-vars
+  17:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u                                          @typescript-eslint/no-unused-vars
+  34:40  warning  React Hook useEffect has a missing dependency: 'fetchRevenue'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/analytics/CustomReports.tsx
+   3:10  warning  'Plus' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   3:44  warning  'Calendar' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  11:10  warning  'Select' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  11:18  warning  'SelectContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  11:33  warning  'SelectItem' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  11:45  warning  'SelectTrigger' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  11:60  warning  'SelectValue' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  12:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/analytics/CustomerReports.tsx
+  10:7  warning  'PIE_COLORS' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/blockchain/Certificates.tsx
+  39:38  warning  React Hook useEffect has a missing dependency: 'fetchCerts'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/blockchain/SupplyChain.tsx
+  36:38  warning  React Hook useEffect has a missing dependency: 'fetchChain'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/blog/AuthorsTab.tsx
+   9:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   9:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  23:47  warning  'loading' is defined but never used. Allowed unused args must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/blog/BlogOverview.tsx
+  15:57  warning  'loading' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/blog/CategoriesTab.tsx
+   8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  23:53  warning  'loading' is defined but never used. Allowed unused args must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/blog/PostsTab.tsx
+  8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/blog/SeoTab.tsx
+  17:41  warning  'loading' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/blog/TagsTab.tsx
+  20:41  warning  'loading' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/comms/CommsAnnouncements.tsx
+  19:10  warning  'loading' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/comms/CommsChannels.tsx
+   3:24  warning  'Hash' is defined but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+   3:65  warning  'Settings' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+  20:10  warning  'loading' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/comms/CommsMeetings.tsx
+   3:31  warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   3:38  warning  'Users' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  19:10  warning  'loading' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/comms/CommsMessages.tsx
+  3:10  warning  'Search' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  7:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/comms/CommsOverview.tsx
+  3:49  warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  7:10  warning  'formatDateTime' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/compliance/Cookie.tsx
+  3:37  warning  'ToggleLeft' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  6:10  warning  'Button' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/compliance/DataExport.tsx
+  3:53  warning  'AlertCircle' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/compliance/GDPR.tsx
+  3:29  warning  'Eye' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  3:34  warning  'Download' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  3:44  warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/compliance/Policies.tsx
+  17:10  warning  'Textarea' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/crm/CrmActivities.tsx
+  40:43  warning  React Hook useEffect has a missing dependency: 'fetchActivities'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/crm/CrmContacts.tsx
+  26:26  warning  'formatDateShort' is defined but never used. Allowed unused vars must match /^_/u                                 @typescript-eslint/no-unused-vars
+  26:43  warning  'formatRelativeTime' is defined but never used. Allowed unused vars must match /^_/u                              @typescript-eslint/no-unused-vars
+  53:10  warning  'total' is assigned a value but never used. Allowed unused vars must match /^_/u                                  @typescript-eslint/no-unused-vars
+  60:41  warning  React Hook useEffect has a missing dependency: 'fetchContacts'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/crm/CrmDashboard.tsx
+   4:3   warning  'CheckCircle2' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  13:60  warning  'STAGE_COLORS' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/crm/CrmOverview.tsx
+   4:3   warning  'ArrowUpRight' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   4:17  warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  10:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  13:60  warning  'STAGE_COLORS' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/crm/CrmSalesTeam.tsx
+  4:11  warning  'Target' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/crm/CrmTasks.tsx
+  32:10  warning  'myTasksOnly' is assigned a value but never used. Allowed unused vars must match /^_/u                         @typescript-eslint/no-unused-vars
+  32:23  warning  'setMyTasksOnly' is assigned a value but never used. Allowed unused vars must match /^_/u                      @typescript-eslint/no-unused-vars
+  35:38  warning  React Hook useEffect has a missing dependency: 'fetchTasks'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/data-lake/Events.tsx
+  41:39  warning  React Hook useEffect has a missing dependency: 'fetchEvents'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/devops/Deployments.tsx
+    8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+    8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  125:97  warning  Forbidden non-null assertion                                                  @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/components/admin/devops/DevOpsOverview.tsx
+  3:47  warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  3:62  warning  'Gauge' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  3:69  warning  'ArrowUpRight' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  3:83  warning  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/devops/DisasterRecovery.tsx
+   3:34  warning  'CheckCircle2' is defined but never used. Allowed unused vars must match /^_/u                                   @typescript-eslint/no-unused-vars
+   3:65  warning  'RefreshCw' is defined but never used. Allowed unused vars must match /^_/u                                      @typescript-eslint/no-unused-vars
+   8:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u                                @typescript-eslint/no-unused-vars
+   9:10  warning  'Progress' is defined but never used. Allowed unused vars must match /^_/u                                       @typescript-eslint/no-unused-vars
+  35:6   warning  React Hook useEffect has a missing dependency: 'plans.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/devops/Infrastructure.tsx
+   3:51  warning  'ArrowUpRight' is defined but never used. Allowed unused vars must match /^_/u                                   @typescript-eslint/no-unused-vars
+   3:65  warning  'ArrowDownRight' is defined but never used. Allowed unused vars must match /^_/u                                 @typescript-eslint/no-unused-vars
+  30:6   warning  React Hook useEffect has a missing dependency: 'items.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/devops/Scaling.tsx
+   6:10  warning  'Button' is defined but never used. Allowed unused vars must match /^_/u                                            @typescript-eslint/no-unused-vars
+  34:6   warning  React Hook useEffect has a missing dependency: 'policies.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/dms/DmsApprovals.tsx
+  3:41  warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/dms/DmsFiles.tsx
+  3:10  warning  'Plus' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  3:24  warning  'Download' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  3:56  warning  'Eye' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+  3:70  warning  'Trash2' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/dms/DmsRecent.tsx
+  3:17  warning  'File' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/erp/ErpAssets.tsx
+  8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/erp/ErpCostCenters.tsx
+  8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/erp/ErpDashboard.tsx
+  37:40  warning  'billsRes' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/erp/ErpFinancialStatements.tsx
+  3:10  warning  'FileText' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  6:10  warning  'Button' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/erp/ErpJournalEntries.tsx
+   3:38  warning  'RefreshCw' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+   8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  16:10  warning  'Textarea' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/erp/ErpVendorBills.tsx
+  3:24  warning  'Receipt' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/finance/Dashboard.tsx
+  3:24  warning  'ArrowDownRight' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  3:52  warning  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  8:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/finance/Expenses.tsx
+  7:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  7:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/finance/Forecasting.tsx
+  3:36  warning  'Minus' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  6:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  9:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/global-commerce/CurrenciesTab.tsx
+  24:3   warning  'Select' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  24:11  warning  'SelectContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  24:26  warning  'SelectItem' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  24:38  warning  'SelectTrigger' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  24:53  warning  'SelectValue' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/global-commerce/GeoPricingTab.tsx
+   6:3   warning  'MapPin' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  13:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  13:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  13:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  27:10  warning  'formatPrice' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/global-commerce/GlobalCommerceOverview.tsx
+  4:3  warning  'Globe' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/global-commerce/LanguagesTab.tsx
+   5:3   warning  'Edit' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   6:3   warning  'Trash2' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  16:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  16:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  16:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  29:10  warning  'Textarea' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/global-commerce/TaxRulesTab.tsx
+   5:3   warning  'Trash2' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   7:3   warning  'Receipt' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+  13:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  13:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  13:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/global-expansion/Languages.tsx
+  3:56  warning  'ArrowRightLeft' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/global-expansion/Payments.tsx
+  3:50  warning  'ToggleLeft' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  7:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  7:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/global-expansion/Regions.tsx
+   3:18  warning  'ToggleLeft' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+   3:42  warning  'Settings' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  10:3   warning  'Table' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  10:10  warning  'TableBody' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  10:21  warning  'TableCell' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  10:32  warning  'TableHead' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  10:43  warning  'TableHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  10:56  warning  'TableRow' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/growth-analytics/Funnel.tsx
+  3:26  warning  'ArrowRight' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/growth-analytics/Usage.tsx
+  3:27  warning  'MousePointer' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/headless-api/ApiKeysTab.tsx
+   4:3   warning  'Key' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+   9:3   warning  'RefreshCw' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  32:10  warning  'Switch' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/headless-api/GraphqlTab.tsx
+   3:22  warning  'RotateCw' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+   9:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  10:10  warning  'Tabs' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  10:16  warning  'TabsContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  10:29  warning  'TabsList' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  10:39  warning  'TabsTrigger' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/headless-api/RestDocsTab.tsx
+    9:10   warning  'ScrollArea' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+   10:10   warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   11:10   warning  'Tabs' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   11:16   warning  'TabsContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   11:29   warning  'TabsList' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+   11:39   warning  'TabsTrigger' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   97:111  warning  Forbidden non-null assertion                                                   @typescript-eslint/no-non-null-assertion
+  106:111  warning  Forbidden non-null assertion                                                   @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/components/admin/headless-api/WebhooksTab.tsx
+   4:3  warning  'Webhook' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  13:3  warning  'RotateCw' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/hrm/HrmAttendance.tsx
+  3:18  warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  3:25  warning  'CheckCircle2' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  8:10  warning  'Button' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/hrm/HrmDashboard.tsx
+  3:53  warning  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  8:10  warning  'formatCurrency' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/hrm/HrmDepartments.tsx
+  8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/hrm/HrmEmployees.tsx
+  3:29  warning  'Edit' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/hrm/HrmLeave.tsx
+  8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/hrm/HrmOverview.tsx
+  3:17  warning  'UserCheck' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  3:42  warning  'DollarSign' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  8:55  warning  'formatCurrency' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/hrm/HrmPayroll.tsx
+  3:16  warning  'Search' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  3:24  warning  'DollarSign' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/hrm/HrmPerformance.tsx
+  13:10  warning  'Select' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  13:18  warning  'SelectContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  13:33  warning  'SelectItem' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  13:45  warning  'SelectTrigger' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  13:60  warning  'SelectValue' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/launch/Checklist.tsx
+  3:17  warning  'Circle' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/launch/Strategy.tsx
+   3:42  warning  'Target' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   3:50  warning  'Plus' is defined but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+   6:10  warning  'Button' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   8:10  warning  'Dialog' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   8:18  warning  'DialogContent' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+   8:33  warning  'DialogHeader' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+   8:47  warning  'DialogTitle' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+   9:10  warning  'Input' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+  10:10  warning  'Label' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+  12:10  warning  'Select' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  12:18  warning  'SelectContent' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  12:33  warning  'SelectItem' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  12:45  warning  'SelectTrigger' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  12:60  warning  'SelectValue' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  49:10  warning  'open' is assigned a value but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  49:16  warning  'setOpen' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/marketplace/MarketplaceOverview.tsx
+  10:3   warning  'Paintbrush' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  16:27  warning  'AdminSection' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/marketplace/PluginsTab.tsx
+  39:40  warning  React Hook useEffect has a missing dependency: 'fetchPlugins'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/observability/ErrorsTab.tsx
+  43:39  warning  React Hook useEffect has a missing dependency: 'fetchErrors'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  73:29  warning  'id' is defined but never used. Allowed unused args must match /^_/u                                            @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/observability/HealthTab.tsx
+    4:13  warning  'XCircle' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+   21:3   warning  'Table' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+   21:10  warning  'TableBody' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   21:21  warning  'TableCell' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   21:32  warning  'TableHead' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   21:43  warning  'TableHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   21:56  warning  'TableRow' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  133:55  warning  'i' is defined but never used. Allowed unused args must match /^_/u            @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/observability/ObservabilityOverview.tsx
+   4:41  warning  'Zap' is defined but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+   4:46  warning  'Server' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  11:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/observability/PerformanceTab.tsx
+  3:47  warning  'Zap' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/onboarding/Import.tsx
+   3:10  warning  'FileSpreadsheet' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+   3:43  warning  'CheckCircle2' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+   3:57  warning  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  30:10  warning  'uploading' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  82:36  warning  'i' is defined but never used. Allowed unused args must match /^_/u                   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/onboarding/Templates.tsx
+  3:10  warning  'Layout' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  3:18  warning  'Palette' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  3:27  warning  'ShoppingBag' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  3:40  warning  'Sparkles' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/onboarding/Wizard.tsx
+  6:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  8:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/payments/RefundsTab.tsx
+  32:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u                                           @typescript-eslint/no-unused-vars
+  63:6   warning  React Hook useEffect has a missing dependency: 'fetchTransactions'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/payments/SettlementTab.tsx
+  57:6  warning  React Hook useEffect has a missing dependency: 'fetchSettlements'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/payments/WebhooksTab.tsx
+  42:26  warning  'getStatusColor' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/platform-market/Extensions.tsx
+   3:34  warning  'ExternalLink' is defined but never used. Allowed unused vars must match /^_/u                                        @typescript-eslint/no-unused-vars
+  42:6   warning  React Hook useEffect has a missing dependency: 'extensions.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/platform-market/Installed.tsx
+   3:39  warning  'CheckCircle2' is defined but never used. Allowed unused vars must match /^_/u                                   @typescript-eslint/no-unused-vars
+   9:60  warning  'DialogTrigger' is defined but never used. Allowed unused vars must match /^_/u                                  @typescript-eslint/no-unused-vars
+  35:6   warning  React Hook useEffect has a missing dependency: 'items.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/platform-market/Partners.tsx
+   3:34  warning  'Phone' is defined but never used. Allowed unused vars must match /^_/u                                             @typescript-eslint/no-unused-vars
+   8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u                                        @typescript-eslint/no-unused-vars
+   8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u                                         @typescript-eslint/no-unused-vars
+  42:6   warning  React Hook useEffect has a missing dependency: 'partners.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  46:11  warning  'fd' is assigned a value but never used. Allowed unused vars must match /^_/u                                       @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/platform-market/PlatformMarketOverview.tsx
+  3:18  warning  'Star' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  3:57  warning  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/pricing-engine/AddOns.tsx
+   3:10  warning  'Zap' is defined but never used. Allowed unused vars must match /^_/u                                             @typescript-eslint/no-unused-vars
+   8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u                                      @typescript-eslint/no-unused-vars
+   8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u                                       @typescript-eslint/no-unused-vars
+  46:6   warning  React Hook useEffect has a missing dependency: 'addons.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/pricing-engine/Coupons.tsx
+   8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u                                       @typescript-eslint/no-unused-vars
+   8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u                                        @typescript-eslint/no-unused-vars
+  38:6   warning  React Hook useEffect has a missing dependency: 'coupons.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/pricing-engine/Features.tsx
+   3:10  warning  'ToggleLeft' is defined but never used. Allowed unused vars must match /^_/u                                        @typescript-eslint/no-unused-vars
+   3:22  warning  'ToggleRight' is defined but never used. Allowed unused vars must match /^_/u                                       @typescript-eslint/no-unused-vars
+   3:35  warning  'Shield' is defined but never used. Allowed unused vars must match /^_/u                                            @typescript-eslint/no-unused-vars
+   8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u                                        @typescript-eslint/no-unused-vars
+   8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u                                         @typescript-eslint/no-unused-vars
+  27:7   warning  'PLAN_LABELS' is assigned a value but never used. Allowed unused vars must match /^_/u                              @typescript-eslint/no-unused-vars
+  43:6   warning  React Hook useEffect has a missing dependency: 'features.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/pricing-engine/Plans.tsx
+   3:10  warning  'Crown' is defined but never used. Allowed unused vars must match /^_/u                                          @typescript-eslint/no-unused-vars
+   3:24  warning  'Star' is defined but never used. Allowed unused vars must match /^_/u                                           @typescript-eslint/no-unused-vars
+   7:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u                                      @typescript-eslint/no-unused-vars
+   7:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u                                @typescript-eslint/no-unused-vars
+  46:6   warning  React Hook useEffect has a missing dependency: 'plans.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/production-monitor/GoLive.tsx
+  8:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  9:10  warning  'Progress' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/production-monitor/ProductionMonitorOverview.tsx
+  3:58  warning  'Server' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  3:73  warning  'Wifi' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/reliability/CircuitBreakers.tsx
+  3:15  warning  'Settings' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/reliability/DisasterRecovery.tsx
+  3:38  warning  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/reliability/ReliabilityOverview.tsx
+  6:10  warning  'Progress' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/reports/CustomReports.tsx
+   4:3   warning  'SlidersHorizontal' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   4:39  warning  'Plus' is defined but never used. Allowed unused vars must match /^_/u               @typescript-eslint/no-unused-vars
+   4:45  warning  'Trash2' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+  16:10  warning  'Switch' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/reports/ReportTemplates.tsx
+  4:3   warning  'FileBarChart' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  4:27  warning  'Eye' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/reports/ReportsOverview.tsx
+   4:3   warning  'FileBarChart' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+   4:17  warning  'Download' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   4:48  warning  'Plus' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   9:10  warning  'Button' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  10:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/reports/ScheduledReports.tsx
+   4:3   warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u                                            @typescript-eslint/no-unused-vars
+   4:30  warning  'RefreshCw' is defined but never used. Allowed unused vars must match /^_/u                                        @typescript-eslint/no-unused-vars
+  10:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u                                       @typescript-eslint/no-unused-vars
+  10:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u                                        @typescript-eslint/no-unused-vars
+  23:22  warning  'formatDateTime' is defined but never used. Allowed unused vars must match /^_/u                                   @typescript-eslint/no-unused-vars
+  53:42  warning  React Hook useEffect has a missing dependency: 'fetchSchedules'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/reviews/ProductReviews.tsx
+  9:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  9:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  9:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/saas/PlansTab.tsx
+  13:10  warning  'Switch' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  25:43  warning  'loading' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/saas/SaasOverview.tsx
+   6:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u                @typescript-eslint/no-unused-vars
+  10:7   warning  'PIE_COLORS' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  33:40  warning  'loading' is defined but never used. Allowed unused args must match /^_/u              @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/saas/SubscriptionsTab.tsx
+   3:18  warning  'ArrowUpRight' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+   3:32  warning  'ArrowDownRight' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+   8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+   8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+   8:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  23:59  warning  'loading' is defined but never used. Allowed unused args must match /^_/u          @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/saas/TenantsTab.tsx
+   8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+   8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   8:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  17:22  warning  'formatPriceShort' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/saas/UsageTab.tsx
+   6:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u                   @typescript-eslint/no-unused-vars
+  13:10  warning  'formatPriceShort' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  28:47  warning  'loading' is defined but never used. Allowed unused args must match /^_/u                 @typescript-eslint/no-unused-vars
+  29:9   warning  'getUsageColor' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/sales-pipeline/Leads.tsx
+  3:32  warning  'Search' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/scm/Suppliers.tsx
+  39:42  warning  React Hook useEffect has a missing dependency: 'fetchSuppliers'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/search/SearchAnalyticsTab.tsx
+  4:3   warning  'Search' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  4:11  warning  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  4:23  warning  'Eye' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  4:28  warning  'BarChart3' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/search/SearchConfigTab.tsx
+   4:3    warning  'Search' is defined but never used. Allowed unused vars must match /^_/u                                        @typescript-eslint/no-unused-vars
+   4:42   warning  'Zap' is defined but never used. Allowed unused vars must match /^_/u                                           @typescript-eslint/no-unused-vars
+   4:47   warning  'SlidersHorizontal' is defined but never used. Allowed unused vars must match /^_/u                             @typescript-eslint/no-unused-vars
+   4:92   warning  'Settings' is defined but never used. Allowed unused vars must match /^_/u                                      @typescript-eslint/no-unused-vars
+   4:102  warning  'FileText' is defined but never used. Allowed unused vars must match /^_/u                                      @typescript-eslint/no-unused-vars
+  16:10   warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u                                     @typescript-eslint/no-unused-vars
+  51:39   warning  React Hook useEffect has a missing dependency: 'fetchConfig'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/search/SearchOverview.tsx
+  4:3   warning  'Search' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  4:11  warning  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  4:23  warning  'Eye' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  4:28  warning  'Activity' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/security-center/SecurityDashboardTab.tsx
+  3:41  warning  'Users' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/security-center/SecurityDevices.tsx
+  8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/security-center/SecurityRiskScores.tsx
+  3:23  warning  'UserX' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  6:10  warning  'toast' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/security-center/SecurityThreats.tsx
+  8:16  warning  'CardContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/security-pro/BotProtectionTab.tsx
+   7:3   warning  'RefreshCw' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  14:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/security-pro/FraudEventsTab.tsx
+    7:3    warning  'XCircle' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+    8:3    warning  'Shield' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   17:52   warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   21:10   warning  'ScrollArea' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  142:134  warning  Forbidden non-null assertion                                                       @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/components/admin/security-pro/FraudRulesTab.tsx
+  7:3  warning  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  8:3  warning  'Eye' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/security-pro/SecurityProOverview.tsx
+  7:3  warning  'Bot' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  9:3  warning  'CheckCircle2' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/security-pro/SsoTab.tsx
+   9:3   warning  'Link2' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  10:3   warning  'Globe' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  17:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  17:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  17:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  24:10  warning  'Switch' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/security/AuditLogsTab.tsx
+  60:6  warning  React Hook useEffect has a missing dependency: 'fetchLogs'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/security/LoginMonitorTab.tsx
+  56:6  warning  React Hook useEffect has a missing dependency: 'fetchLoginLogs'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/security/SecurityEventsTab.tsx
+  53:6  warning  React Hook useEffect has a missing dependency: 'fetchEvents'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/settings/EmailSettings.tsx
+   9:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  11:10  warning  'Textarea' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/settings/PaymentSettings.tsx
+  9:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/settings/SecuritySettings.tsx
+  10:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/settings/SettingsOverview.tsx
+  5:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/shipping/ShippingAnalytics.tsx
+  17:10  warning  'formatPriceShort' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/shipping/ShippingLabels.tsx
+    6:3   warning  'Package' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+    7:3   warning  'CheckSquare' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+    8:3   warning  'Square' is defined but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+   12:3   warning  'List' is defined but never used. Allowed unused vars must match /^_/u                @typescript-eslint/no-unused-vars
+   19:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+   19:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   19:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+   21:10  warning  'Input' is defined but never used. Allowed unused vars must match /^_/u               @typescript-eslint/no-unused-vars
+   22:10  warning  'Label' is defined but never used. Allowed unused vars must match /^_/u               @typescript-eslint/no-unused-vars
+   25:10  warning  'Skeleton' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   26:10  warning  'Tabs' is defined but never used. Allowed unused vars must match /^_/u                @typescript-eslint/no-unused-vars
+   26:16  warning  'TabsContent' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   26:29  warning  'TabsList' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   26:39  warning  'TabsTrigger' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   27:28  warning  'formatDate' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+  138:18  warning  'setLabels' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  334:98  warning  Forbidden non-null assertion                                                          @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/components/admin/shipping/ShippingZones.tsx
+   5:3   warning  'MapPin' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   9:3   warning  'Truck' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  10:3   warning  'DollarSign' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  11:3   warning  'Weight' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  17:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/support-ops/AIAgent.tsx
+  3:45  warning  'ToggleLeft' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  3:57  warning  'Settings' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  6:10  warning  'Button' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  8:10  warning  'Input' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/support-ops/Knowledge.tsx
+  3:10  warning  'BookOpen' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  3:26  warning  'Search' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  3:61  warning  'Edit' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  7:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  7:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/support-ops/SLA.tsx
+  3:10  warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+  3:17  warning  'CheckCircle' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  3:30  warning  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  9:10  warning  'Label' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/support-ops/SupportOpsOverview.tsx
+  34:19  warning  'setLoading' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/support-ops/Tickets.tsx
+  3:17  warning  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  3:47  warning  'MessageSquare' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  7:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  7:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/support/TicketsTab.tsx
+  67:6  warning  React Hook useEffect has a missing dependency: 'fetchTickets'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/theme-builder/HeaderBuilder.tsx
+  73:57  warning  Image elements must have an alt prop, either with meaningful text, or an empty string for decorative images  jsx-a11y/alt-text
+
+/home/z/my-project/src/components/admin/theme-builder/HomepageBuilder.tsx
+   3:47  warning  'Settings' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   8:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+   8:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+   8:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  11:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/theme-builder/ThemeConfigTab.tsx
+  11:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  28:9   warning  'updateFont' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/theme-builder/ThemeOverview.tsx
+  3:24  warning  'RotateCcw' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  8:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/vendors/VendorDetailView.tsx
+  70:6  warning  React Hook useEffect has a missing dependency: 'fetchVendorData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/vendors/VendorPayouts.tsx
+  20:10  warning  'WITHDRAWAL_METHODS' is defined but never used. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  37:6   warning  React Hook useEffect has a missing dependency: 'fetchData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/wms/Bins.tsx
+  39:37  warning  React Hook useEffect has a missing dependency: 'fetchBins'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/wms/PickLists.tsx
+  38:38  warning  React Hook useEffect has a missing dependency: 'fetchPicks'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/wms/Transfers.tsx
+  38:42  warning  React Hook useEffect has a missing dependency: 'fetchTransfers'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/z/my-project/src/components/admin/workflow/ExecutionsTab.tsx
+  6:3  warning  'CheckCircle2' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  7:3  warning  'XCircle' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/workflow/TemplatesTab.tsx
+   6:3   warning  'GitBranch' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  13:17  warning  'useState' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/admin/workflow/WorkflowBuilderTab.tsx
+   4:3   warning  'Plus' is defined but never used. Allowed unused vars must match /^_/u                  @typescript-eslint/no-unused-vars
+  15:27  warning  'useEffect' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+  17:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u                 @typescript-eslint/no-unused-vars
+  55:7   warning  'actionTypes' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/storefront/BestSellersSection.tsx
+  57:65  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/storefront/BrandShowcase.tsx
+  67:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  69:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/storefront/CartDrawer.tsx
+  3:10  warning  'X' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/storefront/CategorySection.tsx
+  73:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/storefront/CustomerDashboard.tsx
+   4:39  warning  'Settings' is defined but never used. Allowed unused vars must match /^_/u                @typescript-eslint/no-unused-vars
+   5:17  warning  'Star' is defined but never used. Allowed unused vars must match /^_/u                    @typescript-eslint/no-unused-vars
+   5:23  warning  'Eye' is defined but never used. Allowed unused vars must match /^_/u                     @typescript-eslint/no-unused-vars
+   6:3   warning  'Phone' is defined but never used. Allowed unused vars must match /^_/u                   @typescript-eslint/no-unused-vars
+   6:10  warning  'Mail' is defined but never used. Allowed unused vars must match /^_/u                    @typescript-eslint/no-unused-vars
+  15:60  warning  'DialogTrigger' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  18:10  warning  'ScrollArea' is defined but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+  21:56  warning  'getStarRating' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  25:22  warning  'Address' is defined but never used. Allowed unused vars must match /^_/u                 @typescript-eslint/no-unused-vars
+  33:10  warning  'selectedOrder' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/storefront/CustomerSupport.tsx
+    10:3   warning  'Clock' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+    15:3   warning  'AlertCircle' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+    16:3   warning  'X' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   403:33  warning  Unexpected any. Specify a different type                                       @typescript-eslint/no-explicit-any
+   405:37  warning  Unexpected any. Specify a different type                                       @typescript-eslint/no-explicit-any
+   406:37  warning  Unexpected any. Specify a different type                                       @typescript-eslint/no-explicit-any
+  1110:31  warning  Unexpected any. Specify a different type                                       @typescript-eslint/no-explicit-any
+  1112:35  warning  Unexpected any. Specify a different type                                       @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/storefront/FeaturedProducts.tsx
+  57:65  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/storefront/FlashDealsSection.tsx
+  98:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/storefront/Header.tsx
+    4:37  warning  'X' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+    7:8   warning  'Link' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   28:66  warning  Unexpected any. Specify a different type                                @typescript-eslint/no-explicit-any
+   28:85  warning  Unexpected any. Specify a different type                                @typescript-eslint/no-explicit-any
+  278:76  warning  Unexpected any. Specify a different type                                @typescript-eslint/no-explicit-any
+  293:78  warning  Unexpected any. Specify a different type                                @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/storefront/NewArrivalsSection.tsx
+  8:10  warning  'Button' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/storefront/ProductCard.tsx
+  4:37  warning  'Eye' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  6:8   warning  'Link' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/storefront/ProductDetailPage.tsx
+   11:3   warning  'Copy' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   18:3   warning  'X' is defined but never used. Allowed unused vars must match /^_/u               @typescript-eslint/no-unused-vars
+   24:3   warning  'ExternalLink' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   40:3   warning  'DialogHeader' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   41:3   warning  'DialogTitle' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+   43:10  warning  'ScrollArea' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+   60:3   warning  'CATEGORY_ICONS' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   66:50  warning  'Category' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  702:49  warning  Forbidden non-null assertion                                                      @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/components/storefront/SearchModal.tsx
+   3:10  warning  'motion' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   3:18  warning  'AnimatePresence' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  10:3   warning  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  20:3   warning  'DialogHeader' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  21:3   warning  'DialogTitle' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  23:10  warning  'Input' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/storefront/ShopPage.tsx
+   12:3   warning  'ChevronRight' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   14:3   warning  'Loader2' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  144:45  warning  Forbidden non-null assertion                                                    @typescript-eslint/no-non-null-assertion
+  254:41  warning  Forbidden non-null assertion                                                    @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/components/storefront/VendorStorePage.tsx
+    8:3   warning  'ExternalLink' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+   14:3   warning  'Loader2' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+   18:3   warning  'ChevronRight' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+   21:31  warning  'useCallback' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   39:24  warning  'VendorProfile' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  187:40  warning  Unexpected any. Specify a different type                                         @typescript-eslint/no-explicit-any
+  207:42  warning  Unexpected any. Specify a different type                                         @typescript-eslint/no-explicit-any
+  595:43  warning  Unexpected any. Specify a different type                                         @typescript-eslint/no-explicit-any
+  603:45  warning  Unexpected any. Specify a different type                                         @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/components/vendor/VendorAnalytics.tsx
+   5:3   warning  'TrendingDown' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   8:3   warning  'Package' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  27:10  warning  'Badge' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/vendor/VendorEarnings.tsx
+   9:3   warning  'CheckCircle' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  10:3   warning  'AlertCircle' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  37:28  warning  'formatDate' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  37:40  warning  'formatDateTime' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  37:56  warning  'getStatusColor' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/vendor/VendorLayout.tsx
+  21:3  warning  'Plus' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/vendor/VendorOrders.tsx
+   4:3   warning  'Search' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  14:3   warning  'Filter' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  21:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  21:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  21:52  warning  'CardDescription' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  29:10  warning  'Input' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  49:15  warning  'Order' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  49:22  warning  'OrderItem' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/vendor/VendorProducts.tsx
+  14:3   warning  'ToggleLeft' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  15:3   warning  'ToggleRight' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  22:29  warning  'CardHeader' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  22:41  warning  'CardTitle' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  58:28  warning  'formatDate' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  58:40  warning  'getStatusColor' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/vendor/VendorReviews.tsx
+   8:3   warning  'ThumbsUp' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+   9:3   warning  'Filter' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  25:10  warning  'Input' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+  29:3   warning  'Select' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  30:3   warning  'SelectContent' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  31:3   warning  'SelectItem' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  32:3   warning  'SelectTrigger' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  33:3   warning  'SelectValue' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  35:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  38:3   warning  'Table' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+  39:3   warning  'TableBody' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  40:3   warning  'TableCell' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  41:3   warning  'TableHead' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  42:3   warning  'TableHeader' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+  43:3   warning  'TableRow' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  46:10  warning  'formatDate' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/vendor/VendorSettings.tsx
+  10:3  warning  'Upload' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/components/vendor/VendorWithdrawals.tsx
+   38:10  warning  'Separator' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+   48:10  warning  'Textarea' is defined but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+   49:40  warning  'formatDateTime' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   57:16  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+  461:24  warning  Unexpected any. Specify a different type                                          @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/hooks/use-toast.ts
+  20:7  warning  'actionTypes' is assigned a value but only used as a type. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/api-key.ts
+  229:9  warning  'permissions' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/auth.ts
+  162:39  warning  'session' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  217:35  warning  'profile' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  222:29  warning  Forbidden non-null assertion                                               @typescript-eslint/no-non-null-assertion
+  274:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  275:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  276:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  277:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  278:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  283:24  warning  Forbidden non-null assertion                                               @typescript-eslint/no-non-null-assertion
+  308:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  309:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  310:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  311:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  312:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  313:22  warning  Unexpected any. Specify a different type                                   @typescript-eslint/no-explicit-any
+  336:20  warning  'user' is defined but never used. Allowed unused args must match /^_/u     @typescript-eslint/no-unused-vars
+  339:21  warning  'session' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/billing/index.ts
+   198:11  warning  'amount' is assigned a value but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  1087:11  warning  'totalDays' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  1446:61  warning  'metadata' is assigned a value but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/developer/api-keys.ts
+  341:9  warning  'permissions' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/developer/sdk-generator.ts
+  5:10  warning  'cache' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/developer/webhook-tester.ts
+  6:54  warning  'cryptoTimingSafeEqual' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  8:10  warning  'db' is defined but never used. Allowed unused vars must match /^_/u                     @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/event-bus.ts
+  375:52  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  378:52  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/lib/event-handlers.ts
+  412:38  warning  'vendorId' is assigned a value but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  412:48  warning  'name' is assigned a value but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+  412:54  warning  'price' is assigned a value but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+  593:18  warning  'err' is defined but never used. Allowed unused caught errors must match /^_/u        @typescript-eslint/no-unused-vars
+  610:29  warning  'userAgent' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/observability.ts
+  293:68  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  336:20  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/lib/plugins/engine.ts
+  180:39  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  275:27  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  579:13  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+/home/z/my-project/src/lib/plugins/store.ts
+  4:10  warning  'cache' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  6:10  warning  'eventBus' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/realtime-client.ts
+  168:28  warning  'reason' is defined but never used. Allowed unused args must match /^_/u        @typescript-eslint/no-unused-vars
+  579:15  warning  'key' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/subscription.ts
+  7:15  warning  'SubscriptionPlan' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  7:33  warning  'SubscriptionInvoice' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/lib/tenant.ts
+  384:83  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  386:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/lib/theme-engine.ts
+  14:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/lib/webhook-dispatcher.ts
+  170:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/z/my-project/src/stores/auth-store.ts
+  35:21  warning  'authRes' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  96:17  warning  Empty block statement                                                               no-empty
+
+/home/z/my-project/src/stores/wishlist-store.ts
+  3:29  warning  'Product' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/z/my-project/src/types/index.ts
+  134:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  135:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  307:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  441:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  442:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  453:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  705:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  706:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  721:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  722:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  735:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 798 problems (0 errors, 798 warnings)

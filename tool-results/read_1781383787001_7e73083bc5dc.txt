@@ -1,0 +1,945 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Monitor,
+     5→  Clock,
+     6→  Receipt,
+     7→  Settings,
+     8→  Plus,
+     9→  Search,
+    10→  MoreHorizontal,
+    11→  Wifi,
+    12→  WifiOff,
+    13→  Play,
+    14→  Square,
+    15→  Eye,
+    16→  RefreshCw,
+    17→  DollarSign,
+    18→  CreditCard,
+    19→  Smartphone,
+    20→  TrendingUp,
+    21→  TrendingDown,
+    22→  ChevronLeft,
+    23→  ChevronRight,
+    24→} from 'lucide-react';
+    25→import React, { useEffect, useState, useCallback } from 'react';
+    26→import { toast } from 'sonner';
+    27→import { Badge } from '@/components/ui/badge';
+    28→import { Button } from '@/components/ui/button';
+    29→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    30→import {
+    31→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    32→} from '@/components/ui/dialog';
+    33→import {
+    34→  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+    35→} from '@/components/ui/dropdown-menu';
+    36→import { Input } from '@/components/ui/input';
+    37→import { Label } from '@/components/ui/label';
+    38→import {
+    39→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    40→} from '@/components/ui/select';
+    41→import { Separator } from '@/components/ui/separator';
+    42→import { Skeleton } from '@/components/ui/skeleton';
+    43→import { Switch } from '@/components/ui/switch';
+    44→import {
+    45→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    46→} from '@/components/ui/table';
+    47→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    48→import { Textarea } from '@/components/ui/textarea';
+    49→import { formatPrice, formatDateTime, formatDate } from '@/lib/utils-ecommerce';
+    50→import { useUIStore } from '@/stores/ui-store';
+    51→
+    52→type PosTab = 'terminals' | 'sessions' | 'transactions' | 'settings';
+    53→
+    54→interface Terminal {
+    55→  id: string;
+    56→  name: string;
+    57→  location: string | null;
+    58→  deviceType: string;
+    59→  status: string;
+    60→  storeId: string | null;
+    61→  lastSyncAt: string | null;
+    62→  createdAt: string;
+    63→  _count?: { sessions: number };
+    64→  sessions?: Array<{
+    65→    id: string;
+    66→    openedAt: string;
+    67→    status: string;
+    68→  }>;
+    69→}
+    70→
+    71→interface Session {
+    72→  id: string;
+    73→  terminalId: string;
+    74→  userId: string;
+    75→  openedAt: string;
+    76→  closedAt: string | null;
+    77→  openingCash: number;
+    78→  closingCash: number | null;
+    79→  totalSales: number;
+    80→  totalRefunds: number;
+    81→  status: string;
+    82→  createdAt: string;
+    83→  terminal?: { id: string; name: string; location: string | null };
+    84→  transactions?: Array<{ id: string; type: string; totalAmount: number; createdAt: string }>;
+    85→  _count?: { transactions: number };
+    86→}
+    87→
+    88→interface Transaction {
+    89→  id: string;
+    90→  sessionId: string;
+    91→  type: string;
+    92→  subtotal: number;
+    93→  taxAmount: number;
+    94→  discountAmount: number;
+    95→  totalAmount: number;
+    96→  paymentMethod: string;
+    97→  paymentRef: string | null;
+    98→  customerId: string | null;
+    99→  receiptNumber: string | null;
+   100→  items: string;
+   101→  isOffline: boolean;
+   102→  syncedAt: string | null;
+   103→  createdAt: string;
+   104→  session?: {
+   105→    id: string;
+   106→    terminal?: { id: string; name: string };
+   107→  };
+   108→}
+   109→
+   110→export function AdminPos() {
+   111→  const adminSection = useUIStore((s) => s.adminSection);
+   112→
+   113→  const getTabFromSection = (): PosTab => {
+   114→    if (adminSection === 'pos-sessions') return 'sessions';
+   115→    if (adminSection === 'pos-transactions') return 'transactions';
+   116→    if (adminSection === 'pos-settings') return 'settings';
+   117→    return 'terminals';
+   118→  };
+   119→  const [activeTab, setActiveTab] = useState<PosTab>(getTabFromSection);
+   120→  const currentDerivedTab = getTabFromSection();
+   121→  if (activeTab !== currentDerivedTab) {
+   122→    setActiveTab(currentDerivedTab);
+   123→  }
+   124→
+   125→  return (
+   126→    <div className="p-4 lg:p-6 space-y-6">
+   127→      <div className="flex items-center justify-between">
+   128→        <div>
+   129→          <h1 className="text-2xl font-bold tracking-tight">Point of Sale</h1>
+   130→          <p className="text-muted-foreground">Manage terminals, sessions, transactions & settings</p>
+   131→        </div>
+   132→      </div>
+   133→
+   134→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as PosTab)}>
+   135→        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+   136→          <TabsTrigger value="terminals"><Monitor className="h-4 w-4 mr-1.5 hidden sm:inline" />Terminals</TabsTrigger>
+   137→          <TabsTrigger value="sessions"><Clock className="h-4 w-4 mr-1.5 hidden sm:inline" />Sessions</TabsTrigger>
+   138→          <TabsTrigger value="transactions"><Receipt className="h-4 w-4 mr-1.5 hidden sm:inline" />Transactions</TabsTrigger>
+   139→          <TabsTrigger value="settings"><Settings className="h-4 w-4 mr-1.5 hidden sm:inline" />Settings</TabsTrigger>
+   140→        </TabsList>
+   141→
+   142→        <TabsContent value="terminals" className="mt-4">
+   143→          <TerminalsTab />
+   144→        </TabsContent>
+   145→        <TabsContent value="sessions" className="mt-4">
+   146→          <SessionsTab />
+   147→        </TabsContent>
+   148→        <TabsContent value="transactions" className="mt-4">
+   149→          <TransactionsTab />
+   150→        </TabsContent>
+   151→        <TabsContent value="settings" className="mt-4">
+   152→          <PosSettingsTab />
+   153→        </TabsContent>
+   154→      </Tabs>
+   155→    </div>
+   156→  );
+   157→}
+   158→
+   159→// ──── TERMINALS TAB ────
+   160→function TerminalsTab() {
+   161→  const [terminals, setTerminals] = useState<Terminal[]>([]);
+   162→  const [loading, setLoading] = useState(true);
+   163→  const [search, setSearch] = useState('');
+   164→  const [showAddDialog, setShowAddDialog] = useState(false);
+   165→  const [newTerminal, setNewTerminal] = useState({ name: '', location: '', deviceType: 'web' });
+   166→
+   167→  const fetchTerminals = useCallback(async () => {
+   168→    setLoading(true);
+   169→    try {
+   170→      const res = await fetch(`/api/pos/terminals?search=${search}`);
+   171→      const data = await res.json();
+   172→      if (data.success) setTerminals(data.data);
+   173→    } catch { toast.error('Failed to fetch terminals'); }
+   174→    setLoading(false);
+   175→  }, [search]);
+   176→
+   177→  // eslint-disable-next-line react-hooks/set-state-in-effect
+   178→  useEffect(() => { fetchTerminals(); }, [fetchTerminals]);
+   179→
+   180→  const handleAdd = async () => {
+   181→    if (!newTerminal.name) { toast.error('Terminal name is required'); return; }
+   182→    try {
+   183→      const res = await fetch('/api/pos/terminals', {
+   184→        method: 'POST',
+   185→        headers: { 'Content-Type': 'application/json' },
+   186→        body: JSON.stringify(newTerminal),
+   187→      });
+   188→      const data = await res.json();
+   189→      if (data.success) {
+   190→        toast.success('Terminal created');
+   191→        setShowAddDialog(false);
+   192→        setNewTerminal({ name: '', location: '', deviceType: 'web' });
+   193→        fetchTerminals();
+   194→      } else { toast.error(data.error); }
+   195→    } catch { toast.error('Failed to create terminal'); }
+   196→  };
+   197→
+   198→  const getStatusBadge = (status: string) => {
+   199→    const variants: Record<string, string> = {
+   200→      active: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+   201→      inactive: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
+   202→      offline: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+   203→    };
+   204→    return variants[status] || variants.inactive;
+   205→  };
+   206→
+   207→  const getDeviceIcon = (type: string) => {
+   208→    if (type === 'mobile') return <Smartphone className="h-4 w-4" />;
+   209→    if (type === 'tablet') return <Monitor className="h-4 w-4" />;
+   210→    return <Monitor className="h-4 w-4" />;
+   211→  };
+   212→
+   213→  return (
+   214→    <div className="space-y-4">
+   215→      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   216→        <div className="relative flex-1 w-full sm:max-w-sm">
+   217→          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   218→          <Input placeholder="Search terminals..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+   219→        </div>
+   220→        <Button onClick={() => setShowAddDialog(true)}>
+   221→          <Plus className="h-4 w-4 mr-1.5" /> Add Terminal
+   222→        </Button>
+   223→      </div>
+   224→
+   225→      {/* Stats */}
+   226→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   227→        <Card>
+   228→          <CardContent className="p-4">
+   229→            <div className="flex items-center gap-3">
+   230→              <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30"><Monitor className="h-5 w-5 text-green-600" /></div>
+   231→              <div>
+   232→                <p className="text-sm text-muted-foreground">Active</p>
+   233→                <p className="text-xl font-bold">{terminals.filter(t => t.status === 'active').length}</p>
+   234→              </div>
+   235→            </div>
+   236→          </CardContent>
+   237→        </Card>
+   238→        <Card>
+   239→          <CardContent className="p-4">
+   240→            <div className="flex items-center gap-3">
+   241→              <div className="p-2 rounded-lg bg-red-100 dark:bg-red-900/30"><WifiOff className="h-5 w-5 text-red-600" /></div>
+   242→              <div>
+   243→                <p className="text-sm text-muted-foreground">Offline</p>
+   244→                <p className="text-xl font-bold">{terminals.filter(t => t.status === 'offline').length}</p>
+   245→              </div>
+   246→            </div>
+   247→          </CardContent>
+   248→        </Card>
+   249→        <Card>
+   250→          <CardContent className="p-4">
+   251→            <div className="flex items-center gap-3">
+   252→              <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30"><Wifi className="h-5 w-5 text-blue-600" /></div>
+   253→              <div>
+   254→                <p className="text-sm text-muted-foreground">Total</p>
+   255→                <p className="text-xl font-bold">{terminals.length}</p>
+   256→              </div>
+   257→            </div>
+   258→          </CardContent>
+   259→        </Card>
+   260→        <Card>
+   261→          <CardContent className="p-4">
+   262→            <div className="flex items-center gap-3">
+   263→              <div className="p-2 rounded-lg bg-purple-100 dark:bg-purple-900/30"><Clock className="h-5 w-5 text-purple-600" /></div>
+   264→              <div>
+   265→                <p className="text-sm text-muted-foreground">Open Sessions</p>
+   266→                <p className="text-xl font-bold">{terminals.filter(t => t.sessions && t.sessions.length > 0).length}</p>
+   267→              </div>
+   268→            </div>
+   269→          </CardContent>
+   270→        </Card>
+   271→      </div>
+   272→
+   273→      {/* Table */}
+   274→      <Card>
+   275→        <CardContent className="p-0">
+   276→          {loading ? (
+   277→            <div className="p-6 space-y-3">
+   278→              {[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}
+   279→            </div>
+   280→          ) : terminals.length === 0 ? (
+   281→            <div className="p-12 text-center text-muted-foreground">
+   282→              <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
+   283→              <p>No terminals found. Add your first POS terminal.</p>
+   284→            </div>
+   285→          ) : (
+   286→            <div className="overflow-x-auto">
+   287→              <Table>
+   288→                <TableHeader>
+   289→                  <TableRow>
+   290→                    <TableHead>Terminal</TableHead>
+   291→                    <TableHead>Location</TableHead>
+   292→                    <TableHead>Device</TableHead>
+   293→                    <TableHead>Status</TableHead>
+   294→                    <TableHead>Sessions</TableHead>
+   295→                    <TableHead>Last Sync</TableHead>
+   296→                    <TableHead className="w-10" />
+   297→                  </TableRow>
+   298→                </TableHeader>
+   299→                <TableBody>
+   300→                  {terminals.map(terminal => (
+   301→                    <TableRow key={terminal.id}>
+   302→                      <TableCell className="font-medium">
+   303→                        <div className="flex items-center gap-2">
+   304→                          {getDeviceIcon(terminal.deviceType)}
+   305→                          {terminal.name}
+   306→                        </div>
+   307→                      </TableCell>
+   308→                      <TableCell className="text-muted-foreground">{terminal.location || '-'}</TableCell>
+   309→                      <TableCell>
+   310→                        <Badge variant="outline" className="capitalize">{terminal.deviceType}</Badge>
+   311→                      </TableCell>
+   312→                      <TableCell>
+   313→                        <Badge className={getStatusBadge(terminal.status)}>{terminal.status}</Badge>
+   314→                      </TableCell>
+   315→                      <TableCell>{terminal._count?.sessions || 0}</TableCell>
+   316→                      <TableCell className="text-muted-foreground text-sm">
+   317→                        {terminal.lastSyncAt ? formatDate(terminal.lastSyncAt) : 'Never'}
+   318→                      </TableCell>
+   319→                      <TableCell>
+   320→                        <DropdownMenu>
+   321→                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+   322→                          <DropdownMenuContent align="end">
+   323→                            <DropdownMenuItem><Eye className="h-4 w-4 mr-2" />View Details</DropdownMenuItem>
+   324→                            <DropdownMenuItem><RefreshCw className="h-4 w-4 mr-2" />Sync Now</DropdownMenuItem>
+   325→                          </DropdownMenuContent>
+   326→                        </DropdownMenu>
+   327→                      </TableCell>
+   328→                    </TableRow>
+   329→                  ))}
+   330→                </TableBody>
+   331→              </Table>
+   332→            </div>
+   333→          )}
+   334→        </CardContent>
+   335→      </Card>
+   336→
+   337→      {/* Add Terminal Dialog */}
+   338→      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+   339→        <DialogContent>
+   340→          <DialogHeader>
+   341→            <DialogTitle>Add POS Terminal</DialogTitle>
+   342→            <DialogDescription>Register a new point of sale terminal</DialogDescription>
+   343→          </DialogHeader>
+   344→          <div className="space-y-4">
+   345→            <div className="space-y-2">
+   346→              <Label>Terminal Name *</Label>
+   347→              <Input placeholder="e.g., Front Counter 1" value={newTerminal.name} onChange={(e) => setNewTerminal(p => ({ ...p, name: e.target.value }))} />
+   348→            </div>
+   349→            <div className="space-y-2">
+   350→              <Label>Location</Label>
+   351→              <Input placeholder="e.g., Main Store, Floor 1" value={newTerminal.location} onChange={(e) => setNewTerminal(p => ({ ...p, location: e.target.value }))} />
+   352→            </div>
+   353→            <div className="space-y-2">
+   354→              <Label>Device Type</Label>
+   355→              <Select value={newTerminal.deviceType} onValueChange={(v) => setNewTerminal(p => ({ ...p, deviceType: v }))}>
+   356→                <SelectTrigger><SelectValue /></SelectTrigger>
+   357→                <SelectContent>
+   358→                  <SelectItem value="web">Web Browser</SelectItem>
+   359→                  <SelectItem value="tablet">Tablet</SelectItem>
+   360→                  <SelectItem value="mobile">Mobile</SelectItem>
+   361→                </SelectContent>
+   362→              </Select>
+   363→            </div>
+   364→          </div>
+   365→          <div className="flex justify-end gap-2 mt-4">
+   366→            <Button variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
+   367→            <Button onClick={handleAdd}>Create Terminal</Button>
+   368→          </div>
+   369→        </DialogContent>
+   370→      </Dialog>
+   371→    </div>
+   372→  );
+   373→}
+   374→
+   375→// ──── SESSIONS TAB ────
+   376→function SessionsTab() {
+   377→  const [sessions, setSessions] = useState<Session[]>([]);
+   378→  const [loading, setLoading] = useState(true);
+   379→  const [statusFilter, setStatusFilter] = useState('all');
+   380→  const [showOpenDialog, setShowOpenDialog] = useState(false);
+   381→  const [openForm, setOpenForm] = useState({ terminalId: '', userId: 'admin', openingCash: '0' });
+   382→  const [terminals, setTerminals] = useState<Terminal[]>([]);
+   383→
+   384→  const fetchSessions = useCallback(async () => {
+   385→    setLoading(true);
+   386→    try {
+   387→      const params = statusFilter !== 'all' ? `&status=${statusFilter}` : '';
+   388→      const res = await fetch(`/api/pos/sessions?limit=50${params}`);
+   389→      const data = await res.json();
+   390→      if (data.success) setSessions(data.data);
+   391→    } catch { toast.error('Failed to fetch sessions'); }
+   392→    setLoading(false);
+   393→  }, [statusFilter]);
+   394→
+   395→  const fetchTerminals = useCallback(async () => {
+   396→    try {
+   397→      const res = await fetch('/api/pos/terminals?limit=50');
+   398→      const data = await res.json();
+   399→      if (data.success) setTerminals(data.data);
+   400→    } catch { /* silent */ }
+   401→  }, []);
+   402→
+   403→  // eslint-disable-next-line react-hooks/set-state-in-effect
+   404→  useEffect(() => { fetchSessions(); }, [fetchSessions]);
+   405→  // eslint-disable-next-line react-hooks/set-state-in-effect
+   406→  useEffect(() => { fetchTerminals(); }, [fetchTerminals]);
+   407→
+   408→  const handleOpenSession = async () => {
+   409→    if (!openForm.terminalId) { toast.error('Select a terminal'); return; }
+   410→    try {
+   411→      const res = await fetch('/api/pos/sessions', {
+   412→        method: 'POST',
+   413→        headers: { 'Content-Type': 'application/json' },
+   414→        body: JSON.stringify({
+   415→          terminalId: openForm.terminalId,
+   416→          userId: openForm.userId,
+   417→          openingCash: parseFloat(openForm.openingCash) || 0,
+   418→        }),
+   419→      });
+   420→      const data = await res.json();
+   421→      if (data.success) {
+   422→        toast.success('Session opened');
+   423→        setShowOpenDialog(false);
+   424→        setOpenForm({ terminalId: '', userId: 'admin', openingCash: '0' });
+   425→        fetchSessions();
+   426→      } else { toast.error(data.error); }
+   427→    } catch { toast.error('Failed to open session'); }
+   428→  };
+   429→
+   430→  const handleCloseSession = async (sessionId: string) => {
+   431→    try {
+   432→      const res = await fetch('/api/pos/sessions', {
+   433→        method: 'PUT',
+   434→        headers: { 'Content-Type': 'application/json' },
+   435→        body: JSON.stringify({ sessionId }),
+   436→      });
+   437→      const data = await res.json();
+   438→      if (data.success) {
+   439→        toast.success('Session closed');
+   440→        fetchSessions();
+   441→      } else { toast.error(data.error); }
+   442→    } catch { toast.error('Failed to close session'); }
+   443→  };
+   444→
+   445→  return (
+   446→    <div className="space-y-4">
+   447→      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   448→        <div className="flex gap-2 items-center">
+   449→          <Select value={statusFilter} onValueChange={setStatusFilter}>
+   450→            <SelectTrigger className="w-36"><SelectValue placeholder="Filter status" /></SelectTrigger>
+   451→            <SelectContent>
+   452→              <SelectItem value="all">All Status</SelectItem>
+   453→              <SelectItem value="open">Open</SelectItem>
+   454→              <SelectItem value="closed">Closed</SelectItem>
+   455→              <SelectItem value="suspended">Suspended</SelectItem>
+   456→            </SelectContent>
+   457→          </Select>
+   458→        </div>
+   459→        <Button onClick={() => setShowOpenDialog(true)}>
+   460→          <Play className="h-4 w-4 mr-1.5" /> Open Session
+   461→        </Button>
+   462→      </div>
+   463→
+   464→      {/* Cash Summary */}
+   465→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   466→        <Card>
+   467→          <CardContent className="p-4">
+   468→            <div className="flex items-center gap-3">
+   469→              <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30"><TrendingUp className="h-5 w-5 text-green-600" /></div>
+   470→              <div>
+   471→                <p className="text-sm text-muted-foreground">Total Sales</p>
+   472→                <p className="text-xl font-bold">{formatPrice(sessions.reduce((s, x) => s + x.totalSales, 0))}</p>
+   473→              </div>
+   474→            </div>
+   475→          </CardContent>
+   476→        </Card>
+   477→        <Card>
+   478→          <CardContent className="p-4">
+   479→            <div className="flex items-center gap-3">
+   480→              <div className="p-2 rounded-lg bg-red-100 dark:bg-red-900/30"><TrendingDown className="h-5 w-5 text-red-600" /></div>
+   481→              <div>
+   482→                <p className="text-sm text-muted-foreground">Total Refunds</p>
+   483→                <p className="text-xl font-bold">{formatPrice(sessions.reduce((s, x) => s + x.totalRefunds, 0))}</p>
+   484→              </div>
+   485→            </div>
+   486→          </CardContent>
+   487→        </Card>
+   488→        <Card>
+   489→          <CardContent className="p-4">
+   490→            <div className="flex items-center gap-3">
+   491→              <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30"><Play className="h-5 w-5 text-blue-600" /></div>
+   492→              <div>
+   493→                <p className="text-sm text-muted-foreground">Open Sessions</p>
+   494→                <p className="text-xl font-bold">{sessions.filter(s => s.status === 'open').length}</p>
+   495→              </div>
+   496→            </div>
+   497→          </CardContent>
+   498→        </Card>
+   499→        <Card>
+   500→          <CardContent className="p-4">
+   501→            <div className="flex items-center gap-3">
+   502→              <div className="p-2 rounded-lg bg-gray-100 dark:bg-gray-900/30"><DollarSign className="h-5 w-5 text-gray-600" /></div>
+   503→              <div>
+   504→                <p className="text-sm text-muted-foreground">Opening Cash</p>
+   505→                <p className="text-xl font-bold">{formatPrice(sessions.filter(s => s.status === 'open').reduce((s, x) => s + x.openingCash, 0))}</p>
+   506→              </div>
+   507→            </div>
+   508→          </CardContent>
+   509→        </Card>
+   510→      </div>
+   511→
+   512→      {/* Sessions Table */}
+   513→      <Card>
+   514→        <CardContent className="p-0">
+   515→          {loading ? (
+   516→            <div className="p-6 space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   517→          ) : sessions.length === 0 ? (
+   518→            <div className="p-12 text-center text-muted-foreground">
+   519→              <Clock className="h-12 w-12 mx-auto mb-3 opacity-30" />
+   520→              <p>No sessions found</p>
+   521→            </div>
+   522→          ) : (
+   523→            <div className="overflow-x-auto">
+   524→              <Table>
+   525→                <TableHeader>
+   526→                  <TableRow>
+   527→                    <TableHead>Terminal</TableHead>
+   528→                    <TableHead>Cashier</TableHead>
+   529→                    <TableHead>Opened</TableHead>
+   530→                    <TableHead>Closed</TableHead>
+   531→                    <TableHead>Opening Cash</TableHead>
+   532→                    <TableHead>Sales</TableHead>
+   533→                    <TableHead>Refunds</TableHead>
+   534→                    <TableHead>Status</TableHead>
+   535→                    <TableHead className="w-10" />
+   536→                  </TableRow>
+   537→                </TableHeader>
+   538→                <TableBody>
+   539→                  {sessions.map(session => (
+   540→                    <TableRow key={session.id}>
+   541→                      <TableCell className="font-medium">{session.terminal?.name || session.terminalId}</TableCell>
+   542→                      <TableCell className="text-muted-foreground">{session.userId}</TableCell>
+   543→                      <TableCell className="text-sm">{formatDateTime(session.openedAt)}</TableCell>
+   544→                      <TableCell className="text-sm">{session.closedAt ? formatDateTime(session.closedAt) : '-'}</TableCell>
+   545→                      <TableCell>{formatPrice(session.openingCash)}</TableCell>
+   546→                      <TableCell className="text-green-600">{formatPrice(session.totalSales)}</TableCell>
+   547→                      <TableCell className="text-red-600">{formatPrice(session.totalRefunds)}</TableCell>
+   548→                      <TableCell>
+   549→                        <Badge className={session.status === 'open' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'}>
+   550→                          {session.status}
+   551→                        </Badge>
+   552→                      </TableCell>
+   553→                      <TableCell>
+   554→                        {session.status === 'open' && (
+   555→                          <Button size="sm" variant="outline" onClick={() => handleCloseSession(session.id)}>
+   556→                            <Square className="h-3 w-3 mr-1" /> Close
+   557→                          </Button>
+   558→                        )}
+   559→                      </TableCell>
+   560→                    </TableRow>
+   561→                  ))}
+   562→                </TableBody>
+   563→              </Table>
+   564→            </div>
+   565→          )}
+   566→        </CardContent>
+   567→      </Card>
+   568→
+   569→      {/* Open Session Dialog */}
+   570→      <Dialog open={showOpenDialog} onOpenChange={setShowOpenDialog}>
+   571→        <DialogContent>
+   572→          <DialogHeader>
+   573→            <DialogTitle>Open POS Session</DialogTitle>
+   574→            <DialogDescription>Start a new cash register session</DialogDescription>
+   575→          </DialogHeader>
+   576→          <div className="space-y-4">
+   577→            <div className="space-y-2">
+   578→              <Label>Terminal *</Label>
+   579→              <Select value={openForm.terminalId} onValueChange={(v) => setOpenForm(p => ({ ...p, terminalId: v }))}>
+   580→                <SelectTrigger><SelectValue placeholder="Select terminal" /></SelectTrigger>
+   581→                <SelectContent>
+   582→                  {terminals.filter(t => t.status === 'active').map(t => (
+   583→                    <SelectItem key={t.id} value={t.id}>{t.name} {t.location ? `(${t.location})` : ''}</SelectItem>
+   584→                  ))}
+   585→                </SelectContent>
+   586→              </Select>
+   587→            </div>
+   588→            <div className="space-y-2">
+   589→              <Label>Cashier ID</Label>
+   590→              <Input value={openForm.userId} onChange={(e) => setOpenForm(p => ({ ...p, userId: e.target.value }))} />
+   591→            </div>
+   592→            <div className="space-y-2">
+   593→              <Label>Opening Cash Amount</Label>
+   594→              <Input type="number" value={openForm.openingCash} onChange={(e) => setOpenForm(p => ({ ...p, openingCash: e.target.value }))} />
+   595→            </div>
+   596→          </div>
+   597→          <div className="flex justify-end gap-2 mt-4">
+   598→            <Button variant="outline" onClick={() => setShowOpenDialog(false)}>Cancel</Button>
+   599→            <Button onClick={handleOpenSession}><Play className="h-4 w-4 mr-1.5" />Open Session</Button>
+   600→          </div>
+   601→        </DialogContent>
+   602→      </Dialog>
+   603→    </div>
+   604→  );
+   605→}
+   606→
+   607→// ──── TRANSACTIONS TAB ────
+   608→function TransactionsTab() {
+   609→  const [transactions, setTransactions] = useState<Transaction[]>([]);
+   610→  const [loading, setLoading] = useState(true);
+   611→  const [typeFilter, setTypeFilter] = useState('all');
+   612→  const [page, setPage] = useState(1);
+   613→  const [totalPages, setTotalPages] = useState(1);
+   614→  const [viewReceipt, setViewReceipt] = useState<Transaction | null>(null);
+   615→
+   616→  const fetchTransactions = useCallback(async () => {
+   617→    setLoading(true);
+   618→    try {
+   619→      const params = new URLSearchParams({ page: page.toString(), limit: '20' });
+   620→      if (typeFilter !== 'all') params.set('type', typeFilter);
+   621→      const res = await fetch(`/api/pos/transactions?${params}`);
+   622→      const data = await res.json();
+   623→      if (data.success) {
+   624→        setTransactions(data.data);
+   625→        setTotalPages(data.pagination.totalPages);
+   626→      }
+   627→    } catch { toast.error('Failed to fetch transactions'); }
+   628→    setLoading(false);
+   629→  }, [page, typeFilter]);
+   630→
+   631→  // eslint-disable-next-line react-hooks/set-state-in-effect
+   632→  useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
+   633→
+   634→  const getPaymentIcon = (method: string) => {
+   635→    if (method === 'cash') return <DollarSign className="h-4 w-4" />;
+   636→    if (method === 'card') return <CreditCard className="h-4 w-4" />;
+   637→    return <Smartphone className="h-4 w-4" />;
+   638→  };
+   639→
+   640→  return (
+   641→    <div className="space-y-4">
+   642→      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   643→        <Select value={typeFilter} onValueChange={(v) => { setTypeFilter(v); setPage(1); }}>
+   644→          <SelectTrigger className="w-40"><SelectValue placeholder="Filter type" /></SelectTrigger>
+   645→          <SelectContent>
+   646→            <SelectItem value="all">All Types</SelectItem>
+   647→            <SelectItem value="sale">Sales</SelectItem>
+   648→            <SelectItem value="refund">Refunds</SelectItem>
+   649→            <SelectItem value="void">Voids</SelectItem>
+   650→          </SelectContent>
+   651→        </Select>
+   652→      </div>
+   653→
+   654→      {/* Stats */}
+   655→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   656→        <Card>
+   657→          <CardContent className="p-4">
+   658→            <div className="flex items-center gap-3">
+   659→              <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30"><TrendingUp className="h-5 w-5 text-green-600" /></div>
+   660→              <div>
+   661→                <p className="text-sm text-muted-foreground">Sales Total</p>
+   662→                <p className="text-xl font-bold">{formatPrice(transactions.filter(t => t.type === 'sale').reduce((s, t) => s + t.totalAmount, 0))}</p>
+   663→              </div>
+   664→            </div>
+   665→          </CardContent>
+   666→        </Card>
+   667→        <Card>
+   668→          <CardContent className="p-4">
+   669→            <div className="flex items-center gap-3">
+   670→              <div className="p-2 rounded-lg bg-red-100 dark:bg-red-900/30"><TrendingDown className="h-5 w-5 text-red-600" /></div>
+   671→              <div>
+   672→                <p className="text-sm text-muted-foreground">Refunds Total</p>
+   673→                <p className="text-xl font-bold">{formatPrice(transactions.filter(t => t.type === 'refund').reduce((s, t) => s + t.totalAmount, 0))}</p>
+   674→              </div>
+   675→            </div>
+   676→          </CardContent>
+   677→        </Card>
+   678→        <Card>
+   679→          <CardContent className="p-4">
+   680→            <div className="flex items-center gap-3">
+   681→              <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30"><Receipt className="h-5 w-5 text-blue-600" /></div>
+   682→              <div>
+   683→                <p className="text-sm text-muted-foreground">Transactions</p>
+   684→                <p className="text-xl font-bold">{transactions.length}</p>
+   685→              </div>
+   686→            </div>
+   687→          </CardContent>
+   688→        </Card>
+   689→        <Card>
+   690→          <CardContent className="p-4">
+   691→            <div className="flex items-center gap-3">
+   692→              <div className="p-2 rounded-lg bg-orange-100 dark:bg-orange-900/30"><WifiOff className="h-5 w-5 text-orange-600" /></div>
+   693→              <div>
+   694→                <p className="text-sm text-muted-foreground">Offline</p>
+   695→                <p className="text-xl font-bold">{transactions.filter(t => t.isOffline).length}</p>
+   696→              </div>
+   697→            </div>
+   698→          </CardContent>
+   699→        </Card>
+   700→      </div>
+   701→
+   702→      {/* Table */}
+   703→      <Card>
+   704→        <CardContent className="p-0">
+   705→          {loading ? (
+   706→            <div className="p-6 space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   707→          ) : transactions.length === 0 ? (
+   708→            <div className="p-12 text-center text-muted-foreground">
+   709→              <Receipt className="h-12 w-12 mx-auto mb-3 opacity-30" />
+   710→              <p>No transactions found</p>
+   711→            </div>
+   712→          ) : (
+   713→            <div className="overflow-x-auto">
+   714→              <Table>
+   715→                <TableHeader>
+   716→                  <TableRow>
+   717→                    <TableHead>Receipt #</TableHead>
+   718→                    <TableHead>Type</TableHead>
+   719→                    <TableHead>Terminal</TableHead>
+   720→                    <TableHead>Payment</TableHead>
+   721→                    <TableHead>Subtotal</TableHead>
+   722→                    <TableHead>Tax</TableHead>
+   723→                    <TableHead>Total</TableHead>
+   724→                    <TableHead>Offline</TableHead>
+   725→                    <TableHead>Date</TableHead>
+   726→                    <TableHead className="w-10" />
+   727→                  </TableRow>
+   728→                </TableHeader>
+   729→                <TableBody>
+   730→                  {transactions.map(txn => (
+   731→                    <TableRow key={txn.id}>
+   732→                      <TableCell className="font-mono text-sm">{txn.receiptNumber || txn.id.slice(-8)}</TableCell>
+   733→                      <TableCell>
+   734→                        <Badge className={txn.type === 'sale' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : txn.type === 'refund' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'}>
+   735→                          {txn.type}
+   736→                        </Badge>
+   737→                      </TableCell>
+   738→                      <TableCell className="text-muted-foreground">{txn.session?.terminal?.name || '-'}</TableCell>
+   739→                      <TableCell>
+   740→                        <div className="flex items-center gap-1.5">
+   741→                          {getPaymentIcon(txn.paymentMethod)}
+   742→                          <span className="capitalize">{txn.paymentMethod}</span>
+   743→                        </div>
+   744→                      </TableCell>
+   745→                      <TableCell>{formatPrice(txn.subtotal)}</TableCell>
+   746→                      <TableCell>{formatPrice(txn.taxAmount)}</TableCell>
+   747→                      <TableCell className="font-medium">{formatPrice(txn.totalAmount)}</TableCell>
+   748→                      <TableCell>{txn.isOffline && <Badge variant="outline" className="text-orange-600">Offline</Badge>}</TableCell>
+   749→                      <TableCell className="text-sm text-muted-foreground">{formatDateTime(txn.createdAt)}</TableCell>
+   750→                      <TableCell>
+   751→                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setViewReceipt(txn)}>
+   752→                          <Eye className="h-4 w-4" />
+   753→                        </Button>
+   754→                      </TableCell>
+   755→                    </TableRow>
+   756→                  ))}
+   757→                </TableBody>
+   758→              </Table>
+   759→            </div>
+   760→          )}
+   761→        </CardContent>
+   762→      </Card>
+   763→
+   764→      {/* Pagination */}
+   765→      {totalPages > 1 && (
+   766→        <div className="flex justify-center gap-2">
+   767→          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+   768→            <ChevronLeft className="h-4 w-4" />
+   769→          </Button>
+   770→          <span className="text-sm py-1 px-2">Page {page} of {totalPages}</span>
+   771→          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+   772→            <ChevronRight className="h-4 w-4" />
+   773→          </Button>
+   774→        </div>
+   775→      )}
+   776→
+   777→      {/* Receipt View Dialog */}
+   778→      <Dialog open={!!viewReceipt} onOpenChange={() => setViewReceipt(null)}>
+   779→        <DialogContent className="max-w-md">
+   780→          <DialogHeader>
+   781→            <DialogTitle>Receipt</DialogTitle>
+   782→            <DialogDescription>
+   783→              {viewReceipt?.receiptNumber || 'N/A'}
+   784→            </DialogDescription>
+   785→          </DialogHeader>
+   786→          {viewReceipt && (
+   787→            <div className="space-y-4 font-mono text-sm">
+   788→              <div className="border border-dashed rounded-lg p-4 space-y-3">
+   789→                <div className="text-center font-bold text-lg">ShopBD POS</div>
+   790→                <Separator className="border-dashed" />
+   791→                <div className="space-y-1">
+   792→                  <div className="flex justify-between"><span>Type:</span><span className="uppercase">{viewReceipt.type}</span></div>
+   793→                  <div className="flex justify-between"><span>Payment:</span><span className="capitalize">{viewReceipt.paymentMethod}</span></div>
+   794→                  <div className="flex justify-between"><span>Date:</span><span>{formatDateTime(viewReceipt.createdAt)}</span></div>
+   795→                </div>
+   796→                <Separator className="border-dashed" />
+   797→                <div className="space-y-1">
+   798→                  <div className="flex justify-between"><span>Subtotal:</span><span>{formatPrice(viewReceipt.subtotal)}</span></div>
+   799→                  <div className="flex justify-between"><span>Tax:</span><span>{formatPrice(viewReceipt.taxAmount)}</span></div>
+   800→                  {viewReceipt.discountAmount > 0 && (
+   801→                    <div className="flex justify-between text-red-600"><span>Discount:</span><span>-{formatPrice(viewReceipt.discountAmount)}</span></div>
+   802→                  )}
+   803→                  <Separator className="border-dashed" />
+   804→                  <div className="flex justify-between font-bold text-base"><span>TOTAL:</span><span>{formatPrice(viewReceipt.totalAmount)}</span></div>
+   805→                </div>
+   806→                {viewReceipt.isOffline && (
+   807→                  <div className="text-center text-orange-600 text-xs">** OFFLINE TRANSACTION **</div>
+   808→                )}
+   809→                <div className="text-center text-xs text-muted-foreground">Thank you for shopping!</div>
+   810→              </div>
+   811→            </div>
+   812→          )}
+   813→        </DialogContent>
+   814→      </Dialog>
+   815→    </div>
+   816→  );
+   817→}
+   818→
+   819→// ──── POS SETTINGS TAB ────
+   820→function PosSettingsTab() {
+   821→  const [settings, setSettings] = useState({
+   822→    autoLogout: true,
+   823→    autoLogoutMinutes: 15,
+   824→    receiptHeader: 'ShopBD Commerce',
+   825→    receiptFooter: 'Thank you for shopping!',
+   826→    taxRate: 15,
+   827→    enableOfflineMode: true,
+   828→    enableTips: false,
+   829→    defaultPaymentMethod: 'cash',
+   830→    receiptAutoPrint: false,
+   831→    currency: 'BDT',
+   832→    requireCustomerForSale: false,
+   833→    allowPriceOverride: false,
+   834→  });
+   835→
+   836→  const handleSave = () => {
+   837→    toast.success('POS settings saved successfully');
+   838→  };
+   839→
+   840→  return (
+   841→    <div className="space-y-6">
+   842→      <Card>
+   843→        <CardHeader>
+   844→          <CardTitle>General Settings</CardTitle>
+   845→          <CardDescription>Configure basic POS behavior</CardDescription>
+   846→        </CardHeader>
+   847→        <CardContent className="space-y-6">
+   848→          <div className="flex items-center justify-between">
+   849→            <div><Label className="text-sm font-medium">Auto Logout</Label><p className="text-xs text-muted-foreground">Automatically log out after inactivity</p></div>
+   850→            <Switch checked={settings.autoLogout} onCheckedChange={(v) => setSettings(s => ({ ...s, autoLogout: v }))} />
+   851→          </div>
+   852→          {settings.autoLogout && (
+   853→            <div className="space-y-2">
+   854→              <Label>Auto Logout Minutes</Label>
+   855→              <Input type="number" value={settings.autoLogoutMinutes} onChange={(e) => setSettings(s => ({ ...s, autoLogoutMinutes: parseInt(e.target.value) || 15 }))} className="w-32" />
+   856→            </div>
+   857→          )}
+   858→          <Separator />
+   859→          <div className="flex items-center justify-between">
+   860→            <div><Label className="text-sm font-medium">Offline Mode</Label><p className="text-xs text-muted-foreground">Allow transactions when internet is down</p></div>
+   861→            <Switch checked={settings.enableOfflineMode} onCheckedChange={(v) => setSettings(s => ({ ...s, enableOfflineMode: v }))} />
+   862→          </div>
+   863→          <Separator />
+   864→          <div className="flex items-center justify-between">
+   865→            <div><Label className="text-sm font-medium">Accept Tips</Label><p className="text-xs text-muted-foreground">Enable tip option at checkout</p></div>
+   866→            <Switch checked={settings.enableTips} onCheckedChange={(v) => setSettings(s => ({ ...s, enableTips: v }))} />
+   867→          </div>
+   868→          <Separator />
+   869→          <div className="flex items-center justify-between">
+   870→            <div><Label className="text-sm font-medium">Require Customer</Label><p className="text-xs text-muted-foreground">Require customer selection for each sale</p></div>
+   871→            <Switch checked={settings.requireCustomerForSale} onCheckedChange={(v) => setSettings(s => ({ ...s, requireCustomerForSale: v }))} />
+   872→          </div>
+   873→          <Separator />
+   874→          <div className="flex items-center justify-between">
+   875→            <div><Label className="text-sm font-medium">Allow Price Override</Label><p className="text-xs text-muted-foreground">Let cashiers override product prices</p></div>
+   876→            <Switch checked={settings.allowPriceOverride} onCheckedChange={(v) => setSettings(s => ({ ...s, allowPriceOverride: v }))} />
+   877→          </div>
+   878→        </CardContent>
+   879→      </Card>
+   880→
+   881→      <Card>
+   882→        <CardHeader>
+   883→          <CardTitle>Payment Settings</CardTitle>
+   884→          <CardDescription>Configure payment defaults and tax</CardDescription>
+   885→        </CardHeader>
+   886→        <CardContent className="space-y-4">
+   887→          <div className="space-y-2">
+   888→            <Label>Default Payment Method</Label>
+   889→            <Select value={settings.defaultPaymentMethod} onValueChange={(v) => setSettings(s => ({ ...s, defaultPaymentMethod: v }))}>
+   890→              <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+   891→              <SelectContent>
+   892→                <SelectItem value="cash">Cash</SelectItem>
+   893→                <SelectItem value="card">Card</SelectItem>
+   894→                <SelectItem value="mobile_wallet">Mobile Wallet</SelectItem>
+   895→              </SelectContent>
+   896→            </Select>
+   897→          </div>
+   898→          <div className="space-y-2">
+   899→            <Label>Tax Rate (%)</Label>
+   900→            <Input type="number" value={settings.taxRate} onChange={(e) => setSettings(s => ({ ...s, taxRate: parseFloat(e.target.value) || 0 }))} className="w-32" />
+   901→          </div>
+   902→          <div className="space-y-2">
+   903→            <Label>Currency</Label>
+   904→            <Select value={settings.currency} onValueChange={(v) => setSettings(s => ({ ...s, currency: v }))}>
+   905→              <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+   906→              <SelectContent>
+   907→                <SelectItem value="BDT">BDT - Bangladeshi Taka</SelectItem>
+   908→                <SelectItem value="USD">USD - US Dollar</SelectItem>
+   909→                <SelectItem value="EUR">EUR - Euro</SelectItem>
+   910→              </SelectContent>
+   911→            </Select>
+   912→          </div>
+   913→        </CardContent>
+   914→      </Card>
+   915→
+   916→      <Card>
+   917→        <CardHeader>
+   918→          <CardTitle>Receipt Settings</CardTitle>
+   919→          <CardDescription>Customize receipt content</CardDescription>
+   920→        </CardHeader>
+   921→        <CardContent className="space-y-4">
+   922→          <div className="space-y-2">
+   923→            <Label>Receipt Header</Label>
+   924→            <Input value={settings.receiptHeader} onChange={(e) => setSettings(s => ({ ...s, receiptHeader: e.target.value }))} />
+   925→          </div>
+   926→          <div className="space-y-2">
+   927→            <Label>Receipt Footer</Label>
+   928→            <Textarea value={settings.receiptFooter} onChange={(e) => setSettings(s => ({ ...s, receiptFooter: e.target.value }))} rows={2} />
+   929→          </div>
+   930→          <div className="flex items-center justify-between">
+   931→            <div><Label className="text-sm font-medium">Auto-Print Receipt</Label><p className="text-xs text-muted-foreground">Automatically print receipt after transaction</p></div>
+   932→            <Switch checked={settings.receiptAutoPrint} onCheckedChange={(v) => setSettings(s => ({ ...s, receiptAutoPrint: v }))} />
+   933→          </div>
+   934→        </CardContent>
+   935→      </Card>
+   936→
+   937→      <div className="flex justify-end">
+   938→        <Button onClick={handleSave} size="lg">Save Settings</Button>
+   939→      </div>
+   940→    </div>
+   941→  );
+   942→}
+   943→
+   944→export default AdminPos;
+   945→

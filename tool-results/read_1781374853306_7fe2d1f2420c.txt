@@ -1,0 +1,1170 @@
+     1→     1→// ============ CORE TYPES ============
+     2→     2→
+     3→     3→export interface Product {
+     4→     4→  id: string;
+     5→     5→  name: string;
+     6→     6→  slug: string;
+     7→     7→  description: string;
+     8→     8→  shortDesc: string | null;
+     9→     9→  sku: string;
+    10→    10→  barcode: string | null;
+    11→    11→  price: number;
+    12→    12→  comparePrice: number | null;
+    13→    13→  costPrice: number | null;
+    14→    14→  images: string[];
+    15→    15→  mainImage: string | null;
+    16→    16→  stock: number;
+    17→    17→  lowStockThreshold: number;
+    18→    18→  manageStock: boolean;
+    19→    19→  weight: number | null;
+    20→    20→  dimensions: Record<string, number> | null;
+    21→    21→  type: string;
+    22→    22→  tags: string[];
+    23→    23→  isActive: boolean;
+    24→    24→  isFeatured: boolean;
+    25→    25→  isNewArrival: boolean;
+    26→    26→  isBestSeller: boolean;
+    27→    27→  metaTitle: string | null;
+    28→    28→  metaDescription: string | null;
+    29→    29→  canonicalUrl: string | null;
+    30→    30→  categoryId: string | null;
+    31→    31→  brandId: string | null;
+    32→    32→  vendorId: string | null;
+    33→    33→  warehouseId: string | null;
+    34→    34→  variations: ProductVariation[];
+    35→    35→  attributes: ProductAttribute[];
+    36→    36→  reviews: Review[];
+    37→    37→  category?: Category;
+    38→    38→  brand?: Brand;
+    39→    39→  vendor?: VendorProfile;
+    40→    40→  flashDeal?: FlashDeal;
+    41→    41→  createdAt: string;
+    42→    42→  updatedAt: string;
+    43→    43→}
+    44→    44→
+    45→    45→export interface ProductVariation {
+    46→    46→  id: string;
+    47→    47→  sku: string;
+    48→    48→  price: number;
+    49→    49→  comparePrice: number | null;
+    50→    50→  stock: number;
+    51→    51→  attributes: Record<string, string>;
+    52→    52→  image: string | null;
+    53→    53→  isActive: boolean;
+    54→    54→}
+    55→    55→
+    56→    56→export interface ProductAttribute {
+    57→    57→  id: string;
+    58→    58→  name: string;
+    59→    59→  value: string;
+    60→    60→}
+    61→    61→
+    62→    62→export interface Category {
+    63→    63→  id: string;
+    64→    64→  name: string;
+    65→    65→  slug: string;
+    66→    66→  description: string | null;
+    67→    67→  image: string | null;
+    68→    68→  parentId: string | null;
+    69→    69→  sortOrder: number;
+    70→    70→  isActive: boolean;
+    71→    71→  _count?: { products: number };
+    72→    72→  children?: Category[];
+    73→    73→}
+    74→    74→
+    75→    75→export interface Brand {
+    76→    76→  id: string;
+    77→    77→  name: string;
+    78→    78→  slug: string;
+    79→    79→  logo: string | null;
+    80→    80→  description: string | null;
+    81→    81→  isActive: boolean;
+    82→    82→  _count?: { products: number };
+    83→    83→}
+    84→    84→
+    85→    85→export interface Review {
+    86→    86→  id: string;
+    87→    87→  productId: string;
+    88→    88→  userId: string;
+    89→    89→  rating: number;
+    90→    90→  title: string | null;
+    91→    91→  comment: string;
+    92→    92→  images: string[];
+    93→    93→  isVerified: boolean;
+    94→    94→  isApproved: boolean;
+    95→    95→  helpfulCount: number;
+    96→    96→  aiSentiment?: string | null;
+    97→    97→  aiSummary?: string | null;
+    98→    98→  user?: { id: string; name: string | null; avatar: string | null };
+    99→    99→  createdAt: string;
+   100→   100→}
+   101→   101→
+   102→   102→export interface CartItem {
+   103→   103→  id: string;
+   104→   104→  userId: string;
+   105→   105→  productId: string;
+   106→   106→  variationId: string | null;
+   107→   107→  quantity: number;
+   108→   108→  product: Product;
+   109→   109→  variation: ProductVariation | null;
+   110→   110→}
+   111→   111→
+   112→   112→export interface WishlistItem {
+   113→   113→  id: string;
+   114→   114→  userId: string;
+   115→   115→  productId: string;
+   116→   116→  product: Product;
+   117→   117→}
+   118→   118→
+   119→   119→export interface Order {
+   120→   120→  id: string;
+   121→   121→  orderNumber: string;
+   122→   122→  userId: string;
+   123→   123→  status: string;
+   124→   124→  subtotal: number;
+   125→   125→  discountAmount: number;
+   126→   126→  shippingCost: number;
+   127→   127→  taxAmount: number;
+   128→   128→  totalAmount: number;
+   129→   129→  currency: string;
+   130→   130→  shippingMethod: string | null;
+   131→   131→  trackingNumber: string | null;
+   132→   132→  paymentMethod: string | null;
+   133→   133→  paymentStatus: string;
+   134→   134→  billingAddress: any;
+   135→   135→  shippingAddress: any;
+   136→   136→  couponCode: string | null;
+   137→   137→  items: OrderItem[];
+   138→   138→  statusHistory: OrderStatusHistory[];
+   139→   139→  shipment?: Shipment;
+   140→   140→  payment?: PaymentTransaction;
+   141→   141→  createdAt: string;
+   142→   142→  updatedAt: string;
+   143→   143→}
+   144→   144→
+   145→   145→export interface OrderItem {
+   146→   146→  id: string;
+   147→   147→  productId: string;
+   148→   148→  variationId: string | null;
+   149→   149→  productName: string;
+   150→   150→  productSku: string;
+   151→   151→  productImage: string | null;
+   152→   152→  quantity: number;
+   153→   153→  unitPrice: number;
+   154→   154→  totalPrice: number;
+   155→   155→  attributes: string | null;
+   156→   156→  vendorId?: string | null;
+   157→   157→  commissionRate?: number | null;
+   158→   158→  vendorEarnings?: number | null;
+   159→   159→}
+   160→   160→
+   161→   161→export interface OrderStatusHistory {
+   162→   162→  id: string;
+   163→   163→  status: string;
+   164→   164→  comment: string | null;
+   165→   165→  updatedBy: string | null;
+   166→   166→  createdAt: string;
+   167→   167→}
+   168→   168→
+   169→   169→export interface FlashDeal {
+   170→   170→  id: string;
+   171→   171→  productId: string;
+   172→   172→  discountPercent: number;
+   173→   173→  startDate: string;
+   174→   174→  endDate: string;
+   175→   175→  maxQuantity: number | null;
+   176→   176→  soldQuantity: number;
+   177→   177→  isActive: boolean;
+   178→   178→  product?: Product;
+   179→   179→  discountedPrice?: number;
+   180→   180→}
+   181→   181→
+   182→   182→export interface Coupon {
+   183→   183→  id: string;
+   184→   184→  code: string;
+   185→   185→  type: string;
+   186→   186→  value: number;
+   187→   187→  minOrderAmount: number;
+   188→   188→  maxDiscount: number | null;
+   189→   189→  isValid: boolean;
+   190→   190→  discountAmount: number;
+   191→   191→}
+   192→   192→
+   193→   193→export interface BlogPost {
+   194→   194→  id: string;
+   195→   195→  title: string;
+   196→   196→  slug: string;
+   197→   197→  content: string;
+   198→   198→  excerpt: string | null;
+   199→   199→  featuredImage: string | null;
+   200→   200→  tags: string[];
+   201→   201→  status: string;
+   202→   202→  viewCount: number;
+   203→   203→  author?: { id: string; name: string | null };
+   204→   204→  category?: { id: string; name: string };
+   205→   205→  publishedAt: string | null;
+   206→   206→  createdAt: string;
+   207→   207→}
+   208→   208→
+   209→   209→export interface User {
+   210→   210→  id: string;
+   211→   211→  email: string;
+   212→   212→  name: string | null;
+   213→   213→  role: string;
+   214→   214→  avatar: string | null;
+   215→   215→  phone: string | null;
+   216→   216→  loyaltyPoints: number;
+   217→   217→  status?: string;
+   218→   218→  twoFactorEnabled?: boolean;
+   219→   219→  emailVerified?: boolean;
+   220→   220→  emailVerifiedAt?: string | null;
+   221→   221→  lastLoginAt?: string | null;
+   222→   222→  loginCount?: number;
+   223→   223→  referralCode?: string | null;
+   224→   224→  vendorProfile?: VendorProfile;
+   225→   225→  createdAt?: string;
+   226→   226→}
+   227→   227→
+   228→   228→export interface Address {
+   229→   229→  id: string;
+   230→   230→  label: string;
+   231→   231→  firstName: string;
+   232→   232→  lastName: string;
+   233→   233→  phone: string;
+   234→   234→  street: string;
+   235→   235→  city: string;
+   236→   236→  state: string;
+   237→   237→  zipCode: string;
+   238→   238→  country: string;
+   239→   239→  isDefault: boolean;
+   240→   240→}
+   241→   241→
+   242→   242→export interface NotificationItem {
+   243→   243→  id: string;
+   244→   244→  title: string;
+   245→   245→  message: string;
+   246→   246→  type: string;
+   247→   247→  link: string | null;
+   248→   248→  isRead: boolean;
+   249→   249→  createdAt: string;
+   250→   250→}
+   251→   251→
+   252→   252→export interface DashboardStats {
+   253→   253→  totalRevenue: number;
+   254→   254→  totalOrders: number;
+   255→   255→  totalCustomers: number;
+   256→   256→  totalProducts: number;
+   257→   257→  monthlySales: { month: string; revenue: number; orders: number }[];
+   258→   258→  recentOrders: Order[];
+   259→   259→  topProducts: { id: string; name: string; sold: number; revenue: number }[];
+   260→   260→  ordersByStatus: { status: string; count: number }[];
+   261→   261→}
+   262→   262→
+   263→   263→export type ViewMode = 'home' | 'shop' | 'product' | 'cart' | 'checkout' | 'admin' | 'customer' | 'blog' | 'vendor' | 'vendor-panel' | 'support';
+   264→   264→
+   265→   265→export interface StoreSettings {
+   266→   266→  storeName: string;
+   267→   267→  storeDescription: string;
+   268→   268→  currency: string;
+   269→   269→  currencySymbol: string;
+   270→   270→  taxRate: number;
+   271→   271→  freeShippingThreshold: number;
+   272→   272→}
+   273→   273→
+   274→   274→// ============ VENDOR TYPES ============
+   275→   275→
+   276→   276→export interface VendorProfile {
+   277→   277→  id: string;
+   278→   278→  userId: string;
+   279→   279→  storeName: string;
+   280→   280→  storeSlug: string;
+   281→   281→  description: string | null;
+   282→   282→  logo: string | null;
+   283→   283→  banner: string | null;
+   284→   284→  phone: string | null;
+   285→   285→  address: string | null;
+   286→   286→  commissionRate: number;
+   287→   287→  balance: number;
+   288→   288→  totalEarnings: number;
+   289→   289→  status: string;
+   290→   290→  rating: number;
+   291→   291→  totalReviews: number;
+   292→   292→  totalProducts: number;
+   293→   293→  totalSales: number;
+   294→   294→  verifiedAt: string | null;
+   295→   295→  facebook: string | null;
+   296→   296→  instagram: string | null;
+   297→   297→  website: string | null;
+   298→   298→  createdAt: string;
+   299→   299→  updatedAt: string;
+   300→   300→}
+   301→   301→
+   302→   302→export interface VendorWithdrawal {
+   303→   303→  id: string;
+   304→   304→  vendorId: string;
+   305→   305→  amount: number;
+   306→   306→  method: string;
+   307→   307→  accountInfo: any;
+   308→   308→  status: string;
+   309→   309→  processedAt: string | null;
+   310→   310→  notes: string | null;
+   311→   311→  transactionRef: string | null;
+   312→   312→  createdAt: string;
+   313→   313→}
+   314→   314→
+   315→   315→export interface VendorReview {
+   316→   316→  id: string;
+   317→   317→  vendorId: string;
+   318→   318→  userId: string;
+   319→   319→  orderId: string | null;
+   320→   320→  rating: number;
+   321→   321→  comment: string | null;
+   322→   322→  isApproved: boolean;
+   323→   323→  createdAt: string;
+   324→   324→}
+   325→   325→
+   326→   326→export interface VendorAnalytics {
+   327→   327→  totalSales: number;
+   328→   328→  totalRevenue: number;
+   329→   329→  totalOrders: number;
+   330→   330→  averageOrderValue: number;
+   331→   331→  topProducts: { id: string; name: string; sold: number; revenue: number }[];
+   332→   332→  monthlyEarnings: { month: string; revenue: number; orders: number }[];
+   333→   333→  recentOrders: Order[];
+   334→   334→}
+   335→   335→
+   336→   336→// ============ INVENTORY TYPES ============
+   337→   337→
+   338→   338→export interface Warehouse {
+   339→   339→  id: string;
+   340→   340→  name: string;
+   341→   341→  code: string;
+   342→   342→  address: string;
+   343→   343→  city: string;
+   344→   344→  state: string;
+   345→   345→  phone: string | null;
+   346→   346→  email: string | null;
+   347→   347→  manager: string | null;
+   348→   348→  isActive: boolean;
+   349→   349→  createdAt: string;
+   350→   350→}
+   351→   351→
+   352→   352→export interface InventoryLog {
+   353→   353→  id: string;
+   354→   354→  productId: string;
+   355→   355→  warehouseId: string | null;
+   356→   356→  type: string;
+   357→   357→  quantity: number;
+   358→   358→  previousStock: number;
+   359→   359→  newStock: number;
+   360→   360→  reason: string | null;
+   361→   361→  referenceId: string | null;
+   362→   362→  performedBy: string | null;
+   363→   363→  product?: Product;
+   364→   364→  warehouse?: Warehouse;
+   365→   365→  createdAt: string;
+   366→   366→}
+   367→   367→
+   368→   368→export interface StockAdjustment {
+   369→   369→  id: string;
+   370→   370→  productId: string;
+   371→   371→  type: string;
+   372→   372→  quantity: number;
+   373→   373→  reason: string;
+   374→   374→  notes: string | null;
+   375→   375→  performedBy: string | null;
+   376→   376→  product?: Product;
+   377→   377→  createdAt: string;
+   378→   378→}
+   379→   379→
+   380→   380→export interface PurchaseOrder {
+   381→   381→  id: string;
+   382→   382→  poNumber: string;
+   383→   383→  vendorId: string | null;
+   384→   384→  supplierName: string;
+   385→   385→  status: string;
+   386→   386→  totalAmount: number;
+   387→   387→  notes: string | null;
+   388→   388→  expectedDate: string | null;
+   389→   389→  orderedAt: string | null;
+   390→   390→  receivedAt: string | null;
+   391→   391→  items: PurchaseOrderItem[];
+   392→   392→  createdAt: string;
+   393→   393→}
+   394→   394→
+   395→   395→export interface PurchaseOrderItem {
+   396→   396→  id: string;
+   397→   397→  purchaseOrderId: string;
+   398→   398→  productId: string;
+   399→   399→  quantity: number;
+   400→   400→  unitCost: number;
+   401→   401→  totalCost: number;
+   402→   402→  receivedQty: number;
+   403→   403→  product?: Product;
+   404→   404→}
+   405→   405→
+   406→   406→export interface StockAlert {
+   407→   407→  id: string;
+   408→   408→  product: Product;
+   409→   409→  currentStock: number;
+   410→   410→  threshold: number;
+   411→   411→  severity: 'critical' | 'low' | 'warning';
+   412→   412→}
+   413→   413→
+   414→   414→// ============ PAYMENT TYPES ============
+   415→   415→
+   416→   416→export interface PaymentTransaction {
+   417→   417→  id: string;
+   418→   418→  orderId: string | null;
+   419→   419→  userId: string | null;
+   420→   420→  amount: number;
+   421→   421→  currency: string;
+   422→   422→  method: string;
+   423→   423→  status: string;
+   424→   424→  gatewayRef: string | null;
+   425→   425→  gatewayData: any;
+   426→   426→  paymentDetails: any;
+   427→   427→  refundAmount: number;
+   428→   428→  refundReason: string | null;
+   429→   429→  refundedAt: string | null;
+   430→   430→  createdAt: string;
+   431→   431→}
+   432→   432→
+   433→   433→export interface PaymentWebhookLog {
+   434→   434→  id: string;
+   435→   435→  gateway: string;
+   436→   436→  eventType: string;
+   437→   437→  payload: any;
+   438→   438→  processed: boolean;
+   439→   439→  error: string | null;
+   440→   440→  createdAt: string;
+   441→   441→}
+   442→   442→
+   443→   443→// ============ SHIPPING TYPES ============
+   444→   444→
+   445→   445→export interface Shipment {
+   446→   446→  id: string;
+   447→   447→  orderId: string;
+   448→   448→  provider: string | null;
+   449→   449→  trackingId: string | null;
+   450→   450→  trackingNumber: string | null;
+   451→   451→  status: string;
+   452→   452→  weight: number | null;
+   453→   453→  codAmount: number | null;
+   454→   454→  deliveryFee: number | null;
+   455→   455→  labelUrl: string | null;
+   456→   456→  estimatedDelivery: string | null;
+   457→   457→  shippedAt: string | null;
+   458→   458→  deliveredAt: string | null;
+   459→   459→  trackingUpdates: ShipmentTrackingUpdate[];
+   460→   460→  createdAt: string;
+   461→   461→}
+   462→   462→
+   463→   463→export interface ShipmentTrackingUpdate {
+   464→   464→  id: string;
+   465→   465→  status: string;
+   466→   466→  location: string | null;
+   467→   467→  description: string | null;
+   468→   468→  trackedAt: string;
+   469→   469→}
+   470→   470→
+   471→   471→// ============ CMS TYPES ============
+   472→   472→
+   473→   473→export interface CmsPage {
+   474→   474→  id: string;
+   475→   475→  title: string;
+   476→   476→  slug: string;
+   477→   477→  content: string;
+   478→   478→  template: string;
+   479→   479→  metaTitle: string | null;
+   480→   480→  metaDescription: string | null;
+   481→   481→  isActive: boolean;
+   482→   482→  showInMenu: boolean;
+   483→   483→  sortOrder: number;
+   484→   484→  createdAt: string;
+   485→   485→  updatedAt: string;
+   486→   486→}
+   487→   487→
+   488→   488→export interface CmsBlock {
+   489→   489→  id: string;
+   490→   490→  name: string;
+   491→   491→  identifier: string;
+   492→   492→  content: string;
+   493→   493→  type: string;
+   494→   494→  isActive: boolean;
+   495→   495→  createdAt: string;
+   496→   496→}
+   497→   497→
+   498→   498→export interface Banner {
+   499→   499→  id: string;
+   500→   500→  title: string;
+   501→   501→  image: string;
+   502→   502→  link: string | null;
+   503→   503→  altText: string | null;
+   504→   504→  position: string;
+   505→   505→  startDate: string | null;
+   506→   506→  endDate: string | null;
+   507→   507→  isActive: boolean;
+   508→   508→  sortOrder: number;
+   509→   509→  target: string;
+   510→   510→  createdAt: string;
+   511→   511→}
+   512→   512→
+   513→   513→export interface Slider {
+   514→   514→  id: string;
+   515→   515→  name: string;
+   516→   516→  position: string;
+   517→   517→  isActive: boolean;
+   518→   518→  autoPlay: boolean;
+   519→   519→  interval: number;
+   520→   520→  items: SliderItem[];
+   521→   521→  createdAt: string;
+   522→   522→}
+   523→   523→
+   524→   524→export interface SliderItem {
+   525→   525→  id: string;
+   526→   526→  sliderId: string;
+   527→   527→  image: string;
+   528→   528→  title: string | null;
+   529→   529→  subtitle: string | null;
+   530→   530→  link: string | null;
+   531→   531→  altText: string | null;
+   532→   532→  sortOrder: number;
+   533→   533→  isActive: boolean;
+   534→   534→  target: string;
+   535→   535→}
+   536→   536→
+   537→   537→export interface Menu {
+   538→   538→  id: string;
+   539→   539→  name: string;
+   540→   540→  location: string;
+   541→   541→  isActive: boolean;
+   542→   542→  items: MenuItem[];
+   543→   543→  createdAt: string;
+   544→   544→}
+   545→   545→
+   546→   546→export interface MenuItem {
+   547→   547→  id: string;
+   548→   548→  menuId: string;
+   549→   549→  parentId: string | null;
+   550→   550→  label: string;
+   551→   551→  url: string | null;
+   552→   552→  target: string;
+   553→   553→  icon: string | null;
+   554→   554→  sortOrder: number;
+   555→   555→  isActive: boolean;
+   556→   556→  children?: MenuItem[];
+   557→   557→}
+   558→   558→
+   559→   559→// ============ MARKETING TYPES ============
+   560→   560→
+   561→   561→export interface Referral {
+   562→   562→  id: string;
+   563→   563→  referrerId: string;
+   564→   564→  referredId: string;
+   565→   565→  code: string;
+   566→   566→  rewardType: string;
+   567→   567→  rewardAmount: number;
+   568→   568→  status: string;
+   569→   569→  completedAt: string | null;
+   570→   570→  referrer?: User;
+   571→   571→  referred?: User;
+   572→   572→  createdAt: string;
+   573→   573→}
+   574→   574→
+   575→   575→export interface LoyaltyTransaction {
+   576→   576→  id: string;
+   577→   577→  userId: string;
+   578→   578→  points: number;
+   579→   579→  type: string;
+   580→   580→  reason: string;
+   581→   581→  referenceId: string | null;
+   582→   582→  createdAt: string;
+   583→   583→}
+   584→   584→
+   585→   585→export interface Affiliate {
+   586→   586→  id: string;
+   587→   587→  userId: string;
+   588→   588→  code: string;
+   589→   589→  commissionRate: number;
+   590→   590→  balance: number;
+   591→   591→  totalEarnings: number;
+   592→   592→  totalClicks: number;
+   593→   593→  totalConversions: number;
+   594→   594→  status: string;
+   595→   595→  createdAt: string;
+   596→   596→}
+   597→   597→
+   598→   598→export interface EmailCampaign {
+   599→   599→  id: string;
+   600→   600→  name: string;
+   601→   601→  subject: string;
+   602→   602→  body: string;
+   603→   603→  type: string;
+   604→   604→  status: string;
+   605→   605→  targetGroup: string | null;
+   606→   606→  scheduledAt: string | null;
+   607→   607→  sentAt: string | null;
+   608→   608→  totalSent: number;
+   609→   609→  totalOpened: number;
+   610→   610→  totalClicked: number;
+   611→   611→  totalBounced: number;
+   612→   612→  createdAt: string;
+   613→   613→}
+   614→   614→
+   615→   615→// ============ SUPPORT TYPES ============
+   616→   616→
+   617→   617→export interface SupportTicket {
+   618→   618→  id: string;
+   619→   619→  userId: string;
+   620→   620→  subject: string;
+   621→   621→  category: string | null;
+   622→   622→  priority: string;
+   623→   623→  status: string;
+   624→   624→  replies: TicketReply[];
+   625→   625→  user?: User;
+   626→   626→  createdAt: string;
+   627→   627→  updatedAt: string;
+   628→   628→}
+   629→   629→
+   630→   630→export interface TicketReply {
+   631→   631→  id: string;
+   632→   632→  ticketId: string;
+   633→   633→  userId: string | null;
+   634→   634→  isAdmin: boolean;
+   635→   635→  message: string;
+   636→   636→  attachments: string[];
+   637→   637→  createdAt: string;
+   638→   638→}
+   639→   639→
+   640→   640→export interface Faq {
+   641→   641→  id: string;
+   642→   642→  question: string;
+   643→   643→  answer: string;
+   644→   644→  category: string | null;
+   645→   645→  sortOrder: number;
+   646→   646→  isActive: boolean;
+   647→   647→}
+   648→   648→
+   649→   649→export interface KnowledgeBaseArticle {
+   650→   650→  id: string;
+   651→   651→  title: string;
+   652→   652→  slug: string;
+   653→   653→  content: string;
+   654→   654→  category: string | null;
+   655→   655→  tags: string[];
+   656→   656→  viewCount: number;
+   657→   657→  helpfulCount: number;
+   658→   658→  isActive: boolean;
+   659→   659→  createdAt: string;
+   660→   660→}
+   661→   661→
+   662→   662→export interface ChatConversation {
+   663→   663→  id: string;
+   664→   664→  userId: string;
+   665→   665→  agentId: string | null;
+   666→   666→  status: string;
+   667→   667→  subject: string | null;
+   668→   668→  messages: ChatMessage[];
+   669→   669→  createdAt: string;
+   670→   670→}
+   671→   671→
+   672→   672→export interface ChatMessage {
+   673→   673→  id: string;
+   674→   674→  conversationId: string;
+   675→   675→  senderId: string | null;
+   676→   676→  senderType: string;
+   677→   677→  message: string;
+   678→   678→  attachments: string[];
+   679→   679→  isRead: boolean;
+   680→   680→  createdAt: string;
+   681→   681→}
+   682→   682→
+   683→   683→// ============ AI TYPES ============
+   684→   684→
+   685→   685→export interface AiGenerationLog {
+   686→   686→  id: string;
+   687→   687→  userId: string | null;
+   688→   688→  type: string;
+   689→   689→  input: any;
+   690→   690→  output: any;
+   691→   691→  model: string | null;
+   692→   692→  tokensUsed: number | null;
+   693→   693→  cost: number | null;
+   694→   694→  createdAt: string;
+   695→   695→}
+   696→   696→
+   697→   697→// ============ AUDIT & SECURITY TYPES ============
+   698→   698→
+   699→   699→export interface AuditLog {
+   700→   700→  id: string;
+   701→   701→  userId: string | null;
+   702→   702→  action: string;
+   703→   703→  entity: string | null;
+   704→   704→  entityId: string | null;
+   705→   705→  oldValues: any;
+   706→   706→  newValues: any;
+   707→   707→  ip: string | null;
+   708→   708→  userAgent: string | null;
+   709→   709→  user?: User;
+   710→   710→  createdAt: string;
+   711→   711→}
+   712→   712→
+   713→   713→export interface SecurityEvent {
+   714→   714→  id: string;
+   715→   715→  type: string;
+   716→   716→  severity: string;
+   717→   717→  ip: string | null;
+   718→   718→  userId: string | null;
+   719→   719→  details: any;
+   720→   720→  resolved: boolean;
+   721→   721→  createdAt: string;
+   722→   722→}
+   723→   723→
+   724→   724→// ============ PHASE 6: PRODUCTION LAUNCH & COMMERCIALIZATION ============
+   725→   725→
+   726→   726→export interface PricingPlan {
+   727→   727→  id: string;
+   728→   728→  name: string;
+   729→   729→  displayName: string;
+   730→   730→  description: string | null;
+   731→   731→  price: number;
+   732→   732→  annualPrice: number | null;
+   733→   733→  currency: string;
+   734→   734→  billingCycle: string;
+   735→   735→  trialDays: number;
+   736→   736→  features: string; // JSON
+   737→   737→  limits: string; // JSON
+   738→   738→  addons: string | null; // JSON
+   739→   739→  isPublic: boolean;
+   740→   740→  sortOrder: number;
+   741→   741→  status: string;
+   742→   742→  createdAt: string;
+   743→   743→  updatedAt: string;
+   744→   744→}
+   745→   745→
+   746→   746→export interface FeatureGate {
+   747→   747→  id: string;
+   748→   748→  featureKey: string;
+   749→   749→  name: string;
+   750→   750→  description: string | null;
+   751→   751→  category: string;
+   752→   752→  minPlan: string;
+   753→   753→  addonsOnly: boolean;
+   754→   754→  addonPrice: number | null;
+   755→   755→  isActive: boolean;
+   756→   756→  createdAt: string;
+   757→   757→  updatedAt: string;
+   758→   758→}
+   759→   759→
+   760→   760→export interface SubscriptionAddOn {
+   761→   761→  id: string;
+   762→   762→  name: string;
+   763→   763→  slug: string;
+   764→   764→  description: string | null;
+   765→   765→  category: string;
+   766→   766→  price: number;
+   767→   767→  unit: string;
+   768→   768→  limits: string; // JSON
+   769→   769→  isActive: boolean;
+   770→   770→  createdAt: string;
+   771→   771→  updatedAt: string;
+   772→   772→}
+   773→   773→
+   774→   774→export interface SubscriptionCoupon {
+   775→   775→  id: string;
+   776→   776→  code: string;
+   777→   777→  description: string | null;
+   778→   778→  discountType: string;
+   779→   779→  discountValue: number;
+   780→   780→  maxRedemptions: number | null;
+   781→   781→  redemptionCount: number;
+   782→   782→  validFrom: string;
+   783→   783→  validUntil: string | null;
+   784→   784→  applicablePlans: string | null;
+   785→   785→  isActive: boolean;
+   786→   786→  createdAt: string;
+   787→   787→  updatedAt: string;
+   788→   788→}
+   789→   789→
+   790→   790→export interface AcquisitionChannel {
+   791→   791→  id: string;
+   792→   792→  name: string;
+   793→   793→  type: string;
+   794→   794→  source: string | null;
+   795→   795→  medium: string | null;
+   796→   796→  campaign: string | null;
+   797→   797→  visitors: number;
+   798→   798→  signups: number;
+   799→   799→  conversions: number;
+   800→   800→  revenue: number;
+   801→   801→  cost: number;
+   802→   802→  createdAt: string;
+   803→   803→  updatedAt: string;
+   804→   804→}
+   805→   805→
+   806→   806→export interface ReferralProgram {
+   807→   807→  id: string;
+   808→   808→  name: string;
+   809→   809→  description: string | null;
+   810→   810→  rewardType: string;
+   811→   811→  rewardAmount: number;
+   812→   812→  rewardCurrency: string;
+   813→   813→  maxRewards: number | null;
+   814→   814→  isMultiLevel: boolean;
+   815→   815→  levels: string | null;
+   816→   816→  isActive: boolean;
+   817→   817→  createdAt: string;
+   818→   818→  updatedAt: string;
+   819→   819→}
+   820→   820→
+   821→   821→export interface OnboardingWizard {
+   822→   822→  id: string;
+   823→   823→  userId: string;
+   824→   824→  tenantId: string | null;
+   825→   825→  currentStep: number;
+   826→   826→  totalSteps: number;
+   827→   827→  storeName: string | null;
+   828→   828→  storeCategory: string | null;
+   829→   829→  templateId: string | null;
+   830→   830→  importedFrom: string | null;
+   831→   831→  importStatus: string | null;
+   832→   832→  completionScore: number;
+   833→   833→  steps: string; // JSON
+   834→   834→  completedAt: string | null;
+   835→   835→  createdAt: string;
+   836→   836→  updatedAt: string;
+   837→   837→}
+   838→   838→
+   839→   839→export interface SupportSLA {
+   840→   840→  id: string;
+   841→   841→  planName: string;
+   842→   842→  responseTimeHrs: number;
+   843→   843→  resolutionTimeHrs: number;
+   844→   844→  priority: string;
+   845→   845→  channels: string; // JSON
+   846→   846→  isActive: boolean;
+   847→   847→  createdAt: string;
+   848→   848→  updatedAt: string;
+   849→   849→}
+   850→   850→
+   851→   851→export interface SupportTicketPhase6 {
+   852→   852→  id: string;
+   853→   853→  ticketNumber: string;
+   854→   854→  subject: string;
+   855→   855→  description: string;
+   856→   856→  category: string;
+   857→   857→  priority: string;
+   858→   858→  status: string;
+   859→   859→  slaDeadline: string | null;
+   860→   860→  assignedTo: string | null;
+   861→   861→  userId: string;
+   862→   862→  tenantId: string | null;
+   863→   863→  tags: string | null;
+   864→   864→  aiSuggested: boolean;
+   865→   865→  aiResponse: string | null;
+   866→   866→  satisfaction: number | null;
+   867→   867→  firstResponseAt: string | null;
+   868→   868→  resolvedAt: string | null;
+   869→   869→  replies: TicketReplyPhase6[];
+   870→   870→  createdAt: string;
+   871→   871→  updatedAt: string;
+   872→   872→}
+   873→   873→
+   874→   874→export interface TicketReplyPhase6 {
+   875→   875→  id: string;
+   876→   876→  ticketId: string;
+   877→   877→  userId: string;
+   878→   878→  isAgent: boolean;
+   879→   879→  content: string;
+   880→   880→  attachments: string | null;
+   881→   881→  isAiGenerated: boolean;
+   882→   882→  createdAt: string;
+   883→   883→  updatedAt: string;
+   884→   884→}
+   885→   885→
+   886→   886→export interface KnowledgeBaseCategoryPhase6 {
+   887→   887→  id: string;
+   888→   888→  name: string;
+   889→   889→  slug: string;
+   890→   890→  description: string | null;
+   891→   891→  icon: string | null;
+   892→   892→  sortOrder: number;
+   893→   893→  isActive: boolean;
+   894→   894→  articles: KnowledgeBaseArticlePhase6[];
+   895→   895→  createdAt: string;
+   896→   896→  updatedAt: string;
+   897→   897→}
+   898→   898→
+   899→   899→export interface KnowledgeBaseArticlePhase6 {
+   900→   900→  id: string;
+   901→   901→  categoryId: string;
+   902→   902→  title: string;
+   903→   903→  slug: string;
+   904→   904→  content: string;
+   905→   905→  excerpt: string | null;
+   906→   906→  authorId: string | null;
+   907→   907→  tags: string | null;
+   908→   908→  views: number;
+   909→   909→  helpfulYes: number;
+   910→   910→  helpfulNo: number;
+   911→   911→  isPublic: boolean;
+   912→   912→  status: string;
+   913→   913→  createdAt: string;
+   914→   914→  updatedAt: string;
+   915→   915→}
+   916→   916→
+   917→   917→export interface SalesLead {
+   918→   918→  id: string;
+   919→   919→  companyName: string;
+   920→   920→  contactName: string;
+   921→   921→  contactEmail: string;
+   922→   922→  contactPhone: string | null;
+   923→   923→  source: string;
+   924→   924→  estimatedValue: number;
+   925→   925→  currency: string;
+   926→   926→  stage: string;
+   927→   927→  probability: number;
+   928→   928→  assignedTo: string | null;
+   929→   929→  notes: string | null;
+   930→   930→  nextFollowUp: string | null;
+   931→   931→  lostReason: string | null;
+   932→   932→  demoScheduledAt: string | null;
+   933→   933→  createdAt: string;
+   934→   934→  updatedAt: string;
+   935→   935→}
+   936→   936→
+   937→   937→export interface SalesCommission {
+   938→   938→  id: string;
+   939→   939→  userId: string;
+   940→   940→  leadId: string | null;
+   941→   941→  amount: number;
+   942→   942→  currency: string;
+   943→   943→  rate: number;
+   944→   944→  status: string;
+   945→   945→  paidAt: string | null;
+   946→   946→  createdAt: string;
+   947→   947→  updatedAt: string;
+   948→   948→}
+   949→   949→
+   950→   950→export interface EnterpriseContract {
+   951→   951→  id: string;
+   952→   952→  leadId: string | null;
+   953→   953→  tenantId: string | null;
+   954→   954→  contractNumber: string;
+   955→   955→  value: number;
+   956→   956→  currency: string;
+   957→   957→  duration: number;
+   958→   958→  startDate: string;
+   959→   959→  endDate: string;
+   960→   960→  terms: string | null;
+   961→   961→  status: string;
+   962→   962→  signedBy: string | null;
+   963→   963→  signedAt: string | null;
+   964→   964→  createdAt: string;
+   965→   965→  updatedAt: string;
+   966→   966→}
+   967→   967→
+   968→   968→export interface ComplianceRecord {
+   969→   969→  id: string;
+   970→   970→  type: string;
+   971→   971→  userId: string | null;
+   972→   972→  tenantId: string | null;
+   973→   973→  status: string;
+   974→   974→  details: string | null;
+   975→   975→  requestDate: string;
+   976→   976→  completionDate: string | null;
+   977→   977→  verifiedBy: string | null;
+   978→   978→  createdAt: string;
+   979→   979→  updatedAt: string;
+   980→   980→}
+   981→   981→
+   982→   982→export interface CookieConsentRecord {
+   983→   983→  id: string;
+   984→   984→  userId: string | null;
+   985→   985→  sessionId: string | null;
+   986→   986→  preferences: string;
+   987→   987→  ip: string | null;
+   988→   988→  userAgent: string | null;
+   989→   989→  consentGiven: boolean;
+   990→   990→  createdAt: string;
+   991→   991→  updatedAt: string;
+   992→   992→}
+   993→   993→
+   994→   994→export interface DataExportRequest {
+   995→   995→  id: string;
+   996→   996→  userId: string;
+   997→   997→  type: string;
+   998→   998→  format: string;
+   999→   999→  status: string;
+  1000→  1000→  downloadUrl: string | null;
+  1001→  1001→  expiresAt: string | null;
+  1002→  1002→  fileSize: number | null;
+  1003→  1003→  createdAt: string;
+  1004→  1004→  updatedAt: string;
+  1005→  1005→}
+  1006→  1006→
+  1007→  1007→export interface PrivacyPolicyRecord {
+  1008→  1008→  id: string;
+  1009→  1009→  version: string;
+  1010→  1010→  content: string;
+  1011→  1011→  isActive: boolean;
+  1012→  1012→  effectiveDate: string;
+  1013→  1013→  createdAt: string;
+  1014→  1014→  updatedAt: string;
+  1015→  1015→}
+  1016→  1016→
+  1017→  1017→export interface TermsOfServiceRecord {
+  1018→  1018→  id: string;
+  1019→  1019→  version: string;
+  1020→  1020→  content: string;
+  1021→  1021→  isActive: boolean;
+  1022→  1022→  effectiveDate: string;
+  1023→  1023→  createdAt: string;
+  1024→  1024→  updatedAt: string;
+  1025→  1025→}
+  1026→  1026→
+  1027→  1027→export interface RegionConfig {
+  1028→  1028→  id: string;
+  1029→  1029→  regionCode: string;
+  1030→  1030→  regionName: string;
+  1031→  1031→  languages: string;
+  1032→  1032→  currencies: string;
+  1033→  1033→  paymentMethods: string;
+  1034→  1034→  taxEngine: string | null;
+  1035→  1035→  features: string | null;
+  1036→  1036→  complianceRules: string | null;
+  1037→  1037→  isActive: boolean;
+  1038→  1038→  createdAt: string;
+  1039→  1039→  updatedAt: string;
+  1040→  1040→}
+  1041→  1041→
+  1042→  1042→export interface DisasterRecoveryConfig {
+  1043→  1043→  id: string;
+  1044→  1044→  name: string;
+  1045→  1045→  rpo: number;
+  1046→  1046→  rto: number;
+  1047→  1047→  strategy: string;
+  1048→  1048→  backupFrequency: number;
+  1049→  1049→  backupRetention: number;
+  1050→  1050→  lastBackupAt: string | null;
+  1051→  1051→  lastTestAt: string | null;
+  1052→  1052→  testResult: string | null;
+  1053→  1053→  isActive: boolean;
+  1054→  1054→  createdAt: string;
+  1055→  1055→  updatedAt: string;
+  1056→  1056→}
+  1057→  1057→
+  1058→  1058→export interface CircuitBreakerRecord {
+  1059→  1059→  id: string;
+  1060→  1060→  serviceName: string;
+  1061→  1061→  failureThreshold: number;
+  1062→  1062→  resetTimeout: number;
+  1063→  1063→  halfOpenRequests: number;
+  1064→  1064→  state: string;
+  1065→  1065→  failureCount: number;
+  1066→  1066→  successCount: number;
+  1067→  1067→  lastFailureAt: string | null;
+  1068→  1068→  lastStateChange: string | null;
+  1069→  1069→  createdAt: string;
+  1070→  1070→  updatedAt: string;
+  1071→  1071→}
+  1072→  1072→
+  1073→  1073→export interface RevenueSnapshot {
+  1074→  1074→  id: string;
+  1075→  1075→  date: string;
+  1076→  1076→  mrr: number;
+  1077→  1077→  arr: number;
+  1078→  1078→  newMrr: number;
+  1079→  1079→  expansionMrr: number;
+  1080→  1080→  churnedMrr: number;
+  1081→  1081→  contractionMrr: number;
+  1082→  1082→  totalRevenue: number;
+  1083→  1083→  totalExpenses: number;
+  1084→  1084→  grossMargin: number;
+  1085→  1085→  netMargin: number;
+  1086→  1086→  tenantCount: number;
+  1087→  1087→  activeTenants: number;
+  1088→  1088→  churnRate: number;
+  1089→  1089→  region: string;
+  1090→  1090→  createdAt: string;
+  1091→  1091→  updatedAt: string;
+  1092→  1092→}
+  1093→  1093→
+  1094→  1094→export interface ExpenseRecord {
+  1095→  1095→  id: string;
+  1096→  1096→  category: string;
+  1097→  1097→  description: string;
+  1098→  1098→  amount: number;
+  1099→  1099→  currency: string;
+  1100→  1100→  date: string;
+  1101→  1101→  recurring: boolean;
+  1102→  1102→  frequency: string | null;
+  1103→  1103→  vendor: string | null;
+  1104→  1104→  createdAt: string;
+  1105→  1105→  updatedAt: string;
+  1106→  1106→}
+  1107→  1107→
+  1108→  1108→export interface CohortAnalysis {
+  1109→  1109→  id: string;
+  1110→  1110→  cohortMonth: string;
+  1111→  1111→  cohortSize: number;
+  1112→  1112→  period: number;
+  1113→  1113→  activeUsers: number;
+  1114→  1114→  retentionRate: number;
+  1115→  1115→  revenue: number;
+  1116→  1116→  churned: number;
+  1117→  1117→  createdAt: string;
+  1118→  1118→  updatedAt: string;
+  1119→  1119→}
+  1120→  1120→
+  1121→  1121→export interface ActivationFunnelStep {
+  1122→  1122→  id: string;
+  1123→  1123→  stepName: string;
+  1124→  1124→  stepOrder: number;
+  1125→  1125→  users: number;
+  1126→  1126→  dropoff: number;
+  1127→  1127→  conversionRate: number;
+  1128→  1128→  avgTimeToComplete: number | null;
+  1129→  1129→  createdAt: string;
+  1130→  1130→  updatedAt: string;
+  1131→  1131→}
+  1132→  1132→
+  1133→  1133→export interface FeatureUsage {
+  1134→  1134→  id: string;
+  1135→  1135→  featureKey: string;
+  1136→  1136→  userId: string | null;
+  1137→  1137→  tenantId: string | null;
+  1138→  1138→  action: string;
+  1139→  1139→  count: number;
+  1140→  1140→  date: string;
+  1141→  1141→  createdAt: string;
+  1142→  1142→  updatedAt: string;
+  1143→  1143→}
+  1144→  1144→
+  1145→  1145→export interface GoLiveChecklist {
+  1146→  1146→  id: string;
+  1147→  1147→  category: string;
+  1148→  1148→  item: string;
+  1149→  1149→  description: string | null;
+  1150→  1150→  status: string;
+  1151→  1151→  validatedAt: string | null;
+  1152→  1152→  validatedBy: string | null;
+  1153→  1153→  notes: string | null;
+  1154→  1154→  createdAt: string;
+  1155→  1155→  updatedAt: string;
+  1156→  1156→}
+  1157→  1157→
+  1158→  1158→export interface SecurityAuditResult {
+  1159→  1159→  id: string;
+  1160→  1160→  testType: string;
+  1161→  1161→  status: string;
+  1162→  1162→  severity: string | null;
+  1163→  1163→  description: string;
+  1164→  1164→  remediation: string | null;
+  1165→  1165→  testedAt: string | null;
+  1166→  1166→  testedBy: string | null;
+  1167→  1167→  createdAt: string;
+  1168→  1168→  updatedAt: string;
+  1169→  1169→}
+  1170→  1170→

@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
 
     // Verify payment based on method
     let isVerified = false;
-    let verifiedGatewayRef = gatewayRef;
+    const verifiedGatewayRef: string | undefined = gatewayRef ?? undefined;
 
     switch (method || payment.method) {
       case 'bkash': {
@@ -76,30 +76,36 @@ export async function POST(request: NextRequest) {
       });
 
       // Update order payment status
-      await db.order.update({
-        where: { id: payment.orderId },
-        data: {
-          paymentStatus: 'paid',
-          paidAt: new Date(),
-          transactionId: verifiedGatewayRef || paymentId,
-        },
-      });
+      if (payment.orderId) {
+        await db.order.update({
+          where: { id: payment.orderId },
+          data: {
+            paymentStatus: 'paid',
+            paidAt: new Date(),
+            transactionId: verifiedGatewayRef ?? paymentId ?? undefined,
+          },
+        });
+      }
 
       // Create status history
-      await db.orderStatusHistory.create({
-        data: {
-          orderId: payment.orderId!,
-          status: 'confirmed',
-          comment: `Payment verified via ${payment.method}`,
-          updatedBy: 'system',
-        },
-      });
+      if (payment.orderId) {
+        await db.orderStatusHistory.create({
+          data: {
+            orderId: payment.orderId,
+            status: 'confirmed',
+            comment: `Payment verified via ${payment.method}`,
+            updatedBy: 'system',
+          },
+        });
+      }
 
       // Update order status to processing
-      await db.order.update({
-        where: { id: payment.orderId },
-        data: { status: 'processing' },
-      });
+      if (payment.orderId) {
+        await db.order.update({
+          where: { id: payment.orderId },
+          data: { status: 'processing' },
+        });
+      }
 
       return NextResponse.json({
         success: true,

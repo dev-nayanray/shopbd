@@ -1,0 +1,1239 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Building2,
+     5→  BookOpen,
+     6→  FileText,
+     7→  Receipt,
+     8→  PieChart,
+     9→  Calculator,
+    10→  Truck,
+    11→  Plus,
+    12→  Search,
+    13→  ArrowUpRight,
+    14→  ArrowDownRight,
+    15→  CheckCircle2,
+    16→  XCircle,
+    17→  Clock,
+    18→  RefreshCw,
+    19→  TrendingUp,
+    20→  TrendingDown,
+    21→  DollarSign,
+    22→  FolderTree,
+    23→  PenLine,
+    24→  Building,
+    25→  Landmark,
+    26→} from 'lucide-react';
+    27→import React, { useEffect, useState, useCallback } from 'react';
+    28→import { toast } from 'sonner';
+    29→import { Badge } from '@/components/ui/badge';
+    30→import { Button } from '@/components/ui/button';
+    31→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    32→import {
+    33→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    34→} from '@/components/ui/dialog';
+    35→import { Input } from '@/components/ui/input';
+    36→import { Label } from '@/components/ui/label';
+    37→import { Progress } from '@/components/ui/progress';
+    38→import {
+    39→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    40→} from '@/components/ui/select';
+    41→import { Separator } from '@/components/ui/separator';
+    42→import { Skeleton } from '@/components/ui/skeleton';
+    43→import {
+    44→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    45→} from '@/components/ui/table';
+    46→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    47→import { Textarea } from '@/components/ui/textarea';
+    48→import { useUIStore } from '@/stores/ui-store';
+    49→
+    50→type ErpTab = 'dashboard' | 'chart-of-accounts' | 'journal-entries' | 'vendor-bills' | 'cost-centers' | 'financial-statements' | 'assets';
+    51→
+    52→interface ChartOfAccount {
+    53→  id: string;
+    54→  code: string;
+    55→  name: string;
+    56→  type: string;
+    57→  subType: string | null;
+    58→  parentId: string | null;
+    59→  isSystem: boolean;
+    60→  isActive: boolean;
+    61→  balance: number;
+    62→}
+    63→
+    64→interface JournalEntry {
+    65→  id: string;
+    66→  entryNumber: string;
+    67→  date: string;
+    68→  description: string;
+    69→  reference: string | null;
+    70→  status: string;
+    71→  totalDebit: number;
+    72→  totalCredit: number;
+    73→  postedAt: string | null;
+    74→  lines: JournalLine[];
+    75→  createdAt: string;
+    76→}
+    77→
+    78→interface JournalLine {
+    79→  id: string;
+    80→  accountId: string;
+    81→  debit: number;
+    82→  credit: number;
+    83→  description: string | null;
+    84→  costCenter: string | null;
+    85→  account: { id: string; code: string; name: string; type: string };
+    86→}
+    87→
+    88→interface VendorBill {
+    89→  id: string;
+    90→  billNumber: string;
+    91→  vendorId: string | null;
+    92→  billDate: string;
+    93→  dueDate: string;
+    94→  subtotal: number;
+    95→  taxAmount: number;
+    96→  totalAmount: number;
+    97→  status: string;
+    98→  paidAmount: number;
+    99→  paidAt: string | null;
+   100→}
+   101→
+   102→interface CostCenter {
+   103→  id: string;
+   104→  code: string;
+   105→  name: string;
+   106→  type: string;
+   107→  parentId: string | null;
+   108→  budget: number;
+   109→  isActive: boolean;
+   110→}
+   111→
+   112→interface Asset {
+   113→  id: string;
+   114→  name: string;
+   115→  category: string;
+   116→  purchaseDate: string;
+   117→  purchaseCost: number;
+   118→  currentValue: number;
+   119→  depreciationRate: number;
+   120→  usefulLifeYears: number;
+   121→  location: string | null;
+   122→  status: string;
+   123→  annualDepreciation?: number;
+   124→  totalDepreciation?: number;
+   125→  bookValue?: number;
+   126→}
+   127→
+   128→const ACCOUNT_TYPE_LABELS: Record<string, string> = {
+   129→  asset: 'Assets',
+   130→  liability: 'Liabilities',
+   131→  equity: 'Equity',
+   132→  revenue: 'Revenue',
+   133→  expense: 'Expenses',
+   134→};
+   135→
+   136→const ACCOUNT_TYPE_COLORS: Record<string, string> = {
+   137→  asset: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
+   138→  liability: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
+   139→  equity: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
+   140→  revenue: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300',
+   141→  expense: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+   142→};
+   143→
+   144→const BILL_STATUS_COLORS: Record<string, string> = {
+   145→  pending: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+   146→  approved: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
+   147→  paid: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300',
+   148→  overdue: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
+   149→  cancelled: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+   150→};
+   151→
+   152→const ASSET_CATEGORY_LABELS: Record<string, string> = {
+   153→  it_equipment: 'IT Equipment',
+   154→  furniture: 'Furniture',
+   155→  vehicle: 'Vehicle',
+   156→  machinery: 'Machinery',
+   157→};
+   158→
+   159→function formatCurrency(amount: number) {
+   160→  return new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(amount);
+   161→}
+   162→
+   163→function formatDate(dateStr: string | null) {
+   164→  if (!dateStr) return '—';
+   165→  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+   166→}
+   167→
+   168→export function AdminErp() {
+   169→  const { adminSection, setAdminSection } = useUIStore();
+   170→  const [activeTab, setActiveTab] = useState<ErpTab>('dashboard');
+   171→  const [loading, setLoading] = useState(true);
+   172→
+   173→  // Accounts state
+   174→  const [accounts, setAccounts] = useState<ChartOfAccount[]>([]);
+   175→  const [accountTypeFilter, setAccountTypeFilter] = useState('');
+   176→  const [showCreateAccount, setShowCreateAccount] = useState(false);
+   177→  const [newAccount, setNewAccount] = useState({ code: '', name: '', type: 'asset', subType: '' });
+   178→
+   179→  // Journal entries state
+   180→  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
+   181→  const [jeStatusFilter, setJeStatusFilter] = useState('');
+   182→  const [jePage, setJePage] = useState(1);
+   183→  const [jeTotal, setJeTotal] = useState(0);
+   184→  const [showCreateJE, setShowCreateJE] = useState(false);
+   185→  const [newJE, setNewJE] = useState({ date: '', description: '', reference: '', lines: [{ accountId: '', debit: 0, credit: 0, description: '' }] });
+   186→
+   187→  // Vendor bills state
+   188→  const [vendorBills, setVendorBills] = useState<VendorBill[]>([]);
+   189→  const [billStatusFilter, setBillStatusFilter] = useState('');
+   190→  const [billSummary, setBillSummary] = useState<{ status: string; _sum: { totalAmount: number }; _count: number }[]>([]);
+   191→  const [showCreateBill, setShowCreateBill] = useState(false);
+   192→  const [newBill, setNewBill] = useState({ billNumber: '', vendorId: '', billDate: '', dueDate: '', subtotal: 0, taxAmount: 0, totalAmount: 0 });
+   193→
+   194→  // Cost centers state
+   195→  const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
+   196→  const [showCreateCostCenter, setShowCreateCostCenter] = useState(false);
+   197→  const [newCostCenter, setNewCostCenter] = useState({ code: '', name: '', type: 'department', budget: 0 });
+   198→
+   199→  // Financial statements state
+   200→  const [finStatementType, setFinStatementType] = useState('balance_sheet');
+   201→  const [finPeriodStart, setFinPeriodStart] = useState('');
+   202→  const [finPeriodEnd, setFinPeriodEnd] = useState('');
+   203→  const [finData, setFinData] = useState<any>(null);
+   204→  const [finLoading, setFinLoading] = useState(false);
+   205→
+   206→  // Assets state
+   207→  const [assets, setAssets] = useState<Asset[]>([]);
+   208→  const [assetCategoryFilter, setAssetCategoryFilter] = useState('');
+   209→  const [assetsSummary, setAssetsSummary] = useState({ totalPurchaseCost: 0, totalCurrentValue: 0, totalAssets: 0, activeAssets: 0 });
+   210→  const [showCreateAsset, setShowCreateAsset] = useState(false);
+   211→  const [newAsset, setNewAsset] = useState({ name: '', category: 'it_equipment', purchaseDate: '', purchaseCost: 0, depreciationRate: 20, usefulLifeYears: 5, location: '' });
+   212→
+   213→  // Dashboard stats
+   214→  const [dashStats, setDashStats] = useState({ totalAccounts: 0, draftEntries: 0, pendingBills: 0, totalAssets: 0, totalAssetValue: 0, totalRevenue: 0, totalExpenses: 0 });
+   215→
+   216→  const fetchAccounts = useCallback(async () => {
+   217→    try {
+   218→      const params = new URLSearchParams();
+   219→      if (accountTypeFilter) params.set('type', accountTypeFilter);
+   220→      const res = await fetch(`/api/erp/accounts?${params}`);
+   221→      const data = await res.json();
+   222→      setAccounts(data.accounts || []);
+   223→    } catch (err) { console.error('Fetch accounts error:', err); }
+   224→  }, [accountTypeFilter]);
+   225→
+   226→  const fetchJournalEntries = useCallback(async () => {
+   227→    try {
+   228→      const params = new URLSearchParams({ page: String(jePage), limit: '20' });
+   229→      if (jeStatusFilter) params.set('status', jeStatusFilter);
+   230→      const res = await fetch(`/api/erp/journal-entries?${params}`);
+   231→      const data = await res.json();
+   232→      setJournalEntries(data.entries || []);
+   233→      setJeTotal(data.total || 0);
+   234→    } catch (err) { console.error('Fetch journal entries error:', err); }
+   235→  }, [jePage, jeStatusFilter]);
+   236→
+   237→  const fetchVendorBills = useCallback(async () => {
+   238→    try {
+   239→      const params = new URLSearchParams({ limit: '50' });
+   240→      if (billStatusFilter) params.set('status', billStatusFilter);
+   241→      const res = await fetch(`/api/erp/vendor-bills?${params}`);
+   242→      const data = await res.json();
+   243→      setVendorBills(data.bills || []);
+   244→      setBillSummary(data.summary || []);
+   245→    } catch (err) { console.error('Fetch vendor bills error:', err); }
+   246→  }, [billStatusFilter]);
+   247→
+   248→  const fetchCostCenters = useCallback(async () => {
+   249→    try {
+   250→      const res = await fetch('/api/erp/cost-centers');
+   251→      const data = await res.json();
+   252→      setCostCenters(data.costCenters || []);
+   253→    } catch (err) { console.error('Fetch cost centers error:', err); }
+   254→  }, []);
+   255→
+   256→  const fetchAssets = useCallback(async () => {
+   257→    try {
+   258→      const params = new URLSearchParams();
+   259→      if (assetCategoryFilter) params.set('category', assetCategoryFilter);
+   260→      const res = await fetch(`/api/erp/assets?${params}`);
+   261→      const data = await res.json();
+   262→      setAssets(data.assets || []);
+   263→      setAssetsSummary(data.summary || { totalPurchaseCost: 0, totalCurrentValue: 0, totalAssets: 0, activeAssets: 0 });
+   264→    } catch (err) { console.error('Fetch assets error:', err); }
+   265→  }, [assetCategoryFilter]);
+   266→
+   267→  const fetchDashboardStats = useCallback(async () => {
+   268→    try {
+   269→      const [accRes, jeRes, billsRes, assetsRes] = await Promise.all([
+   270→        fetch('/api/erp/accounts'),
+   271→        fetch('/api/erp/journal-entries?status=draft&limit=1'),
+   272→        fetch('/api/erp/vendor-bills?status=pending&limit=1'),
+   273→        fetch('/api/erp/assets'),
+   274→      ]);
+   275→      const accData = await accRes.json();
+   276→      const jeData = await jeRes.json();
+   277→      const billsData = await billsRes.json();
+   278→      const assetsData = await assetsRes.json();
+   279→
+   280→      const revenueAccs = (accData.accounts || []).filter((a: ChartOfAccount) => a.type === 'revenue');
+   281→      const expenseAccs = (accData.accounts || []).filter((a: ChartOfAccount) => a.type === 'expense');
+   282→
+   283→      setDashStats({
+   284→        totalAccounts: accData.total || 0,
+   285→        draftEntries: jeData.total || 0,
+   286→        pendingBills: billsData.total || 0,
+   287→        totalAssets: assetsData.summary?.totalAssets || 0,
+   288→        totalAssetValue: assetsData.summary?.totalPurchaseCost || 0,
+   289→        totalRevenue: revenueAccs.reduce((s: number, a: ChartOfAccount) => s + a.balance, 0),
+   290→        totalExpenses: expenseAccs.reduce((s: number, a: ChartOfAccount) => s + a.balance, 0),
+   291→      });
+   292→    } catch (err) { console.error('Fetch dashboard stats error:', err); }
+   293→  }, []);
+   294→
+   295→  // Map admin section to tab
+   296→  useEffect(() => {
+   297→    const sectionMap: Record<string, ErpTab> = {
+   298→      'erp': 'dashboard',
+   299→      'erp-dashboard': 'dashboard',
+   300→      'erp-chart-of-accounts': 'chart-of-accounts',
+   301→      'erp-journal-entries': 'journal-entries',
+   302→      'erp-vendor-bills': 'vendor-bills',
+   303→      'erp-cost-centers': 'cost-centers',
+   304→      'erp-financial-statements': 'financial-statements',
+   305→      'erp-assets': 'assets',
+   306→    };
+   307→    if (sectionMap[adminSection]) setActiveTab(sectionMap[adminSection]);
+   308→  }, [adminSection]);
+   309→
+   310→  useEffect(() => {
+   311→    setLoading(true);
+   312→    Promise.all([fetchDashboardStats(), fetchAccounts(), fetchJournalEntries(), fetchVendorBills(), fetchCostCenters(), fetchAssets()])
+   313→      .finally(() => setLoading(false));
+   314→  }, [fetchDashboardStats, fetchAccounts, fetchJournalEntries, fetchVendorBills, fetchCostCenters, fetchAssets]);
+   315→
+   316→  useEffect(() => { fetchJournalEntries(); }, [jeStatusFilter, jePage, fetchJournalEntries]);
+   317→  useEffect(() => { fetchVendorBills(); }, [billStatusFilter, fetchVendorBills]);
+   318→
+   319→  const handleCreateAccount = async () => {
+   320→    try {
+   321→      const res = await fetch('/api/erp/accounts', {
+   322→        method: 'POST',
+   323→        headers: { 'Content-Type': 'application/json' },
+   324→        body: JSON.stringify(newAccount),
+   325→      });
+   326→      if (res.ok) { toast.success('Account created'); setShowCreateAccount(false); setNewAccount({ code: '', name: '', type: 'asset', subType: '' }); fetchAccounts(); fetchDashboardStats(); }
+   327→      else toast.error('Failed to create account');
+   328→    } catch { toast.error('Error creating account'); }
+   329→  };
+   330→
+   331→  const handleCreateJournalEntry = async () => {
+   332→    try {
+   333→      const res = await fetch('/api/erp/journal-entries', {
+   334→        method: 'POST',
+   335→        headers: { 'Content-Type': 'application/json' },
+   336→        body: JSON.stringify(newJE),
+   337→      });
+   338→      const data = await res.json();
+   339→      if (res.ok) { toast.success('Journal entry created'); setShowCreateJE(false); setNewJE({ date: '', description: '', reference: '', lines: [{ accountId: '', debit: 0, credit: 0, description: '' }] }); fetchJournalEntries(); fetchDashboardStats(); }
+   340→      else { toast.error(data.error || 'Failed to create journal entry'); }
+   341→    } catch { toast.error('Error creating journal entry'); }
+   342→  };
+   343→
+   344→  const handlePostEntry = async (id: string) => {
+   345→    try {
+   346→      const res = await fetch(`/api/erp/journal-entries/${id}`, {
+   347→        method: 'PUT',
+   348→        headers: { 'Content-Type': 'application/json' },
+   349→        body: JSON.stringify({ action: 'post' }),
+   350→      });
+   351→      if (res.ok) { toast.success('Entry posted'); fetchJournalEntries(); fetchAccounts(); fetchDashboardStats(); }
+   352→      else { const data = await res.json(); toast.error(data.error || 'Failed to post entry'); }
+   353→    } catch { toast.error('Error posting entry'); }
+   354→  };
+   355→
+   356→  const handleReverseEntry = async (id: string) => {
+   357→    try {
+   358→      const res = await fetch(`/api/erp/journal-entries/${id}`, {
+   359→        method: 'PUT',
+   360→        headers: { 'Content-Type': 'application/json' },
+   361→        body: JSON.stringify({ action: 'reverse' }),
+   362→      });
+   363→      if (res.ok) { toast.success('Entry reversed'); fetchJournalEntries(); fetchAccounts(); fetchDashboardStats(); }
+   364→      else { const data = await res.json(); toast.error(data.error || 'Failed to reverse entry'); }
+   365→    } catch { toast.error('Error reversing entry'); }
+   366→  };
+   367→
+   368→  const handleCreateVendorBill = async () => {
+   369→    try {
+   370→      const res = await fetch('/api/erp/vendor-bills', {
+   371→        method: 'POST',
+   372→        headers: { 'Content-Type': 'application/json' },
+   373→        body: JSON.stringify(newBill),
+   374→      });
+   375→      if (res.ok) { toast.success('Vendor bill created'); setShowCreateBill(false); setNewBill({ billNumber: '', vendorId: '', billDate: '', dueDate: '', subtotal: 0, taxAmount: 0, totalAmount: 0 }); fetchVendorBills(); fetchDashboardStats(); }
+   376→      else toast.error('Failed to create vendor bill');
+   377→    } catch { toast.error('Error creating vendor bill'); }
+   378→  };
+   379→
+   380→  const handleCreateCostCenter = async () => {
+   381→    try {
+   382→      const res = await fetch('/api/erp/cost-centers', {
+   383→        method: 'POST',
+   384→        headers: { 'Content-Type': 'application/json' },
+   385→        body: JSON.stringify(newCostCenter),
+   386→      });
+   387→      if (res.ok) { toast.success('Cost center created'); setShowCreateCostCenter(false); setNewCostCenter({ code: '', name: '', type: 'department', budget: 0 }); fetchCostCenters(); }
+   388→      else toast.error('Failed to create cost center');
+   389→    } catch { toast.error('Error creating cost center'); }
+   390→  };
+   391→
+   392→  const handleGenerateStatement = async () => {
+   393→    if (!finPeriodStart || !finPeriodEnd) { toast.error('Please select a period'); return; }
+   394→    setFinLoading(true);
+   395→    try {
+   396→      const params = new URLSearchParams({ type: finStatementType, periodStart: finPeriodStart, periodEnd: finPeriodEnd });
+   397→      const res = await fetch(`/api/erp/financial-statements?${params}`);
+   398→      const data = await res.json();
+   399→      setFinData(data.data);
+   400→      toast.success('Financial statement generated');
+   401→    } catch { toast.error('Error generating statement'); }
+   402→    finally { setFinLoading(false); }
+   403→  };
+   404→
+   405→  const handleCreateAsset = async () => {
+   406→    try {
+   407→      const res = await fetch('/api/erp/assets', {
+   408→        method: 'POST',
+   409→        headers: { 'Content-Type': 'application/json' },
+   410→        body: JSON.stringify(newAsset),
+   411→      });
+   412→      if (res.ok) { toast.success('Asset created'); setShowCreateAsset(false); setNewAsset({ name: '', category: 'it_equipment', purchaseDate: '', purchaseCost: 0, depreciationRate: 20, usefulLifeYears: 5, location: '' }); fetchAssets(); fetchDashboardStats(); }
+   413→      else toast.error('Failed to create asset');
+   414→    } catch { toast.error('Error creating asset'); }
+   415→  };
+   416→
+   417→  const handleDepreciateAsset = async (id: string) => {
+   418→    try {
+   419→      const res = await fetch('/api/erp/assets', {
+   420→        method: 'PUT',
+   421→        headers: { 'Content-Type': 'application/json' },
+   422→        body: JSON.stringify({ id, action: 'calculate_depreciation' }),
+   423→      });
+   424→      if (res.ok) { toast.success('Depreciation calculated'); fetchAssets(); }
+   425→      else toast.error('Failed to calculate depreciation');
+   426→    } catch { toast.error('Error calculating depreciation'); }
+   427→  };
+   428→
+   429→  const addJELine = () => {
+   430→    setNewJE({ ...newJE, lines: [...newJE.lines, { accountId: '', debit: 0, credit: 0, description: '' }] });
+   431→  };
+   432→
+   433→  const removeJELine = (idx: number) => {
+   434→    setNewJE({ ...newJE, lines: newJE.lines.filter((_, i) => i !== idx) });
+   435→  };
+   436→
+   437→  const updateJELine = (idx: number, field: string, value: string | number) => {
+   438→    const lines = [...newJE.lines];
+   439→    lines[idx] = { ...lines[idx], [field]: value };
+   440→    setNewJE({ ...newJE, lines });
+   441→  };
+   442→
+   443→  if (loading) {
+   444→    return (
+   445→      <div className="p-6 space-y-4">
+   446→        <Skeleton className="h-8 w-48" />
+   447→        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+   448→          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28" />)}
+   449→        </div>
+   450→        <Skeleton className="h-96" />
+   451→      </div>
+   452→    );
+   453→  }
+   454→
+   455→  return (
+   456→    <div className="p-4 md:p-6 space-y-6">
+   457→      <div>
+   458→        <h1 className="text-2xl font-bold">ERP / Accounting</h1>
+   459→        <p className="text-sm text-muted-foreground">Chart of accounts, journal entries, billing, and financial statements</p>
+   460→      </div>
+   461→
+   462→      <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v as ErpTab); setAdminSection(`erp-${v}` as any); }}>
+   463→        <div className="overflow-x-auto">
+   464→          <TabsList className="grid w-full grid-cols-4 lg:grid-cols-7 min-w-max">
+   465→            <TabsTrigger value="dashboard" className="gap-1 text-xs"><PieChart className="size-3" /> Dashboard</TabsTrigger>
+   466→            <TabsTrigger value="chart-of-accounts" className="gap-1 text-xs"><FolderTree className="size-3" /> Accounts</TabsTrigger>
+   467→            <TabsTrigger value="journal-entries" className="gap-1 text-xs"><PenLine className="size-3" /> Journal</TabsTrigger>
+   468→            <TabsTrigger value="vendor-bills" className="gap-1 text-xs"><Receipt className="size-3" /> Bills</TabsTrigger>
+   469→            <TabsTrigger value="cost-centers" className="gap-1 text-xs"><Building className="size-3" /> Cost Centers</TabsTrigger>
+   470→            <TabsTrigger value="financial-statements" className="gap-1 text-xs"><Landmark className="size-3" /> Statements</TabsTrigger>
+   471→            <TabsTrigger value="assets" className="gap-1 text-xs"><Calculator className="size-3" /> Assets</TabsTrigger>
+   472→          </TabsList>
+   473→        </div>
+   474→
+   475→        {/* ============ DASHBOARD ============ */}
+   476→        <TabsContent value="dashboard" className="space-y-6 mt-4">
+   477→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   478→            <Card>
+   479→              <CardContent className="p-4">
+   480→                <div className="flex items-center gap-3">
+   481→                  <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
+   482→                    <BookOpen className="size-5 text-emerald-600" />
+   483→                  </div>
+   484→                  <div>
+   485→                    <p className="text-sm text-muted-foreground">Total Accounts</p>
+   486→                    <p className="text-2xl font-bold">{dashStats.totalAccounts}</p>
+   487→                  </div>
+   488→                </div>
+   489→              </CardContent>
+   490→            </Card>
+   491→            <Card>
+   492→              <CardContent className="p-4">
+   493→                <div className="flex items-center gap-3">
+   494→                  <div className="flex size-10 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/30">
+   495→                    <FileText className="size-5 text-amber-600" />
+   496→                  </div>
+   497→                  <div>
+   498→                    <p className="text-sm text-muted-foreground">Draft Entries</p>
+   499→                    <p className="text-2xl font-bold">{dashStats.draftEntries}</p>
+   500→                  </div>
+   501→                </div>
+   502→              </CardContent>
+   503→            </Card>
+   504→            <Card>
+   505→              <CardContent className="p-4">
+   506→                <div className="flex items-center gap-3">
+   507→                  <div className="flex size-10 items-center justify-center rounded-lg bg-red-100 dark:bg-red-900/30">
+   508→                    <Receipt className="size-5 text-red-600" />
+   509→                  </div>
+   510→                  <div>
+   511→                    <p className="text-sm text-muted-foreground">Pending Bills</p>
+   512→                    <p className="text-2xl font-bold">{dashStats.pendingBills}</p>
+   513→                  </div>
+   514→                </div>
+   515→              </CardContent>
+   516→            </Card>
+   517→            <Card>
+   518→              <CardContent className="p-4">
+   519→                <div className="flex items-center gap-3">
+   520→                  <div className="flex size-10 items-center justify-center rounded-lg bg-cyan-100 dark:bg-cyan-900/30">
+   521→                    <Calculator className="size-5 text-cyan-600" />
+   522→                  </div>
+   523→                  <div>
+   524→                    <p className="text-sm text-muted-foreground">Asset Value</p>
+   525→                    <p className="text-2xl font-bold">{formatCurrency(dashStats.totalAssetValue)}</p>
+   526→                  </div>
+   527→                </div>
+   528→              </CardContent>
+   529→            </Card>
+   530→          </div>
+   531→
+   532→          {/* Financial Overview */}
+   533→          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   534→            <Card>
+   535→              <CardHeader className="pb-3">
+   536→                <CardTitle className="text-lg">Revenue vs Expenses</CardTitle>
+   537→              </CardHeader>
+   538→              <CardContent className="space-y-4">
+   539→                <div>
+   540→                  <div className="flex justify-between mb-1">
+   541→                    <span className="text-sm font-medium">Total Revenue</span>
+   542→                    <span className="text-sm font-semibold text-emerald-600">{formatCurrency(dashStats.totalRevenue)}</span>
+   543→                  </div>
+   544→                  <Progress value={dashStats.totalRevenue > 0 ? 100 : 0} className="h-2" />
+   545→                </div>
+   546→                <div>
+   547→                  <div className="flex justify-between mb-1">
+   548→                    <span className="text-sm font-medium">Total Expenses</span>
+   549→                    <span className="text-sm font-semibold text-red-600">{formatCurrency(dashStats.totalExpenses)}</span>
+   550→                  </div>
+   551→                  <Progress value={dashStats.totalRevenue > 0 ? (dashStats.totalExpenses / dashStats.totalRevenue) * 100 : 0} className="h-2" />
+   552→                </div>
+   553→                <Separator />
+   554→                <div className="flex justify-between">
+   555→                  <span className="text-sm font-medium">Net Income</span>
+   556→                  <span className={`text-lg font-bold ${dashStats.totalRevenue - dashStats.totalExpenses >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+   557→                    {formatCurrency(dashStats.totalRevenue - dashStats.totalExpenses)}
+   558→                  </span>
+   559→                </div>
+   560→              </CardContent>
+   561→            </Card>
+   562→
+   563→            <Card>
+   564→              <CardHeader className="pb-3">
+   565→                <CardTitle className="text-lg">Recent Journal Entries</CardTitle>
+   566→              </CardHeader>
+   567→              <CardContent>
+   568→                {journalEntries.length === 0 ? (
+   569→                  <p className="text-sm text-muted-foreground text-center py-8">No journal entries yet</p>
+   570→                ) : (
+   571→                  <div className="space-y-2 max-h-48 overflow-y-auto">
+   572→                    {journalEntries.slice(0, 5).map((entry) => (
+   573→                      <div key={entry.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50">
+   574→                        <div>
+   575→                          <p className="text-sm font-medium">{entry.entryNumber}</p>
+   576→                          <p className="text-xs text-muted-foreground">{entry.description}</p>
+   577→                        </div>
+   578→                        <div className="text-right">
+   579→                          <p className="text-sm font-semibold">{formatCurrency(entry.totalDebit)}</p>
+   580→                          <Badge className={`text-xs ${
+   581→                            entry.status === 'posted' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' :
+   582→                            entry.status === 'reversed' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' :
+   583→                            'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+   584→                          }`}>{entry.status}</Badge>
+   585→                        </div>
+   586→                      </div>
+   587→                    ))}
+   588→                  </div>
+   589→                )}
+   590→              </CardContent>
+   591→            </Card>
+   592→          </div>
+   593→        </TabsContent>
+   594→
+   595→        {/* ============ CHART OF ACCOUNTS ============ */}
+   596→        <TabsContent value="chart-of-accounts" className="space-y-4 mt-4">
+   597→          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   598→            <Select value={accountTypeFilter} onValueChange={(v) => setAccountTypeFilter(v === 'all' ? '' : v)}>
+   599→              <SelectTrigger className="w-full sm:w-44"><SelectValue placeholder="Filter by type" /></SelectTrigger>
+   600→              <SelectContent>
+   601→                <SelectItem value="all">All Types</SelectItem>
+   602→                <SelectItem value="asset">Assets</SelectItem>
+   603→                <SelectItem value="liability">Liabilities</SelectItem>
+   604→                <SelectItem value="equity">Equity</SelectItem>
+   605→                <SelectItem value="revenue">Revenue</SelectItem>
+   606→                <SelectItem value="expense">Expenses</SelectItem>
+   607→              </SelectContent>
+   608→            </Select>
+   609→            <Button onClick={() => setShowCreateAccount(true)} className="gap-2 shrink-0"><Plus className="size-4" /> Add Account</Button>
+   610→          </div>
+   611→
+   612→          <Card>
+   613→            <CardContent className="p-0">
+   614→              <div className="overflow-x-auto">
+   615→                <Table>
+   616→                  <TableHeader>
+   617→                    <TableRow>
+   618→                      <TableHead>Code</TableHead>
+   619→                      <TableHead>Account Name</TableHead>
+   620→                      <TableHead>Type</TableHead>
+   621→                      <TableHead>Sub Type</TableHead>
+   622→                      <TableHead>Balance</TableHead>
+   623→                      <TableHead>Status</TableHead>
+   624→                    </TableRow>
+   625→                  </TableHeader>
+   626→                  <TableBody>
+   627→                    {accounts.length === 0 ? (
+   628→                      <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No accounts found</TableCell></TableRow>
+   629→                    ) : accounts.map((account) => (
+   630→                      <TableRow key={account.id}>
+   631→                        <TableCell className="font-mono font-medium">{account.code}</TableCell>
+   632→                        <TableCell className="font-medium">{account.name}</TableCell>
+   633→                        <TableCell><Badge className={`text-xs ${ACCOUNT_TYPE_COLORS[account.type]}`}>{ACCOUNT_TYPE_LABELS[account.type]}</Badge></TableCell>
+   634→                        <TableCell className="text-sm">{account.subType || '—'}</TableCell>
+   635→                        <TableCell className="font-semibold">{formatCurrency(account.balance)}</TableCell>
+   636→                        <TableCell>
+   637→                          <Badge variant={account.isActive ? 'default' : 'secondary'} className={`text-xs ${account.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : ''}`}>
+   638→                            {account.isActive ? 'Active' : 'Inactive'}
+   639→                          </Badge>
+   640→                        </TableCell>
+   641→                      </TableRow>
+   642→                    ))}
+   643→                  </TableBody>
+   644→                </Table>
+   645→              </div>
+   646→            </CardContent>
+   647→          </Card>
+   648→
+   649→          {/* Create Account Dialog */}
+   650→          <Dialog open={showCreateAccount} onOpenChange={setShowCreateAccount}>
+   651→            <DialogContent className="max-w-lg">
+   652→              <DialogHeader>
+   653→                <DialogTitle>Create Account</DialogTitle>
+   654→                <DialogDescription>Add a new account to the chart of accounts</DialogDescription>
+   655→              </DialogHeader>
+   656→              <div className="grid gap-4 py-4">
+   657→                <div className="grid grid-cols-2 gap-4">
+   658→                  <div><Label>Account Code *</Label><Input value={newAccount.code} onChange={(e) => setNewAccount({ ...newAccount, code: e.target.value })} placeholder="1000" /></div>
+   659→                  <div><Label>Account Name *</Label><Input value={newAccount.name} onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })} placeholder="Cash" /></div>
+   660→                </div>
+   661→                <div className="grid grid-cols-2 gap-4">
+   662→                  <div><Label>Type *</Label>
+   663→                    <Select value={newAccount.type} onValueChange={(v) => setNewAccount({ ...newAccount, type: v })}>
+   664→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   665→                      <SelectContent>
+   666→                        <SelectItem value="asset">Asset</SelectItem>
+   667→                        <SelectItem value="liability">Liability</SelectItem>
+   668→                        <SelectItem value="equity">Equity</SelectItem>
+   669→                        <SelectItem value="revenue">Revenue</SelectItem>
+   670→                        <SelectItem value="expense">Expense</SelectItem>
+   671→                      </SelectContent>
+   672→                    </Select>
+   673→                  </div>
+   674→                  <div><Label>Sub Type</Label><Input value={newAccount.subType} onChange={(e) => setNewAccount({ ...newAccount, subType: e.target.value })} placeholder="current_asset" /></div>
+   675→                </div>
+   676→              </div>
+   677→              <div className="flex justify-end gap-2">
+   678→                <Button variant="outline" onClick={() => setShowCreateAccount(false)}>Cancel</Button>
+   679→                <Button onClick={handleCreateAccount} disabled={!newAccount.code || !newAccount.name}>Create Account</Button>
+   680→              </div>
+   681→            </DialogContent>
+   682→          </Dialog>
+   683→        </TabsContent>
+   684→
+   685→        {/* ============ JOURNAL ENTRIES ============ */}
+   686→        <TabsContent value="journal-entries" className="space-y-4 mt-4">
+   687→          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   688→            <Select value={jeStatusFilter} onValueChange={(v) => { setJeStatusFilter(v === 'all' ? '' : v); setJePage(1); }}>
+   689→              <SelectTrigger className="w-full sm:w-40"><SelectValue placeholder="Status" /></SelectTrigger>
+   690→              <SelectContent>
+   691→                <SelectItem value="all">All Status</SelectItem>
+   692→                <SelectItem value="draft">Draft</SelectItem>
+   693→                <SelectItem value="posted">Posted</SelectItem>
+   694→                <SelectItem value="reversed">Reversed</SelectItem>
+   695→              </SelectContent>
+   696→            </Select>
+   697→            <Button onClick={() => setShowCreateJE(true)} className="gap-2 shrink-0"><Plus className="size-4" /> New Entry</Button>
+   698→          </div>
+   699→
+   700→          <Card>
+   701→            <CardContent className="p-0">
+   702→              <div className="overflow-x-auto">
+   703→                <Table>
+   704→                  <TableHeader>
+   705→                    <TableRow>
+   706→                      <TableHead>Entry #</TableHead>
+   707→                      <TableHead>Date</TableHead>
+   708→                      <TableHead>Description</TableHead>
+   709→                      <TableHead>Debit</TableHead>
+   710→                      <TableHead>Credit</TableHead>
+   711→                      <TableHead>Status</TableHead>
+   712→                      <TableHead className="text-right">Actions</TableHead>
+   713→                    </TableRow>
+   714→                  </TableHeader>
+   715→                  <TableBody>
+   716→                    {journalEntries.length === 0 ? (
+   717→                      <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No journal entries found</TableCell></TableRow>
+   718→                    ) : journalEntries.map((entry) => (
+   719→                      <TableRow key={entry.id}>
+   720→                        <TableCell className="font-mono text-sm">{entry.entryNumber}</TableCell>
+   721→                        <TableCell className="text-sm">{formatDate(entry.date)}</TableCell>
+   722→                        <TableCell className="text-sm max-w-48 truncate">{entry.description}</TableCell>
+   723→                        <TableCell className="font-semibold text-sm">{formatCurrency(entry.totalDebit)}</TableCell>
+   724→                        <TableCell className="font-semibold text-sm">{formatCurrency(entry.totalCredit)}</TableCell>
+   725→                        <TableCell>
+   726→                          <Badge className={`text-xs ${
+   727→                            entry.status === 'posted' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' :
+   728→                            entry.status === 'reversed' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' :
+   729→                            'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+   730→                          }`}>{entry.status}</Badge>
+   731→                        </TableCell>
+   732→                        <TableCell className="text-right">
+   733→                          <div className="flex gap-1 justify-end">
+   734→                            {entry.status === 'draft' && (
+   735→                              <Button variant="ghost" size="sm" className="text-xs text-emerald-600" onClick={() => handlePostEntry(entry.id)}>Post</Button>
+   736→                            )}
+   737→                            {entry.status === 'posted' && (
+   738→                              <Button variant="ghost" size="sm" className="text-xs text-red-500" onClick={() => handleReverseEntry(entry.id)}>Reverse</Button>
+   739→                            )}
+   740→                          </div>
+   741→                        </TableCell>
+   742→                      </TableRow>
+   743→                    ))}
+   744→                  </TableBody>
+   745→                </Table>
+   746→              </div>
+   747→              {jeTotal > 20 && (
+   748→                <div className="flex items-center justify-between p-4 border-t">
+   749→                  <p className="text-sm text-muted-foreground">Page {jePage}</p>
+   750→                  <div className="flex gap-2">
+   751→                    <Button variant="outline" size="sm" disabled={jePage === 1} onClick={() => setJePage(p => p - 1)}>Previous</Button>
+   752→                    <Button variant="outline" size="sm" disabled={jePage * 20 >= jeTotal} onClick={() => setJePage(p => p + 1)}>Next</Button>
+   753→                  </div>
+   754→                </div>
+   755→              )}
+   756→            </CardContent>
+   757→          </Card>
+   758→
+   759→          {/* Create Journal Entry Dialog */}
+   760→          <Dialog open={showCreateJE} onOpenChange={setShowCreateJE}>
+   761→            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+   762→              <DialogHeader>
+   763→                <DialogTitle>Create Journal Entry</DialogTitle>
+   764→                <DialogDescription>Debits must equal credits</DialogDescription>
+   765→              </DialogHeader>
+   766→              <div className="grid gap-4 py-4">
+   767→                <div className="grid grid-cols-3 gap-4">
+   768→                  <div><Label>Date *</Label><Input type="date" value={newJE.date} onChange={(e) => setNewJE({ ...newJE, date: e.target.value })} /></div>
+   769→                  <div><Label>Description *</Label><Input value={newJE.description} onChange={(e) => setNewJE({ ...newJE, description: e.target.value })} /></div>
+   770→                  <div><Label>Reference</Label><Input value={newJE.reference} onChange={(e) => setNewJE({ ...newJE, reference: e.target.value })} /></div>
+   771→                </div>
+   772→                <Separator />
+   773→                <div>
+   774→                  <div className="flex items-center justify-between mb-2">
+   775→                    <Label>Journal Lines</Label>
+   776→                    <Button variant="outline" size="sm" onClick={addJELine} className="text-xs gap-1"><Plus className="size-3" /> Add Line</Button>
+   777→                  </div>
+   778→                  {newJE.lines.map((line, idx) => (
+   779→                    <div key={idx} className="grid grid-cols-5 gap-2 mb-2 items-end">
+   780→                      <div>
+   781→                        {idx === 0 && <Label className="text-xs">Account ID</Label>}
+   782→                        <Input value={line.accountId} onChange={(e) => updateJELine(idx, 'accountId', e.target.value)} placeholder="Account ID" className="text-sm" />
+   783→                      </div>
+   784→                      <div>
+   785→                        {idx === 0 && <Label className="text-xs">Debit</Label>}
+   786→                        <Input type="number" value={line.debit || ''} onChange={(e) => updateJELine(idx, 'debit', parseFloat(e.target.value) || 0)} className="text-sm" />
+   787→                      </div>
+   788→                      <div>
+   789→                        {idx === 0 && <Label className="text-xs">Credit</Label>}
+   790→                        <Input type="number" value={line.credit || ''} onChange={(e) => updateJELine(idx, 'credit', parseFloat(e.target.value) || 0)} className="text-sm" />
+   791→                      </div>
+   792→                      <div>
+   793→                        {idx === 0 && <Label className="text-xs">Description</Label>}
+   794→                        <Input value={line.description} onChange={(e) => updateJELine(idx, 'description', e.target.value)} className="text-sm" />
+   795→                      </div>
+   796→                      <Button variant="ghost" size="sm" onClick={() => removeJELine(idx)} disabled={newJE.lines.length <= 2} className="text-red-500">
+   797→                        <XCircle className="size-4" />
+   798→                      </Button>
+   799→                    </div>
+   800→                  ))}
+   801→                  <div className="flex justify-between mt-2 p-2 bg-muted rounded text-sm">
+   802→                    <span>Total Debit: <strong>{formatCurrency(newJE.lines.reduce((s, l) => s + (l.debit || 0), 0))}</strong></span>
+   803→                    <span>Total Credit: <strong>{formatCurrency(newJE.lines.reduce((s, l) => s + (l.credit || 0), 0))}</strong></span>
+   804→                  </div>
+   805→                </div>
+   806→              </div>
+   807→              <div className="flex justify-end gap-2">
+   808→                <Button variant="outline" onClick={() => setShowCreateJE(false)}>Cancel</Button>
+   809→                <Button onClick={handleCreateJournalEntry} disabled={!newJE.date || !newJE.description}>Create Entry</Button>
+   810→              </div>
+   811→            </DialogContent>
+   812→          </Dialog>
+   813→        </TabsContent>
+   814→
+   815→        {/* ============ VENDOR BILLS ============ */}
+   816→        <TabsContent value="vendor-bills" className="space-y-4 mt-4">
+   817→          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   818→            <Select value={billStatusFilter} onValueChange={(v) => setBillStatusFilter(v === 'all' ? '' : v)}>
+   819→              <SelectTrigger className="w-full sm:w-40"><SelectValue placeholder="Status" /></SelectTrigger>
+   820→              <SelectContent>
+   821→                <SelectItem value="all">All Status</SelectItem>
+   822→                <SelectItem value="pending">Pending</SelectItem>
+   823→                <SelectItem value="approved">Approved</SelectItem>
+   824→                <SelectItem value="paid">Paid</SelectItem>
+   825→                <SelectItem value="overdue">Overdue</SelectItem>
+   826→                <SelectItem value="cancelled">Cancelled</SelectItem>
+   827→              </SelectContent>
+   828→            </Select>
+   829→            <Button onClick={() => setShowCreateBill(true)} className="gap-2 shrink-0"><Plus className="size-4" /> New Bill</Button>
+   830→          </div>
+   831→
+   832→          {/* Bill Summary */}
+   833→          {billSummary.length > 0 && (
+   834→            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+   835→              {billSummary.map((s) => (
+   836→                <Card key={s.status}>
+   837→                  <CardContent className="p-3 text-center">
+   838→                    <p className="text-xs text-muted-foreground capitalize">{s.status}</p>
+   839→                    <p className="text-lg font-bold">{formatCurrency(s._sum.totalAmount || 0)}</p>
+   840→                    <p className="text-xs text-muted-foreground">{s._count} bills</p>
+   841→                  </CardContent>
+   842→                </Card>
+   843→              ))}
+   844→            </div>
+   845→          )}
+   846→
+   847→          <Card>
+   848→            <CardContent className="p-0">
+   849→              <div className="overflow-x-auto">
+   850→                <Table>
+   851→                  <TableHeader>
+   852→                    <TableRow>
+   853→                      <TableHead>Bill #</TableHead>
+   854→                      <TableHead>Bill Date</TableHead>
+   855→                      <TableHead>Due Date</TableHead>
+   856→                      <TableHead>Subtotal</TableHead>
+   857→                      <TableHead>Tax</TableHead>
+   858→                      <TableHead>Total</TableHead>
+   859→                      <TableHead>Paid</TableHead>
+   860→                      <TableHead>Status</TableHead>
+   861→                    </TableRow>
+   862→                  </TableHeader>
+   863→                  <TableBody>
+   864→                    {vendorBills.length === 0 ? (
+   865→                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No vendor bills found</TableCell></TableRow>
+   866→                    ) : vendorBills.map((bill) => (
+   867→                      <TableRow key={bill.id}>
+   868→                        <TableCell className="font-mono text-sm">{bill.billNumber}</TableCell>
+   869→                        <TableCell className="text-sm">{formatDate(bill.billDate)}</TableCell>
+   870→                        <TableCell className="text-sm">{formatDate(bill.dueDate)}</TableCell>
+   871→                        <TableCell className="text-sm">{formatCurrency(bill.subtotal)}</TableCell>
+   872→                        <TableCell className="text-sm">{formatCurrency(bill.taxAmount)}</TableCell>
+   873→                        <TableCell className="font-semibold text-sm">{formatCurrency(bill.totalAmount)}</TableCell>
+   874→                        <TableCell className="text-sm">{formatCurrency(bill.paidAmount)}</TableCell>
+   875→                        <TableCell><Badge className={`text-xs ${BILL_STATUS_COLORS[bill.status] || ''}`}>{bill.status}</Badge></TableCell>
+   876→                      </TableRow>
+   877→                    ))}
+   878→                  </TableBody>
+   879→                </Table>
+   880→              </div>
+   881→            </CardContent>
+   882→          </Card>
+   883→
+   884→          {/* Create Vendor Bill Dialog */}
+   885→          <Dialog open={showCreateBill} onOpenChange={setShowCreateBill}>
+   886→            <DialogContent className="max-w-lg">
+   887→              <DialogHeader>
+   888→                <DialogTitle>Create Vendor Bill</DialogTitle>
+   889→                <DialogDescription>Add a new vendor bill</DialogDescription>
+   890→              </DialogHeader>
+   891→              <div className="grid gap-4 py-4">
+   892→                <div className="grid grid-cols-2 gap-4">
+   893→                  <div><Label>Bill Number *</Label><Input value={newBill.billNumber} onChange={(e) => setNewBill({ ...newBill, billNumber: e.target.value })} /></div>
+   894→                  <div><Label>Vendor ID</Label><Input value={newBill.vendorId} onChange={(e) => setNewBill({ ...newBill, vendorId: e.target.value })} /></div>
+   895→                </div>
+   896→                <div className="grid grid-cols-2 gap-4">
+   897→                  <div><Label>Bill Date *</Label><Input type="date" value={newBill.billDate} onChange={(e) => setNewBill({ ...newBill, billDate: e.target.value })} /></div>
+   898→                  <div><Label>Due Date *</Label><Input type="date" value={newBill.dueDate} onChange={(e) => setNewBill({ ...newBill, dueDate: e.target.value })} /></div>
+   899→                </div>
+   900→                <div className="grid grid-cols-3 gap-4">
+   901→                  <div><Label>Subtotal</Label><Input type="number" value={newBill.subtotal || ''} onChange={(e) => setNewBill({ ...newBill, subtotal: parseFloat(e.target.value) || 0 })} /></div>
+   902→                  <div><Label>Tax</Label><Input type="number" value={newBill.taxAmount || ''} onChange={(e) => setNewBill({ ...newBill, taxAmount: parseFloat(e.target.value) || 0 })} /></div>
+   903→                  <div><Label>Total</Label><Input type="number" value={newBill.totalAmount || ''} onChange={(e) => setNewBill({ ...newBill, totalAmount: parseFloat(e.target.value) || 0 })} /></div>
+   904→                </div>
+   905→              </div>
+   906→              <div className="flex justify-end gap-2">
+   907→                <Button variant="outline" onClick={() => setShowCreateBill(false)}>Cancel</Button>
+   908→                <Button onClick={handleCreateVendorBill} disabled={!newBill.billNumber || !newBill.billDate || !newBill.dueDate}>Create Bill</Button>
+   909→              </div>
+   910→            </DialogContent>
+   911→          </Dialog>
+   912→        </TabsContent>
+   913→
+   914→        {/* ============ COST CENTERS ============ */}
+   915→        <TabsContent value="cost-centers" className="space-y-4 mt-4">
+   916→          <div className="flex items-center justify-between">
+   917→            <h2 className="text-lg font-semibold">Cost Centers</h2>
+   918→            <Button onClick={() => setShowCreateCostCenter(true)} className="gap-2"><Plus className="size-4" /> Add Cost Center</Button>
+   919→          </div>
+   920→
+   921→          <Card>
+   922→            <CardContent className="p-0">
+   923→              <div className="overflow-x-auto">
+   924→                <Table>
+   925→                  <TableHeader>
+   926→                    <TableRow>
+   927→                      <TableHead>Code</TableHead>
+   928→                      <TableHead>Name</TableHead>
+   929→                      <TableHead>Type</TableHead>
+   930→                      <TableHead>Budget</TableHead>
+   931→                      <TableHead>Status</TableHead>
+   932→                    </TableRow>
+   933→                  </TableHeader>
+   934→                  <TableBody>
+   935→                    {costCenters.length === 0 ? (
+   936→                      <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No cost centers found</TableCell></TableRow>
+   937→                    ) : costCenters.map((cc) => (
+   938→                      <TableRow key={cc.id}>
+   939→                        <TableCell className="font-mono font-medium">{cc.code}</TableCell>
+   940→                        <TableCell className="font-medium">{cc.name}</TableCell>
+   941→                        <TableCell><Badge variant="outline" className="text-xs capitalize">{cc.type}</Badge></TableCell>
+   942→                        <TableCell className="font-semibold">{formatCurrency(cc.budget)}</TableCell>
+   943→                        <TableCell>
+   944→                          <Badge className={`text-xs ${cc.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+   945→                            {cc.isActive ? 'Active' : 'Inactive'}
+   946→                          </Badge>
+   947→                        </TableCell>
+   948→                      </TableRow>
+   949→                    ))}
+   950→                  </TableBody>
+   951→                </Table>
+   952→              </div>
+   953→            </CardContent>
+   954→          </Card>
+   955→
+   956→          {/* Create Cost Center Dialog */}
+   957→          <Dialog open={showCreateCostCenter} onOpenChange={setShowCreateCostCenter}>
+   958→            <DialogContent className="max-w-lg">
+   959→              <DialogHeader>
+   960→                <DialogTitle>Create Cost Center</DialogTitle>
+   961→                <DialogDescription>Add a new cost center or department</DialogDescription>
+   962→              </DialogHeader>
+   963→              <div className="grid gap-4 py-4">
+   964→                <div className="grid grid-cols-2 gap-4">
+   965→                  <div><Label>Code *</Label><Input value={newCostCenter.code} onChange={(e) => setNewCostCenter({ ...newCostCenter, code: e.target.value })} placeholder="CC-001" /></div>
+   966→                  <div><Label>Name *</Label><Input value={newCostCenter.name} onChange={(e) => setNewCostCenter({ ...newCostCenter, name: e.target.value })} placeholder="Marketing" /></div>
+   967→                </div>
+   968→                <div className="grid grid-cols-2 gap-4">
+   969→                  <div><Label>Type</Label>
+   970→                    <Select value={newCostCenter.type} onValueChange={(v) => setNewCostCenter({ ...newCostCenter, type: v })}>
+   971→                      <SelectTrigger><SelectValue /></SelectTrigger>
+   972→                      <SelectContent>
+   973→                        <SelectItem value="department">Department</SelectItem>
+   974→                        <SelectItem value="project">Project</SelectItem>
+   975→                        <SelectItem value="location">Location</SelectItem>
+   976→                      </SelectContent>
+   977→                    </Select>
+   978→                  </div>
+   979→                  <div><Label>Budget</Label><Input type="number" value={newCostCenter.budget || ''} onChange={(e) => setNewCostCenter({ ...newCostCenter, budget: parseFloat(e.target.value) || 0 })} /></div>
+   980→                </div>
+   981→              </div>
+   982→              <div className="flex justify-end gap-2">
+   983→                <Button variant="outline" onClick={() => setShowCreateCostCenter(false)}>Cancel</Button>
+   984→                <Button onClick={handleCreateCostCenter} disabled={!newCostCenter.code || !newCostCenter.name}>Create Cost Center</Button>
+   985→              </div>
+   986→            </DialogContent>
+   987→          </Dialog>
+   988→        </TabsContent>
+   989→
+   990→        {/* ============ FINANCIAL STATEMENTS ============ */}
+   991→        <TabsContent value="financial-statements" className="space-y-4 mt-4">
+   992→          <Card>
+   993→            <CardHeader className="pb-3">
+   994→              <CardTitle className="text-lg">Generate Financial Statements</CardTitle>
+   995→              <CardDescription>Select a statement type and period to generate</CardDescription>
+   996→            </CardHeader>
+   997→            <CardContent>
+   998→              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
+   999→                <div>
+  1000→                  <Label>Statement Type</Label>
+  1001→                  <Select value={finStatementType} onValueChange={setFinStatementType}>
+  1002→                    <SelectTrigger><SelectValue /></SelectTrigger>
+  1003→                    <SelectContent>
+  1004→                      <SelectItem value="balance_sheet">Balance Sheet</SelectItem>
+  1005→                      <SelectItem value="income_statement">Income Statement</SelectItem>
+  1006→                      <SelectItem value="cash_flow">Cash Flow</SelectItem>
+  1007→                    </SelectContent>
+  1008→                  </Select>
+  1009→                </div>
+  1010→                <div><Label>Period Start</Label><Input type="date" value={finPeriodStart} onChange={(e) => setFinPeriodStart(e.target.value)} /></div>
+  1011→                <div><Label>Period End</Label><Input type="date" value={finPeriodEnd} onChange={(e) => setFinPeriodEnd(e.target.value)} /></div>
+  1012→                <div className="flex items-end">
+  1013→                  <Button onClick={handleGenerateStatement} disabled={finLoading} className="w-full gap-2">
+  1014→                    {finLoading ? <RefreshCw className="size-4 animate-spin" /> : <Landmark className="size-4" />}
+  1015→                    Generate
+  1016→                  </Button>
+  1017→                </div>
+  1018→              </div>
+  1019→            </CardContent>
+  1020→          </Card>
+  1021→
+  1022→          {finData && (
+  1023→            <Card>
+  1024→              <CardHeader className="pb-3">
+  1025→                <CardTitle className="text-lg capitalize">{finStatementType.replace('_', ' ')}</CardTitle>
+  1026→                {finPeriodStart && finPeriodEnd && (
+  1027→                  <CardDescription>{formatDate(finPeriodStart)} — {formatDate(finPeriodEnd)}</CardDescription>
+  1028→                )}
+  1029→              </CardHeader>
+  1030→              <CardContent>
+  1031→                {finStatementType === 'balance_sheet' && finData && (
+  1032→                  <div className="space-y-6">
+  1033→                    <div>
+  1034→                      <h3 className="font-semibold text-emerald-700 dark:text-emerald-400 mb-2">Assets</h3>
+  1035→                      <Table>
+  1036→                        <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead className="text-right">Balance</TableHead></TableRow></TableHeader>
+  1037→                        <TableBody>
+  1038→                          {(finData.assets || []).map((a: { code: string; name: string; balance: number }) => (
+  1039→                            <TableRow key={a.code}><TableCell className="font-mono text-sm">{a.code}</TableCell><TableCell>{a.name}</TableCell><TableCell className="text-right font-semibold">{formatCurrency(a.balance)}</TableCell></TableRow>
+  1040→                          ))}
+  1041→                          <TableRow className="bg-muted/50"><TableCell colSpan={2} className="font-semibold">Total Assets</TableCell><TableCell className="text-right font-bold">{formatCurrency(finData.totalAssets)}</TableCell></TableRow>
+  1042→                        </TableBody>
+  1043→                      </Table>
+  1044→                    </div>
+  1045→                    <div>
+  1046→                      <h3 className="font-semibold text-red-700 dark:text-red-400 mb-2">Liabilities</h3>
+  1047→                      <Table>
+  1048→                        <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead className="text-right">Balance</TableHead></TableRow></TableHeader>
+  1049→                        <TableBody>
+  1050→                          {(finData.liabilities || []).map((a: { code: string; name: string; balance: number }) => (
+  1051→                            <TableRow key={a.code}><TableCell className="font-mono text-sm">{a.code}</TableCell><TableCell>{a.name}</TableCell><TableCell className="text-right font-semibold">{formatCurrency(a.balance)}</TableCell></TableRow>
+  1052→                          ))}
+  1053→                          <TableRow className="bg-muted/50"><TableCell colSpan={2} className="font-semibold">Total Liabilities</TableCell><TableCell className="text-right font-bold">{formatCurrency(finData.totalLiabilities)}</TableCell></TableRow>
+  1054→                        </TableBody>
+  1055→                      </Table>
+  1056→                    </div>
+  1057→                    <div>
+  1058→                      <h3 className="font-semibold text-purple-700 dark:text-purple-400 mb-2">Equity</h3>
+  1059→                      <Table>
+  1060→                        <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead className="text-right">Balance</TableHead></TableRow></TableHeader>
+  1061→                        <TableBody>
+  1062→                          {(finData.equity || []).map((a: { code: string; name: string; balance: number }) => (
+  1063→                            <TableRow key={a.code}><TableCell className="font-mono text-sm">{a.code}</TableCell><TableCell>{a.name}</TableCell><TableCell className="text-right font-semibold">{formatCurrency(a.balance)}</TableCell></TableRow>
+  1064→                          ))}
+  1065→                          <TableRow className="bg-muted/50"><TableCell colSpan={2} className="font-semibold">Total Equity</TableCell><TableCell className="text-right font-bold">{formatCurrency(finData.totalEquity)}</TableCell></TableRow>
+  1066→                        </TableBody>
+  1067→                      </Table>
+  1068→                    </div>
+  1069→                    <Separator />
+  1070→                    <div className="flex justify-between items-center p-3 rounded-lg bg-muted">
+  1071→                      <span className="font-semibold">Balance Check</span>
+  1072→                      <Badge className={finData.isBalanced ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'}>
+  1073→                        {finData.isBalanced ? '✓ Balanced' : '✗ Not Balanced'}
+  1074→                      </Badge>
+  1075→                    </div>
+  1076→                  </div>
+  1077→                )}
+  1078→
+  1079→                {finStatementType === 'income_statement' && finData && (
+  1080→                  <div className="space-y-6">
+  1081→                    <div>
+  1082→                      <h3 className="font-semibold text-cyan-700 dark:text-cyan-400 mb-2">Revenue</h3>
+  1083→                      <Table>
+  1084→                        <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead className="text-right">Balance</TableHead></TableRow></TableHeader>
+  1085→                        <TableBody>
+  1086→                          {(finData.revenue || []).map((a: { code: string; name: string; balance: number }) => (
+  1087→                            <TableRow key={a.code}><TableCell className="font-mono text-sm">{a.code}</TableCell><TableCell>{a.name}</TableCell><TableCell className="text-right font-semibold">{formatCurrency(a.balance)}</TableCell></TableRow>
+  1088→                          ))}
+  1089→                          <TableRow className="bg-muted/50"><TableCell colSpan={2} className="font-semibold">Total Revenue</TableCell><TableCell className="text-right font-bold">{formatCurrency(finData.totalRevenue)}</TableCell></TableRow>
+  1090→                        </TableBody>
+  1091→                      </Table>
+  1092→                    </div>
+  1093→                    <div>
+  1094→                      <h3 className="font-semibold text-amber-700 dark:text-amber-400 mb-2">Expenses</h3>
+  1095→                      <Table>
+  1096→                        <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead className="text-right">Balance</TableHead></TableRow></TableHeader>
+  1097→                        <TableBody>
+  1098→                          {(finData.expenses || []).map((a: { code: string; name: string; balance: number }) => (
+  1099→                            <TableRow key={a.code}><TableCell className="font-mono text-sm">{a.code}</TableCell><TableCell>{a.name}</TableCell><TableCell className="text-right font-semibold">{formatCurrency(a.balance)}</TableCell></TableRow>
+  1100→                          ))}
+  1101→                          <TableRow className="bg-muted/50"><TableCell colSpan={2} className="font-semibold">Total Expenses</TableCell><TableCell className="text-right font-bold">{formatCurrency(finData.totalExpenses)}</TableCell></TableRow>
+  1102→                        </TableBody>
+  1103→                      </Table>
+  1104→                    </div>
+  1105→                    <Separator />
+  1106→                    <div className="flex justify-between items-center p-3 rounded-lg bg-muted">
+  1107→                      <span className="font-semibold">Net Income</span>
+  1108→                      <span className={`text-xl font-bold ${finData.netIncome >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatCurrency(finData.netIncome)}</span>
+  1109→                    </div>
+  1110→                  </div>
+  1111→                )}
+  1112→
+  1113→                {finStatementType === 'cash_flow' && finData && (
+  1114→                  <div className="text-center py-12">
+  1115→                    <Landmark className="size-12 mx-auto text-muted-foreground mb-3" />
+  1116→                    <p className="text-muted-foreground">Cash flow statement generated</p>
+  1117→                    <p className="text-xs text-muted-foreground mt-1">Configure operating, investing, and financing activities for detailed cash flow reporting</p>
+  1118→                  </div>
+  1119→                )}
+  1120→              </CardContent>
+  1121→            </Card>
+  1122→          )}
+  1123→        </TabsContent>
+  1124→
+  1125→        {/* ============ ASSETS ============ */}
+  1126→        <TabsContent value="assets" className="space-y-4 mt-4">
+  1127→          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+  1128→            <Select value={assetCategoryFilter} onValueChange={(v) => setAssetCategoryFilter(v === 'all' ? '' : v)}>
+  1129→              <SelectTrigger className="w-full sm:w-44"><SelectValue placeholder="Category" /></SelectTrigger>
+  1130→              <SelectContent>
+  1131→                <SelectItem value="all">All Categories</SelectItem>
+  1132→                <SelectItem value="it_equipment">IT Equipment</SelectItem>
+  1133→                <SelectItem value="furniture">Furniture</SelectItem>
+  1134→                <SelectItem value="vehicle">Vehicle</SelectItem>
+  1135→                <SelectItem value="machinery">Machinery</SelectItem>
+  1136→              </SelectContent>
+  1137→            </Select>
+  1138→            <Button onClick={() => setShowCreateAsset(true)} className="gap-2 shrink-0"><Plus className="size-4" /> Add Asset</Button>
+  1139→          </div>
+  1140→
+  1141→          {/* Asset Summary */}
+  1142→          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+  1143→            <Card><CardContent className="p-3 text-center"><p className="text-xs text-muted-foreground">Total Assets</p><p className="text-lg font-bold">{assetsSummary.totalAssets}</p></CardContent></Card>
+  1144→            <Card><CardContent className="p-3 text-center"><p className="text-xs text-muted-foreground">Active</p><p className="text-lg font-bold">{assetsSummary.activeAssets}</p></CardContent></Card>
+  1145→            <Card><CardContent className="p-3 text-center"><p className="text-xs text-muted-foreground">Purchase Cost</p><p className="text-lg font-bold">{formatCurrency(assetsSummary.totalPurchaseCost)}</p></CardContent></Card>
+  1146→            <Card><CardContent className="p-3 text-center"><p className="text-xs text-muted-foreground">Current Value</p><p className="text-lg font-bold">{formatCurrency(assetsSummary.totalCurrentValue)}</p></CardContent></Card>
+  1147→          </div>
+  1148→
+  1149→          <Card>
+  1150→            <CardContent className="p-0">
+  1151→              <div className="overflow-x-auto">
+  1152→                <Table>
+  1153→                  <TableHeader>
+  1154→                    <TableRow>
+  1155→                      <TableHead>Asset Name</TableHead>
+  1156→                      <TableHead>Category</TableHead>
+  1157→                      <TableHead>Purchase Date</TableHead>
+  1158→                      <TableHead>Purchase Cost</TableHead>
+  1159→                      <TableHead>Current Value</TableHead>
+  1160→                      <TableHead>Dep. Rate</TableHead>
+  1161→                      <TableHead>Status</TableHead>
+  1162→                      <TableHead className="text-right">Actions</TableHead>
+  1163→                    </TableRow>
+  1164→                  </TableHeader>
+  1165→                  <TableBody>
+  1166→                    {assets.length === 0 ? (
+  1167→                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No assets found</TableCell></TableRow>
+  1168→                    ) : assets.map((asset) => (
+  1169→                      <TableRow key={asset.id}>
+  1170→                        <TableCell className="font-medium">{asset.name}</TableCell>
+  1171→                        <TableCell><Badge variant="outline" className="text-xs">{ASSET_CATEGORY_LABELS[asset.category] || asset.category}</Badge></TableCell>
+  1172→                        <TableCell className="text-sm">{formatDate(asset.purchaseDate)}</TableCell>
+  1173→                        <TableCell className="font-semibold text-sm">{formatCurrency(asset.purchaseCost)}</TableCell>
+  1174→                        <TableCell className={`font-semibold text-sm ${asset.currentValue < asset.purchaseCost * 0.5 ? 'text-amber-600' : ''}`}>{formatCurrency(asset.currentValue)}</TableCell>
+  1175→                        <TableCell className="text-sm">{asset.depreciationRate}%</TableCell>
+  1176→                        <TableCell>
+  1177→                          <Badge className={`text-xs ${
+  1178→                            asset.status === 'active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' :
+  1179→                            asset.status === 'disposed' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' :
+  1180→                            'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+  1181→                          }`}>{asset.status}</Badge>
+  1182→                        </TableCell>
+  1183→                        <TableCell className="text-right">
+  1184→                          <Button variant="ghost" size="sm" className="text-xs" onClick={() => handleDepreciateAsset(asset.id)}>
+  1185→                            <Calculator className="size-3 mr-1" /> Depreciate
+  1186→                          </Button>
+  1187→                        </TableCell>
+  1188→                      </TableRow>
+  1189→                    ))}
+  1190→                  </TableBody>
+  1191→                </Table>
+  1192→              </div>
+  1193→            </CardContent>
+  1194→          </Card>
+  1195→
+  1196→          {/* Create Asset Dialog */}
+  1197→          <Dialog open={showCreateAsset} onOpenChange={setShowCreateAsset}>
+  1198→            <DialogContent className="max-w-lg">
+  1199→              <DialogHeader>
+  1200→                <DialogTitle>Register Asset</DialogTitle>
+  1201→                <DialogDescription>Add a new fixed asset</DialogDescription>
+  1202→              </DialogHeader>
+  1203→              <div className="grid gap-4 py-4">
+  1204→                <div><Label>Asset Name *</Label><Input value={newAsset.name} onChange={(e) => setNewAsset({ ...newAsset, name: e.target.value })} placeholder="MacBook Pro 16&quot;" /></div>
+  1205→                <div className="grid grid-cols-2 gap-4">
+  1206→                  <div><Label>Category</Label>
+  1207→                    <Select value={newAsset.category} onValueChange={(v) => setNewAsset({ ...newAsset, category: v })}>
+  1208→                      <SelectTrigger><SelectValue /></SelectTrigger>
+  1209→                      <SelectContent>
+  1210→                        <SelectItem value="it_equipment">IT Equipment</SelectItem>
+  1211→                        <SelectItem value="furniture">Furniture</SelectItem>
+  1212→                        <SelectItem value="vehicle">Vehicle</SelectItem>
+  1213→                        <SelectItem value="machinery">Machinery</SelectItem>
+  1214→                      </SelectContent>
+  1215→                    </Select>
+  1216→                  </div>
+  1217→                  <div><Label>Purchase Date *</Label><Input type="date" value={newAsset.purchaseDate} onChange={(e) => setNewAsset({ ...newAsset, purchaseDate: e.target.value })} /></div>
+  1218→                </div>
+  1219→                <div className="grid grid-cols-3 gap-4">
+  1220→                  <div><Label>Purchase Cost *</Label><Input type="number" value={newAsset.purchaseCost || ''} onChange={(e) => setNewAsset({ ...newAsset, purchaseCost: parseFloat(e.target.value) || 0 })} /></div>
+  1221→                  <div><Label>Dep. Rate (%)</Label><Input type="number" value={newAsset.depreciationRate} onChange={(e) => setNewAsset({ ...newAsset, depreciationRate: parseFloat(e.target.value) || 0 })} /></div>
+  1222→                  <div><Label>Useful Life (Yrs)</Label><Input type="number" value={newAsset.usefulLifeYears} onChange={(e) => setNewAsset({ ...newAsset, usefulLifeYears: parseInt(e.target.value) || 0 })} /></div>
+  1223→                </div>
+  1224→                <div><Label>Location</Label><Input value={newAsset.location} onChange={(e) => setNewAsset({ ...newAsset, location: e.target.value })} placeholder="Office - Floor 3" /></div>
+  1225→              </div>
+  1226→              <div className="flex justify-end gap-2">
+  1227→                <Button variant="outline" onClick={() => setShowCreateAsset(false)}>Cancel</Button>
+  1228→                <Button onClick={handleCreateAsset} disabled={!newAsset.name || !newAsset.purchaseDate || !newAsset.purchaseCost}>Register Asset</Button>
+  1229→              </div>
+  1230→            </DialogContent>
+  1231→          </Dialog>
+  1232→        </TabsContent>
+  1233→      </Tabs>
+  1234→    </div>
+  1235→  );
+  1236→}
+  1237→
+  1238→export default AdminErp;
+  1239→

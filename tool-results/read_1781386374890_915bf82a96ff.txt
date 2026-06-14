@@ -1,0 +1,817 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Rocket,
+     5→  Server,
+     6→  TrendingUp,
+     7→  ShieldAlert,
+     8→  RefreshCw,
+     9→  Plus,
+    10→  Play,
+    11→  RotateCcw,
+    12→  CheckCircle2,
+    13→  XCircle,
+    14→  Clock,
+    15→  Cpu,
+    16→  HardDrive,
+    17→  Database,
+    18→  Cloud,
+    19→  ArrowUpRight,
+    20→  ArrowDownRight,
+    21→  Gauge,
+    22→  AlertTriangle,
+    23→  TestTube2,
+    24→} from 'lucide-react';
+    25→import React, { useEffect, useState } from 'react';
+    26→import { toast } from 'sonner';
+    27→import { Badge } from '@/components/ui/badge';
+    28→import { Button } from '@/components/ui/button';
+    29→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    30→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+    31→import { Input } from '@/components/ui/input';
+    32→import { Label } from '@/components/ui/label';
+    33→import { ScrollArea } from '@/components/ui/scroll-area';
+    34→import {
+    35→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    36→} from '@/components/ui/select';
+    37→import { Separator } from '@/components/ui/separator';
+    38→import { Skeleton } from '@/components/ui/skeleton';
+    39→import {
+    40→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    41→} from '@/components/ui/table';
+    42→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    43→import { Textarea } from '@/components/ui/textarea';
+    44→import { formatDateTime, timeAgo } from '@/lib/utils-ecommerce';
+    45→
+    46→type DevOpsTab = 'deployments' | 'infrastructure' | 'scaling' | 'disaster-recovery';
+    47→
+    48→export function AdminDevOps() {
+    49→  const [activeTab, setActiveTab] = useState<DevOpsTab>('deployments');
+    50→
+    51→  return (
+    52→    <div className="p-4 lg:p-6 space-y-6">
+    53→      <div>
+    54→        <h1 className="text-2xl font-bold tracking-tight">Enterprise DevOps</h1>
+    55→        <p className="text-muted-foreground">Manage deployments, infrastructure, scaling, and disaster recovery</p>
+    56→      </div>
+    57→
+    58→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as DevOpsTab)}>
+    59→        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+    60→          <TabsTrigger value="deployments">Deployments</TabsTrigger>
+    61→          <TabsTrigger value="infrastructure">Infrastructure</TabsTrigger>
+    62→          <TabsTrigger value="scaling">Scaling</TabsTrigger>
+    63→          <TabsTrigger value="disaster-recovery">Disaster Recovery</TabsTrigger>
+    64→        </TabsList>
+    65→
+    66→        <TabsContent value="deployments" className="mt-4"><DeploymentsTab /></TabsContent>
+    67→        <TabsContent value="infrastructure" className="mt-4"><InfrastructureTab /></TabsContent>
+    68→        <TabsContent value="scaling" className="mt-4"><ScalingTab /></TabsContent>
+    69→        <TabsContent value="disaster-recovery" className="mt-4"><DisasterRecoveryTab /></TabsContent>
+    70→      </Tabs>
+    71→    </div>
+    72→  );
+    73→}
+    74→
+    75→// ==================== DEPLOYMENTS TAB ====================
+    76→interface Deployment {
+    77→  id: string;
+    78→  environment: string;
+    79→  version: string;
+    80→  strategy: string;
+    81→  status: string;
+    82→  deployedBy: string | null;
+    83→  deployedAt: string | null;
+    84→  rollbackVersion: string | null;
+    85→  createdAt: string;
+    86→}
+    87→
+    88→function DeploymentsTab() {
+    89→  const [deployments, setDeployments] = useState<Deployment[]>([]);
+    90→  const [loading, setLoading] = useState(true);
+    91→  const [envFilter, setEnvFilter] = useState('all');
+    92→  const [showDeployDialog, setShowDeployDialog] = useState(false);
+    93→
+    94→  const fetchDeployments = async () => {
+    95→    setLoading(true);
+    96→    try {
+    97→      const params = new URLSearchParams();
+    98→      if (envFilter !== 'all') params.set('environment', envFilter);
+    99→      params.set('limit', '20');
+   100→      const res = await fetch(`/api/devops/deployments?${params}`);
+   101→      const data = await res.json();
+   102→      setDeployments(data.deployments || []);
+   103→    } catch {
+   104→      toast.error('Failed to fetch deployments');
+   105→    } finally {
+   106→      setLoading(false);
+   107→    }
+   108→  };
+   109→
+   110→  useEffect(() => { fetchDeployments(); }, []);
+   111→
+   112→  const handleDeploy = async (e: React.FormEvent<HTMLFormElement>) => {
+   113→    e.preventDefault();
+   114→    const form = new FormData(e.currentTarget);
+   115→    try {
+   116→      const res = await fetch('/api/devops/deployments', {
+   117→        method: 'POST',
+   118→        headers: { 'Content-Type': 'application/json' },
+   119→        body: JSON.stringify({
+   120→          environment: form.get('environment'),
+   121→          version: form.get('version'),
+   122→          strategy: form.get('strategy') || 'rolling',
+   123→          config: form.get('config') || undefined,
+   124→          rollbackVersion: form.get('rollbackVersion') || undefined,
+   125→        }),
+   126→      });
+   127→      if (res.ok) {
+   128→        toast.success('Deployment triggered');
+   129→        setShowDeployDialog(false);
+   130→        fetchDeployments();
+   131→      } else {
+   132→        toast.error('Failed to trigger deployment');
+   133→      }
+   134→    } catch {
+   135→      toast.error('Failed to trigger deployment');
+   136→    }
+   137→  };
+   138→
+   139→  const handleRollback = async (id: string) => {
+   140→    try {
+   141→      const res = await fetch(`/api/devops/deployments/${id}`, {
+   142→        method: 'PUT',
+   143→        headers: { 'Content-Type': 'application/json' },
+   144→        body: JSON.stringify({ action: 'rollback' }),
+   145→      });
+   146→      if (res.ok) {
+   147→        toast.success('Rollback initiated');
+   148→        fetchDeployments();
+   149→      } else {
+   150→        toast.error('Failed to rollback');
+   151→      }
+   152→    } catch {
+   153→      toast.error('Failed to rollback');
+   154→    }
+   155→  };
+   156→
+   157→  const getStatusBadge = (status: string) => {
+   158→    const variants: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+   159→      deployed: 'default',
+   160→      deploying: 'secondary',
+   161→      pending: 'outline',
+   162→      failed: 'destructive',
+   163→      rolled_back: 'secondary',
+   164→    };
+   165→    return <Badge variant={variants[status] || 'outline'}>{status.replace('_', ' ')}</Badge>;
+   166→  };
+   167→
+   168→  const getEnvColor = (env: string) => {
+   169→    const colors: Record<string, string> = {
+   170→      production: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
+   171→      staging: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+   172→      development: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+   173→    };
+   174→    return colors[env] || 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300';
+   175→  };
+   176→
+   177→  return (
+   178→    <div className="space-y-4">
+   179→      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+   180→        <div className="flex gap-2 flex-wrap">
+   181→          <Select value={envFilter} onValueChange={setEnvFilter}>
+   182→            <SelectTrigger className="w-[160px]"><SelectValue placeholder="Environment" /></SelectTrigger>
+   183→            <SelectContent>
+   184→              <SelectItem value="all">All Environments</SelectItem>
+   185→              <SelectItem value="production">Production</SelectItem>
+   186→              <SelectItem value="staging">Staging</SelectItem>
+   187→              <SelectItem value="development">Development</SelectItem>
+   188→            </SelectContent>
+   189→          </Select>
+   190→          <Button variant="outline" size="sm" onClick={fetchDeployments}>
+   191→            <RefreshCw className="mr-1 size-3.5" /> Refresh
+   192→          </Button>
+   193→        </div>
+   194→        <Dialog open={showDeployDialog} onOpenChange={setShowDeployDialog}>
+   195→          <DialogTrigger asChild>
+   196→            <Button size="sm"><Rocket className="mr-1 size-3.5" /> New Deployment</Button>
+   197→          </DialogTrigger>
+   198→          <DialogContent>
+   199→            <DialogHeader><DialogTitle>Trigger Deployment</DialogTitle></DialogHeader>
+   200→            <form onSubmit={handleDeploy} className="space-y-4">
+   201→              <div className="grid grid-cols-2 gap-4">
+   202→                <div>
+   203→                  <Label>Environment *</Label>
+   204→                  <Select name="environment">
+   205→                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+   206→                    <SelectContent>
+   207→                      <SelectItem value="production">Production</SelectItem>
+   208→                      <SelectItem value="staging">Staging</SelectItem>
+   209→                      <SelectItem value="development">Development</SelectItem>
+   210→                    </SelectContent>
+   211→                  </Select>
+   212→                </div>
+   213→                <div>
+   214→                  <Label>Version *</Label>
+   215→                  <Input name="version" placeholder="e.g. v2.5.0" required />
+   216→                </div>
+   217→              </div>
+   218→              <div>
+   219→                <Label>Strategy</Label>
+   220→                <Select name="strategy" defaultValue="rolling">
+   221→                  <SelectTrigger><SelectValue /></SelectTrigger>
+   222→                  <SelectContent>
+   223→                    <SelectItem value="rolling">Rolling</SelectItem>
+   224→                    <SelectItem value="blue_green">Blue/Green</SelectItem>
+   225→                    <SelectItem value="canary">Canary</SelectItem>
+   226→                  </SelectContent>
+   227→                </Select>
+   228→              </div>
+   229→              <div>
+   230→                <Label>Rollback Version</Label>
+   231→                <Input name="rollbackVersion" placeholder="e.g. v2.4.0" />
+   232→              </div>
+   233→              <div>
+   234→                <Label>Config (JSON)</Label>
+   235→                <Textarea name="config" placeholder='{"replicas": 3}' rows={3} className="font-mono text-sm" />
+   236→              </div>
+   237→              <Button type="submit" className="w-full"><Rocket className="mr-1 size-4" /> Deploy</Button>
+   238→            </form>
+   239→          </DialogContent>
+   240→        </Dialog>
+   241→      </div>
+   242→
+   243→      <Card>
+   244→        <CardHeader className="pb-3"><CardTitle className="text-base">Deployment History</CardTitle></CardHeader>
+   245→        <CardContent className="p-0">
+   246→          <ScrollArea className="max-h-96">
+   247→            {loading ? (
+   248→              <div className="p-4 space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
+   249→            ) : deployments.length === 0 ? (
+   250→              <div className="p-8 text-center text-muted-foreground">
+   251→                <Rocket className="mx-auto mb-2 size-8 opacity-50" />
+   252→                <p>No deployments yet. Trigger your first deployment!</p>
+   253→              </div>
+   254→            ) : (
+   255→              <Table>
+   256→                <TableHeader>
+   257→                  <TableRow>
+   258→                    <TableHead>Version</TableHead>
+   259→                    <TableHead>Environment</TableHead>
+   260→                    <TableHead>Strategy</TableHead>
+   261→                    <TableHead>Status</TableHead>
+   262→                    <TableHead>Deployed</TableHead>
+   263→                    <TableHead>Actions</TableHead>
+   264→                  </TableRow>
+   265→                </TableHeader>
+   266→                <TableBody>
+   267→                  {deployments.map(dep => (
+   268→                    <TableRow key={dep.id}>
+   269→                      <TableCell className="font-mono font-semibold">{dep.version}</TableCell>
+   270→                      <TableCell><Badge variant="secondary" className={getEnvColor(dep.environment)}>{dep.environment}</Badge></TableCell>
+   271→                      <TableCell className="text-sm capitalize">{dep.strategy.replace('_', '/')}</TableCell>
+   272→                      <TableCell>{getStatusBadge(dep.status)}</TableCell>
+   273→                      <TableCell className="text-sm text-muted-foreground">
+   274→                        {dep.deployedAt ? formatDateTime(dep.deployedAt) : 'Pending'}
+   275→                      </TableCell>
+   276→                      <TableCell>
+   277→                        {dep.status !== 'rolled_back' && (
+   278→                          <Button variant="ghost" size="sm" className="text-destructive" onClick={() => handleRollback(dep.id)}>
+   279→                            <RotateCcw className="mr-1 size-3" /> Rollback
+   280→                          </Button>
+   281→                        )}
+   282→                      </TableCell>
+   283→                    </TableRow>
+   284→                  ))}
+   285→                </TableBody>
+   286→              </Table>
+   287→            )}
+   288→          </ScrollArea>
+   289→        </CardContent>
+   290→      </Card>
+   291→    </div>
+   292→  );
+   293→}
+   294→
+   295→// ==================== INFRASTRUCTURE TAB ====================
+   296→interface InfraConfig {
+   297→  id: string;
+   298→  type: string;
+   299→  name: string;
+   300→  config: string;
+   301→  environment: string | null;
+   302→  version: string | null;
+   303→  lastApplied: string | null;
+   304→  createdAt: string;
+   305→}
+   306→
+   307→function InfrastructureTab() {
+   308→  const [configs, setConfigs] = useState<InfraConfig[]>([]);
+   309→  const [loading, setLoading] = useState(true);
+   310→  const [showCreateDialog, setShowCreateDialog] = useState(false);
+   311→
+   312→  const fetchConfigs = async () => {
+   313→    setLoading(true);
+   314→    try {
+   315→      const res = await fetch('/api/devops/infrastructure');
+   316→      const data = await res.json();
+   317→      setConfigs(data.configs || []);
+   318→    } catch {
+   319→      toast.error('Failed to fetch infrastructure');
+   320→    } finally {
+   321→      setLoading(false);
+   322→    }
+   323→  };
+   324→
+   325→  useEffect(() => { fetchConfigs(); }, []);
+   326→
+   327→  const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
+   328→    e.preventDefault();
+   329→    const form = new FormData(e.currentTarget);
+   330→    try {
+   331→      const res = await fetch('/api/devops/infrastructure', {
+   332→        method: 'POST',
+   333→        headers: { 'Content-Type': 'application/json' },
+   334→        body: JSON.stringify({
+   335→          type: form.get('type'),
+   336→          name: form.get('name'),
+   337→          config: form.get('config'),
+   338→          environment: form.get('environment') || undefined,
+   339→          version: form.get('version') || undefined,
+   340→        }),
+   341→      });
+   342→      if (res.ok) {
+   343→        toast.success('Infrastructure config created');
+   344→        setShowCreateDialog(false);
+   345→        fetchConfigs();
+   346→      } else {
+   347→        toast.error('Failed to create config');
+   348→      }
+   349→    } catch {
+   350→      toast.error('Failed to create config');
+   351→    }
+   352→  };
+   353→
+   354→  const getTypeIcon = (type: string) => {
+   355→    const icons: Record<string, React.ElementType> = {
+   356→      kubernetes: Cloud,
+   357→      terraform: Server,
+   358→      helm: Database,
+   359→      docker: Cpu,
+   360→    };
+   361→    return icons[type] || HardDrive;
+   362→  };
+   363→
+   364→  return (
+   365→    <div className="space-y-4">
+   366→      <div className="flex items-center justify-between">
+   367→        <h3 className="text-lg font-semibold">Infrastructure Configs</h3>
+   368→        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+   369→          <DialogTrigger asChild>
+   370→            <Button size="sm"><Plus className="mr-1 size-3.5" /> New Config</Button>
+   371→          </DialogTrigger>
+   372→          <DialogContent>
+   373→            <DialogHeader><DialogTitle>Create Infrastructure Config</DialogTitle></DialogHeader>
+   374→            <form onSubmit={handleCreate} className="space-y-4">
+   375→              <div>
+   376→                <Label>Type *</Label>
+   377→                <Select name="type">
+   378→                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+   379→                  <SelectContent>
+   380→                    <SelectItem value="kubernetes">Kubernetes</SelectItem>
+   381→                    <SelectItem value="terraform">Terraform</SelectItem>
+   382→                    <SelectItem value="helm">Helm</SelectItem>
+   383→                    <SelectItem value="docker">Docker</SelectItem>
+   384→                  </SelectContent>
+   385→                </Select>
+   386→              </div>
+   387→              <div>
+   388→                <Label>Name *</Label>
+   389→                <Input name="name" placeholder="e.g. production-cluster" required />
+   390→              </div>
+   391→              <div className="grid grid-cols-2 gap-4">
+   392→                <div>
+   393→                  <Label>Environment</Label>
+   394→                  <Select name="environment">
+   395→                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+   396→                    <SelectContent>
+   397→                      <SelectItem value="production">Production</SelectItem>
+   398→                      <SelectItem value="staging">Staging</SelectItem>
+   399→                      <SelectItem value="development">Development</SelectItem>
+   400→                    </SelectContent>
+   401→                  </Select>
+   402→                </div>
+   403→                <div>
+   404→                  <Label>Version</Label>
+   405→                  <Input name="version" placeholder="e.g. 1.28" />
+   406→                </div>
+   407→              </div>
+   408→              <div>
+   409→                <Label>Configuration (JSON/YAML) *</Label>
+   410→                <Textarea name="config" placeholder='{"apiVersion": "v1", ...}' rows={6} required className="font-mono text-sm" />
+   411→              </div>
+   412→              <Button type="submit" className="w-full"><Server className="mr-1 size-4" /> Create Config</Button>
+   413→            </form>
+   414→          </DialogContent>
+   415→        </Dialog>
+   416→      </div>
+   417→
+   418→      <div className="grid gap-4">
+   419→        {loading ? (
+   420→          [...Array(3)].map((_, i) => <Skeleton key={i} className="h-28 w-full" />)
+   421→        ) : configs.length === 0 ? (
+   422→          <Card>
+   423→            <CardContent className="p-8 text-center text-muted-foreground">
+   424→              <Server className="mx-auto mb-2 size-8 opacity-50" />
+   425→              <p>No infrastructure configs. Create your first config!</p>
+   426→            </CardContent>
+   427→          </Card>
+   428→        ) : (
+   429→          configs.map(cfg => {
+   430→            const TypeIcon = getTypeIcon(cfg.type);
+   431→            return (
+   432→              <Card key={cfg.id}>
+   433→                <CardContent className="p-4">
+   434→                  <div className="flex items-start justify-between">
+   435→                    <div className="flex items-start gap-3">
+   436→                      <div className="flex size-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/30">
+   437→                        <TypeIcon className="size-5 text-blue-600" />
+   438→                      </div>
+   439→                      <div>
+   440→                        <div className="flex items-center gap-2 mb-1">
+   441→                          <h4 className="font-semibold">{cfg.name}</h4>
+   442→                          <Badge variant="secondary">{cfg.type}</Badge>
+   443→                          {cfg.environment && <Badge variant="outline">{cfg.environment}</Badge>}
+   444→                        </div>
+   445→                        <code className="text-xs bg-muted p-1.5 rounded block truncate max-w-lg">{cfg.config.substring(0, 100)}...</code>
+   446→                        <div className="flex gap-4 mt-1 text-xs text-muted-foreground">
+   447→                          {cfg.version && <span>Version: {cfg.version}</span>}
+   448→                          {cfg.lastApplied && <span>Last applied: {formatDateTime(cfg.lastApplied)}</span>}
+   449→                        </div>
+   450→                      </div>
+   451→                    </div>
+   452→                    <Button variant="outline" size="sm"><Play className="mr-1 size-3" /> Apply</Button>
+   453→                  </div>
+   454→                </CardContent>
+   455→              </Card>
+   456→            );
+   457→          })
+   458→        )}
+   459→      </div>
+   460→    </div>
+   461→  );
+   462→}
+   463→
+   464→// ==================== SCALING TAB ====================
+   465→interface ScalingPolicy {
+   466→  id: string;
+   467→  name: string;
+   468→  metric: string;
+   469→  targetValue: number;
+   470→  minReplicas: number;
+   471→  maxReplicas: number;
+   472→  cooldownSeconds: number;
+   473→  isActive: boolean;
+   474→  createdAt: string;
+   475→}
+   476→
+   477→function ScalingTab() {
+   478→  const [policies, setPolicies] = useState<ScalingPolicy[]>([]);
+   479→  const [loading, setLoading] = useState(true);
+   480→  const [showCreateDialog, setShowCreateDialog] = useState(false);
+   481→
+   482→  const fetchPolicies = async () => {
+   483→    setLoading(true);
+   484→    try {
+   485→      const res = await fetch('/api/devops/scaling');
+   486→      const data = await res.json();
+   487→      setPolicies(data.policies || []);
+   488→    } catch {
+   489→      toast.error('Failed to fetch scaling policies');
+   490→    } finally {
+   491→      setLoading(false);
+   492→    }
+   493→  };
+   494→
+   495→  useEffect(() => { fetchPolicies(); }, []);
+   496→
+   497→  const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
+   498→    e.preventDefault();
+   499→    const form = new FormData(e.currentTarget);
+   500→    try {
+   501→      const res = await fetch('/api/devops/scaling', {
+   502→        method: 'POST',
+   503→        headers: { 'Content-Type': 'application/json' },
+   504→        body: JSON.stringify({
+   505→          name: form.get('name'),
+   506→          metric: form.get('metric'),
+   507→          targetValue: parseFloat(form.get('targetValue') as string),
+   508→          minReplicas: parseInt(form.get('minReplicas') as string),
+   509→          maxReplicas: parseInt(form.get('maxReplicas') as string),
+   510→          cooldownSeconds: parseInt(form.get('cooldownSeconds') as string),
+   511→        }),
+   512→      });
+   513→      if (res.ok) {
+   514→        toast.success('Scaling policy created');
+   515→        setShowCreateDialog(false);
+   516→        fetchPolicies();
+   517→      } else {
+   518→        toast.error('Failed to create policy');
+   519→      }
+   520→    } catch {
+   521→      toast.error('Failed to create policy');
+   522→    }
+   523→  };
+   524→
+   525→  return (
+   526→    <div className="space-y-4">
+   527→      <div className="flex items-center justify-between">
+   528→        <h3 className="text-lg font-semibold">Auto-Scaling Policies</h3>
+   529→        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+   530→          <DialogTrigger asChild>
+   531→            <Button size="sm"><Plus className="mr-1 size-3.5" /> New Policy</Button>
+   532→          </DialogTrigger>
+   533→          <DialogContent>
+   534→            <DialogHeader><DialogTitle>Create Scaling Policy</DialogTitle></DialogHeader>
+   535→            <form onSubmit={handleCreate} className="space-y-4">
+   536→              <div>
+   537→                <Label>Policy Name *</Label>
+   538→                <Input name="name" placeholder="e.g. High Traffic Auto-Scale" required />
+   539→              </div>
+   540→              <div>
+   541→                <Label>Metric *</Label>
+   542→                <Select name="metric">
+   543→                  <SelectTrigger><SelectValue placeholder="Select metric" /></SelectTrigger>
+   544→                  <SelectContent>
+   545→                    <SelectItem value="cpu">CPU Usage</SelectItem>
+   546→                    <SelectItem value="memory">Memory Usage</SelectItem>
+   547→                    <SelectItem value="requests">Request Rate</SelectItem>
+   548→                    <SelectItem value="custom">Custom</SelectItem>
+   549→                  </SelectContent>
+   550→                </Select>
+   551→              </div>
+   552→              <div>
+   553→                <Label>Target Value *</Label>
+   554→                <Input name="targetValue" type="number" step="0.1" placeholder="e.g. 70 (% CPU)" required />
+   555→              </div>
+   556→              <div className="grid grid-cols-2 gap-4">
+   557→                <div>
+   558→                  <Label>Min Replicas</Label>
+   559→                  <Input name="minReplicas" type="number" min="1" defaultValue="1" />
+   560→                </div>
+   561→                <div>
+   562→                  <Label>Max Replicas</Label>
+   563→                  <Input name="maxReplicas" type="number" min="1" defaultValue="10" />
+   564→                </div>
+   565→              </div>
+   566→              <div>
+   567→                <Label>Cooldown (seconds)</Label>
+   568→                <Input name="cooldownSeconds" type="number" min="60" defaultValue="300" />
+   569→              </div>
+   570→              <Button type="submit" className="w-full"><Gauge className="mr-1 size-4" /> Create Policy</Button>
+   571→            </form>
+   572→          </DialogContent>
+   573→        </Dialog>
+   574→      </div>
+   575→
+   576→      <div className="grid gap-4">
+   577→        {loading ? (
+   578→          [...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full" />)
+   579→        ) : policies.length === 0 ? (
+   580→          <Card>
+   581→            <CardContent className="p-8 text-center text-muted-foreground">
+   582→              <Gauge className="mx-auto mb-2 size-8 opacity-50" />
+   583→              <p>No scaling policies. Create one to auto-scale your infrastructure!</p>
+   584→            </CardContent>
+   585→          </Card>
+   586→        ) : (
+   587→          policies.map(policy => (
+   588→            <Card key={policy.id}>
+   589→              <CardContent className="p-4">
+   590→                <div className="flex items-center justify-between">
+   591→                  <div>
+   592→                    <div className="flex items-center gap-2 mb-2">
+   593→                      <h4 className="font-semibold">{policy.name}</h4>
+   594→                      <Badge variant={policy.isActive ? 'default' : 'secondary'}>
+   595→                        {policy.isActive ? 'Active' : 'Inactive'}
+   596→                      </Badge>
+   597→                    </div>
+   598→                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+   599→                      <div>
+   600→                        <span className="text-muted-foreground">Metric:</span>
+   601→                        <span className="ml-1 font-medium capitalize">{policy.metric}</span>
+   602→                      </div>
+   603→                      <div>
+   604→                        <span className="text-muted-foreground">Target:</span>
+   605→                        <span className="ml-1 font-medium">{policy.targetValue}%</span>
+   606→                      </div>
+   607→                      <div>
+   608→                        <span className="text-muted-foreground">Replicas:</span>
+   609→                        <span className="ml-1 font-medium">{policy.minReplicas}-{policy.maxReplicas}</span>
+   610→                      </div>
+   611→                      <div>
+   612→                        <span className="text-muted-foreground">Cooldown:</span>
+   613→                        <span className="ml-1 font-medium">{policy.cooldownSeconds}s</span>
+   614→                      </div>
+   615→                    </div>
+   616→                  </div>
+   617→                  <div className="flex items-center gap-2">
+   618→                    <ArrowUpRight className="size-4 text-emerald-600" />
+   619→                    <ArrowDownRight className="size-4 text-amber-600" />
+   620→                  </div>
+   621→                </div>
+   622→              </CardContent>
+   623→            </Card>
+   624→          ))
+   625→        )}
+   626→      </div>
+   627→    </div>
+   628→  );
+   629→}
+   630→
+   631→// ==================== DISASTER RECOVERY TAB ====================
+   632→interface DRPlan {
+   633→  id: string;
+   634→  name: string;
+   635→  rpo: number;
+   636→  rto: number;
+   637→  strategy: string;
+   638→  status: string;
+   639→  lastTestedAt: string | null;
+   640→  createdAt: string;
+   641→}
+   642→
+   643→function DisasterRecoveryTab() {
+   644→  const [plans, setPlans] = useState<DRPlan[]>([]);
+   645→  const [loading, setLoading] = useState(true);
+   646→  const [showCreateDialog, setShowCreateDialog] = useState(false);
+   647→
+   648→  const fetchPlans = async () => {
+   649→    setLoading(true);
+   650→    try {
+   651→      const res = await fetch('/api/devops/disaster-recovery');
+   652→      const data = await res.json();
+   653→      setPlans(data.plans || []);
+   654→    } catch {
+   655→      toast.error('Failed to fetch DR plans');
+   656→    } finally {
+   657→      setLoading(false);
+   658→    }
+   659→  };
+   660→
+   661→  useEffect(() => { fetchPlans(); }, []);
+   662→
+   663→  const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
+   664→    e.preventDefault();
+   665→    const form = new FormData(e.currentTarget);
+   666→    try {
+   667→      const res = await fetch('/api/devops/disaster-recovery', {
+   668→        method: 'POST',
+   669→        headers: { 'Content-Type': 'application/json' },
+   670→        body: JSON.stringify({
+   671→          name: form.get('name'),
+   672→          strategy: form.get('strategy'),
+   673→          rpo: form.get('rpo'),
+   674→          rto: form.get('rto'),
+   675→          config: form.get('config') || undefined,
+   676→        }),
+   677→      });
+   678→      if (res.ok) {
+   679→        toast.success('DR plan created');
+   680→        setShowCreateDialog(false);
+   681→        fetchPlans();
+   682→      } else {
+   683→        toast.error('Failed to create DR plan');
+   684→      }
+   685→    } catch {
+   686→      toast.error('Failed to create DR plan');
+   687→    }
+   688→  };
+   689→
+   690→  const handleTest = async (id: string) => {
+   691→    try {
+   692→      const res = await fetch('/api/devops/disaster-recovery', {
+   693→        method: 'PUT',
+   694→        headers: { 'Content-Type': 'application/json' },
+   695→        body: JSON.stringify({ id, action: 'test' }),
+   696→      });
+   697→      if (res.ok) {
+   698→        toast.success('DR test initiated');
+   699→        fetchPlans();
+   700→      } else {
+   701→        toast.error('Failed to test DR plan');
+   702→      }
+   703→    } catch {
+   704→      toast.error('Failed to test DR plan');
+   705→    }
+   706→  };
+   707→
+   708→  const getStrategyColor = (strategy: string) => {
+   709→    const colors: Record<string, string> = {
+   710→      backup: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+   711→      replication: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+   712→      multi_region: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
+   713→    };
+   714→    return colors[strategy] || 'bg-gray-100 text-gray-800';
+   715→  };
+   716→
+   717→  return (
+   718→    <div className="space-y-4">
+   719→      <div className="flex items-center justify-between">
+   720→        <h3 className="text-lg font-semibold">Disaster Recovery Plans</h3>
+   721→        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+   722→          <DialogTrigger asChild>
+   723→            <Button size="sm"><Plus className="mr-1 size-3.5" /> New Plan</Button>
+   724→          </DialogTrigger>
+   725→          <DialogContent>
+   726→            <DialogHeader><DialogTitle>Create DR Plan</DialogTitle></DialogHeader>
+   727→            <form onSubmit={handleCreate} className="space-y-4">
+   728→              <div>
+   729→                <Label>Plan Name *</Label>
+   730→                <Input name="name" placeholder="e.g. Primary Region DR" required />
+   731→              </div>
+   732→              <div>
+   733→                <Label>Strategy *</Label>
+   734→                <Select name="strategy">
+   735→                  <SelectTrigger><SelectValue placeholder="Select strategy" /></SelectTrigger>
+   736→                  <SelectContent>
+   737→                    <SelectItem value="backup">Backup</SelectItem>
+   738→                    <SelectItem value="replication">Replication</SelectItem>
+   739→                    <SelectItem value="multi_region">Multi-Region</SelectItem>
+   740→                  </SelectContent>
+   741→                </Select>
+   742→              </div>
+   743→              <div className="grid grid-cols-2 gap-4">
+   744→                <div>
+   745→                  <Label>RPO (minutes) *</Label>
+   746→                  <Input name="rpo" type="number" min="0" placeholder="Recovery Point Objective" required />
+   747→                </div>
+   748→                <div>
+   749→                  <Label>RTO (minutes) *</Label>
+   750→                  <Input name="rto" type="number" min="0" placeholder="Recovery Time Objective" required />
+   751→                </div>
+   752→              </div>
+   753→              <div>
+   754→                <Label>Configuration (JSON)</Label>
+   755→                <Textarea name="config" placeholder='{"backupLocation": "us-east-1", ...}' rows={4} className="font-mono text-sm" />
+   756→              </div>
+   757→              <Button type="submit" className="w-full"><ShieldAlert className="mr-1 size-4" /> Create Plan</Button>
+   758→            </form>
+   759→          </DialogContent>
+   760→        </Dialog>
+   761→      </div>
+   762→
+   763→      <div className="grid gap-4">
+   764→        {loading ? (
+   765→          [...Array(3)].map((_, i) => <Skeleton key={i} className="h-28 w-full" />)
+   766→        ) : plans.length === 0 ? (
+   767→          <Card>
+   768→            <CardContent className="p-8 text-center text-muted-foreground">
+   769→              <ShieldAlert className="mx-auto mb-2 size-8 opacity-50" />
+   770→              <p>No DR plans. Create one to protect your infrastructure!</p>
+   771→            </CardContent>
+   772→          </Card>
+   773→        ) : (
+   774→          plans.map(plan => (
+   775→            <Card key={plan.id}>
+   776→              <CardContent className="p-4">
+   777→                <div className="flex items-start justify-between">
+   778→                  <div>
+   779→                    <div className="flex items-center gap-2 mb-2">
+   780→                      <h4 className="font-semibold">{plan.name}</h4>
+   781→                      <Badge variant="secondary" className={getStrategyColor(plan.strategy)}>
+   782→                        {plan.strategy.replace('_', '-')}
+   783→                      </Badge>
+   784→                      <Badge variant={plan.status === 'active' ? 'default' : plan.status === 'testing' ? 'secondary' : 'destructive'}>
+   785→                        {plan.status}
+   786→                      </Badge>
+   787→                    </div>
+   788→                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+   789→                      <div>
+   790→                        <span className="text-muted-foreground">RPO:</span>
+   791→                        <span className="ml-1 font-medium">{plan.rpo} min</span>
+   792→                      </div>
+   793→                      <div>
+   794→                        <span className="text-muted-foreground">RTO:</span>
+   795→                        <span className="ml-1 font-medium">{plan.rto} min</span>
+   796→                      </div>
+   797→                      <div>
+   798→                        <span className="text-muted-foreground">Last tested:</span>
+   799→                        <span className="ml-1 font-medium">{plan.lastTestedAt ? formatDateTime(plan.lastTestedAt) : 'Never'}</span>
+   800→                      </div>
+   801→                    </div>
+   802→                  </div>
+   803→                  <Button variant="outline" size="sm" onClick={() => handleTest(plan.id)}>
+   804→                    <TestTube2 className="mr-1 size-3" /> Test
+   805→                  </Button>
+   806→                </div>
+   807→              </CardContent>
+   808→            </Card>
+   809→          ))
+   810→        )}
+   811→      </div>
+   812→    </div>
+   813→  );
+   814→}
+   815→
+   816→export default AdminDevOps;
+   817→

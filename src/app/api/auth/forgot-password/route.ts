@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
 import { generatePasswordResetToken } from '@/lib/auth-utils';
+import { db } from '@/lib/db';
 import { rateLimit, getClientKey } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {
@@ -63,8 +63,6 @@ export async function POST(request: NextRequest) {
     });
 
     // In production, send password reset email here
-    console.log(`[Auth] Password reset requested for: ${normalizedEmail}, token: ${token}`);
-
     // Include token in development mode for testing
     return NextResponse.json({
       message: 'If an account with this email exists, a password reset link has been sent.',

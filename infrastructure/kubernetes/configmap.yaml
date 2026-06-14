@@ -1,0 +1,72 @@
+# =============================================================================
+# ShopBD CommerceOS - ConfigMap (Environment Configuration)
+# =============================================================================
+# Non-sensitive environment variables for the CommerceOS platform.
+# Sensitive values should be placed in the companion Secret resource.
+# =============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: commerceos-config
+  namespace: commerceos
+  labels:
+    app.kubernetes.io/name: commerceos-web
+    app.kubernetes.io/part-of: commerceos-platform
+data:
+  # ---------------------------------------------------------------------------
+  # Application
+  # ---------------------------------------------------------------------------
+  NODE_ENV: "production"
+  PORT: "3000"
+  HOSTNAME: "0.0.0.0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  # ---------------------------------------------------------------------------
+  # URLs (update per environment)
+  # ---------------------------------------------------------------------------
+  NEXT_PUBLIC_APP_URL: "https://shopbd.example.com"
+  NEXT_PUBLIC_API_URL: "https://api.shopbd.example.com"
+  NEXT_PUBLIC_CDN_URL: "https://cdn.shopbd.example.com"
+  NEXTAUTH_URL: "https://shopbd.example.com"
+  # ---------------------------------------------------------------------------
+  # Database
+  # ---------------------------------------------------------------------------
+  DATABASE_POOL_SIZE: "20"
+  DATABASE_CONNECTION_TIMEOUT: "10"
+  # ---------------------------------------------------------------------------
+  # Redis
+  # ---------------------------------------------------------------------------
+  REDIS_MAX_RETRIES: "3"
+  REDIS_RETRY_DELAY_MS: "100"
+  # ---------------------------------------------------------------------------
+  # Observability
+  # ---------------------------------------------------------------------------
+  SENTRY_TRACES_SAMPLE_RATE: "0.1"
+  SENTRY_PROFILES_SAMPLE_RATE: "0.1"
+  LOG_LEVEL: "info"
+  # ---------------------------------------------------------------------------
+  # Feature Flags
+  # ---------------------------------------------------------------------------
+  FEATURE_MULTI_TENANT: "true"
+  FEATURE_HEADLESS_API: "true"
+  FEATURE_MARKETPLACE: "true"
+  FEATURE_AI_ENGINE: "true"
+  FEATURE_BLOCKCHAIN: "false"
+  FEATURE_POS: "true"
+  FEATURE_OMNICHANNEL: "true"
+  # ---------------------------------------------------------------------------
+  # Rate Limiting
+  # ---------------------------------------------------------------------------
+  RATE_LIMIT_WINDOW_MS: "60000"
+  RATE_LIMIT_MAX_REQUESTS: "100"
+  # ---------------------------------------------------------------------------
+  # File Upload
+  # ---------------------------------------------------------------------------
+  MAX_FILE_SIZE_MB: "50"
+  ALLOWED_FILE_TYPES: "image/jpeg,image/png,image/webp,image/gif,application/pdf"
+  # ---------------------------------------------------------------------------
+  # Cache TTL (seconds)
+  # ---------------------------------------------------------------------------
+  CACHE_TTL_PRODUCTS: "300"
+  CACHE_TTL_CATEGORIES: "600"
+  CACHE_TTL_VENDORS: "900"
+  CACHE_TTL_SETTINGS: "1800"

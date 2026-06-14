@@ -1,0 +1,645 @@
+     1→'use client';
+     2→
+     3→import {
+     4→  Palette,
+     5→  Eye,
+     6→  GripVertical,
+     7→  Plus,
+     8→  Trash2,
+     9→  Save,
+    10→  RotateCcw,
+    11→  ChevronUp,
+    12→  ChevronDown,
+    13→  Monitor,
+    14→  Type,
+    15→  LayoutGrid,
+    16→  Square,
+    17→  Code,
+    18→  Image,
+    19→  ShoppingBag,
+    20→  Megaphone,
+    21→  Star,
+    22→  Columns3,
+    23→} from 'lucide-react';
+    24→import React, { useEffect, useState } from 'react';
+    25→import { toast } from 'sonner';
+    26→import { Badge } from '@/components/ui/badge';
+    27→import { Button } from '@/components/ui/button';
+    28→import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+    29→import {
+    30→  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    31→} from '@/components/ui/dialog';
+    32→import { Input } from '@/components/ui/input';
+    33→import { Label } from '@/components/ui/label';
+    34→import { ScrollArea } from '@/components/ui/scroll-area';
+    35→import {
+    36→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    37→} from '@/components/ui/select';
+    38→import { Separator } from '@/components/ui/separator';
+    39→import { Skeleton } from '@/components/ui/skeleton';
+    40→import { Switch } from '@/components/ui/switch';
+    41→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    42→import { Textarea } from '@/components/ui/textarea';
+    43→
+    44→type ThemeTab = 'config' | 'homepage' | 'header' | 'footer';
+    45→
+    46→interface ThemeConfig {
+    47→  colors: { primary: string; secondary: string; accent: string; background: string; text: string };
+    48→  fonts: { heading: string; body: string };
+    49→  borderRadius: number;
+    50→  layoutStyle: string;
+    51→  customCSS: string;
+    52→}
+    53→
+    54→interface SectionItem {
+    55→  id: string;
+    56→  type: string;
+    57→  title: string;
+    58→  enabled: boolean;
+    59→  order: number;
+    60→}
+    61→
+    62→interface HeaderConfig {
+    63→  style: string;
+    64→  showSearch: boolean;
+    65→  showCategories: boolean;
+    66→  showCart: boolean;
+    67→  logoPosition: string;
+    68→  showTopBar: boolean;
+    69→  topBarText: string;
+    70→}
+    71→
+    72→interface FooterConfig {
+    73→  style: string;
+    74→  columns: { title: string; links: string[] }[];
+    75→  showNewsletter: boolean;
+    76→  newsletterTitle: string;
+    77→  socialLinks: { platform: string; url: string }[];
+    78→  copyright: string;
+    79→}
+    80→
+    81→export function AdminThemeBuilder() {
+    82→  const [activeTab, setActiveTab] = useState<ThemeTab>('config');
+    83→  const [previewOpen, setPreviewOpen] = useState(false);
+    84→
+    85→  return (
+    86→    <div className="p-4 lg:p-6 space-y-6">
+    87→      <div className="flex items-center justify-between">
+    88→        <div>
+    89→          <h1 className="text-2xl font-bold tracking-tight">Theme Builder</h1>
+    90→          <p className="text-muted-foreground">Customize your store appearance</p>
+    91→        </div>
+    92→        <Button variant="outline" onClick={() => setPreviewOpen(true)}>
+    93→          <Eye className="size-4 mr-1" /> Preview
+    94→        </Button>
+    95→      </div>
+    96→
+    97→      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ThemeTab)}>
+    98→        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+    99→          <TabsTrigger value="config">Theme Config</TabsTrigger>
+   100→          <TabsTrigger value="homepage">Homepage</TabsTrigger>
+   101→          <TabsTrigger value="header">Header</TabsTrigger>
+   102→          <TabsTrigger value="footer">Footer</TabsTrigger>
+   103→        </TabsList>
+   104→
+   105→        <TabsContent value="config" className="mt-4"><ThemeConfigTab /></TabsContent>
+   106→        <TabsContent value="homepage" className="mt-4"><HomepageTab /></TabsContent>
+   107→        <TabsContent value="header" className="mt-4"><HeaderTab /></TabsContent>
+   108→        <TabsContent value="footer" className="mt-4"><FooterTab /></TabsContent>
+   109→      </Tabs>
+   110→
+   111→      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+   112→        <DialogContent className="sm:max-w-[900px] h-[80vh]">
+   113→          <DialogHeader><DialogTitle>Live Preview</DialogTitle><DialogDescription>Preview your theme changes</DialogDescription></DialogHeader>
+   114→          <div className="flex-1 rounded-lg border bg-white dark:bg-gray-950 overflow-hidden">
+   115→            <iframe src="/" className="w-full h-[60vh] border-0" title="Preview" />
+   116→          </div>
+   117→        </DialogContent>
+   118→      </Dialog>
+   119→    </div>
+   120→  );
+   121→}
+   122→
+   123→// ==================== THEME CONFIG TAB ====================
+   124→function ThemeConfigTab() {
+   125→  const [config, setConfig] = useState<ThemeConfig>({
+   126→    colors: { primary: '#10b981', secondary: '#f59e0b', accent: '#8b5cf6', background: '#ffffff', text: '#111827' },
+   127→    fonts: { heading: 'Inter', body: 'Inter' },
+   128→    borderRadius: 8,
+   129→    layoutStyle: 'full-width',
+   130→    customCSS: '',
+   131→  });
+   132→  const [loading, setLoading] = useState(true);
+   133→  const [saving, setSaving] = useState(false);
+   134→
+   135→  useEffect(() => { fetchConfig(); }, []);
+   136→
+   137→  async function fetchConfig() {
+   138→    setLoading(true);
+   139→    try {
+   140→      const res = await fetch('/api/saas/tenant-theme');
+   141→      if (res.ok) {
+   142→        const json = await res.json();
+   143→        const data = json.data || json;
+   144→        setConfig({
+   145→          colors: { primary: data.colors?.primary || '#10b981', secondary: data.colors?.secondary || '#f59e0b', accent: data.colors?.accent || '#8b5cf6', background: data.colors?.background || '#ffffff', text: data.colors?.text || '#111827' },
+   146→          fonts: { heading: data.fonts?.heading || 'Inter', body: data.fonts?.body || 'Inter' },
+   147→          borderRadius: data.borderRadius || 8,
+   148→          layoutStyle: data.layoutStyle || 'full-width',
+   149→          customCSS: data.customCSS || '',
+   150→        });
+   151→      }
+   152→    } catch { console.error('Failed to fetch theme config'); }
+   153→    finally { setLoading(false); }
+   154→  }
+   155→
+   156→  async function handleSave() {
+   157→    setSaving(true);
+   158→    try {
+   159→      const res = await fetch('/api/saas/tenant-theme', {
+   160→        method: 'PATCH',
+   161→        headers: { 'Content-Type': 'application/json' },
+   162→        body: JSON.stringify(config),
+   163→      });
+   164→      if (res.ok) { toast.success('Theme configuration saved'); }
+   165→      else { const j = await res.json(); toast.error(j.error || 'Failed to save'); }
+   166→    } catch { toast.error('Failed to save theme config'); }
+   167→    finally { setSaving(false); }
+   168→  }
+   169→
+   170→  async function handleReset() {
+   171→    try {
+   172→      const res = await fetch('/api/saas/tenant-theme/reset', { method: 'POST' });
+   173→      if (res.ok) { toast.success('Theme reset to defaults'); fetchConfig(); }
+   174→    } catch { toast.error('Failed to reset'); }
+   175→  }
+   176→
+   177→  if (loading) return <div className="space-y-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}</div>;
+   178→
+   179→  const fontOptions = ['Inter', 'Poppins', 'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Playfair Display', 'Nunito'];
+   180→
+   181→  return (
+   182→    <div className="space-y-6">
+   183→      <Card>
+   184→        <CardHeader><CardTitle className="text-base">Color Palette</CardTitle><CardDescription>Choose your store colors</CardDescription></CardHeader>
+   185→        <CardContent className="space-y-4">
+   186→          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+   187→            {Object.entries(config.colors).map(([key, value]) => (
+   188→              <div key={key} className="space-y-2">
+   189→                <Label className="capitalize">{key.replace(/([A-Z])/g, ' $1')}</Label>
+   190→                <div className="flex gap-2 items-center">
+   191→                  <input
+   192→                    type="color"
+   193→                    value={value}
+   194→                    onChange={(e) => setConfig({ ...config, colors: { ...config.colors, [key]: e.target.value } })}
+   195→                    className="size-10 rounded border cursor-pointer"
+   196→                  />
+   197→                  <Input
+   198→                    value={value}
+   199→                    onChange={(e) => setConfig({ ...config, colors: { ...config.colors, [key]: e.target.value } })}
+   200→                    className="flex-1 font-mono text-sm"
+   201→                  />
+   202→                </div>
+   203→              </div>
+   204→            ))}
+   205→          </div>
+   206→          <div className="flex gap-2 pt-2">
+   207→            {Object.entries(config.colors).map(([key, value]) => (
+   208→              <div key={key} className="flex flex-col items-center gap-1">
+   209→                <div className="size-12 rounded-lg border" style={{ backgroundColor: value }} />
+   210→                <span className="text-[10px] text-muted-foreground capitalize">{key}</span>
+   211→              </div>
+   212→            ))}
+   213→          </div>
+   214→        </CardContent>
+   215→      </Card>
+   216→
+   217→      <Card>
+   218→        <CardHeader><CardTitle className="text-base">Typography</CardTitle><CardDescription>Select fonts for your store</CardDescription></CardHeader>
+   219→        <CardContent>
+   220→          <div className="grid grid-cols-2 gap-4">
+   221→            <div className="space-y-2">
+   222→              <Label>Heading Font</Label>
+   223→              <Select value={config.fonts.heading} onValueChange={(v) => setConfig({ ...config, fonts: { ...config.fonts, heading: v } })}>
+   224→                <SelectTrigger><SelectValue /></SelectTrigger>
+   225→                <SelectContent>{fontOptions.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
+   226→              </Select>
+   227→            </div>
+   228→            <div className="space-y-2">
+   229→              <Label>Body Font</Label>
+   230→              <Select value={config.fonts.body} onValueChange={(v) => setConfig({ ...config, fonts: { ...config.fonts, body: v } })}>
+   231→                <SelectTrigger><SelectValue /></SelectTrigger>
+   232→                <SelectContent>{fontOptions.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
+   233→              </Select>
+   234→            </div>
+   235→          </div>
+   236→        </CardContent>
+   237→      </Card>
+   238→
+   239→      <Card>
+   240→        <CardHeader><CardTitle className="text-base">Layout Settings</CardTitle></CardHeader>
+   241→        <CardContent className="space-y-4">
+   242→          <div className="space-y-2">
+   243→            <Label>Border Radius: {config.borderRadius}px</Label>
+   244→            <input
+   245→              type="range" min={0} max={24} value={config.borderRadius}
+   246→              onChange={(e) => setConfig({ ...config, borderRadius: parseInt(e.target.value) })}
+   247→              className="w-full accent-emerald-600"
+   248→            />
+   249→          </div>
+   250→          <div className="space-y-2">
+   251→            <Label>Layout Style</Label>
+   252→            <Select value={config.layoutStyle} onValueChange={(v) => setConfig({ ...config, layoutStyle: v })}>
+   253→              <SelectTrigger><SelectValue /></SelectTrigger>
+   254→              <SelectContent>
+   255→                <SelectItem value="full-width">Full Width</SelectItem>
+   256→                <SelectItem value="boxed">Boxed</SelectItem>
+   257→                <SelectItem value="wide">Wide</SelectItem>
+   258→              </SelectContent>
+   259→            </Select>
+   260→          </div>
+   261→        </CardContent>
+   262→      </Card>
+   263→
+   264→      <Card>
+   265→        <CardHeader><CardTitle className="text-base">Custom CSS</CardTitle><CardDescription>Write custom CSS to override styles</CardDescription></CardHeader>
+   266→        <CardContent>
+   267→          <Textarea
+   268→            value={config.customCSS}
+   269→            onChange={(e) => setConfig({ ...config, customCSS: e.target.value })}
+   270→            placeholder=".hero-banner { padding: 2rem; }"
+   271→            className="font-mono text-sm min-h-[200px]"
+   272→          />
+   273→        </CardContent>
+   274→      </Card>
+   275→
+   276→      <div className="flex gap-3">
+   277→        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSave} disabled={saving}>
+   278→          <Save className="size-4 mr-1" /> {saving ? 'Saving...' : 'Save Configuration'}
+   279→        </Button>
+   280→        <Button variant="outline" onClick={handleReset}><RotateCcw className="size-4 mr-1" /> Reset to Default</Button>
+   281→      </div>
+   282→    </div>
+   283→  );
+   284→}
+   285→
+   286→// ==================== HOMEPAGE TAB ====================
+   287→function HomepageTab() {
+   288→  const [sections, setSections] = useState<SectionItem[]>([
+   289→    { id: '1', type: 'hero', title: 'Hero Banner', enabled: true, order: 0 },
+   290→    { id: '2', type: 'categories', title: 'Categories Grid', enabled: true, order: 1 },
+   291→    { id: '3', type: 'featured', title: 'Featured Products', enabled: true, order: 2 },
+   292→    { id: '4', type: 'banner', title: 'Promotional Banner', enabled: true, order: 3 },
+   293→    { id: '5', type: 'new-arrivals', title: 'New Arrivals', enabled: true, order: 4 },
+   294→    { id: '6', type: 'best-sellers', title: 'Best Sellers', enabled: true, order: 5 },
+   295→    { id: '7', type: 'brands', title: 'Brand Showcase', enabled: false, order: 6 },
+   296→    { id: '8', type: 'testimonials', title: 'Testimonials', enabled: false, order: 7 },
+   297→  ]);
+   298→  const [saving, setSaving] = useState(false);
+   299→
+   300→  const sectionIcons: Record<string, React.ElementType> = {
+   301→    hero: Image, categories: LayoutGrid, featured: Star, banner: Megaphone,
+   302→    'new-arrivals': ShoppingBag, 'best-sellers': ShoppingBag, brands: Square, testimonials: Type,
+   303→  };
+   304→
+   305→  function moveSection(index: number, direction: 'up' | 'down') {
+   306→    const newSections = [...sections];
+   307→    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+   308→    if (targetIndex < 0 || targetIndex >= newSections.length) return;
+   309→    [newSections[index], newSections[targetIndex]] = [newSections[targetIndex], newSections[index]];
+   310→    newSections.forEach((s, i) => (s.order = i));
+   311→    setSections(newSections);
+   312→  }
+   313→
+   314→  function toggleSection(id: string) {
+   315→    setSections(sections.map((s) => s.id === id ? { ...s, enabled: !s.enabled } : s));
+   316→  }
+   317→
+   318→  function removeSection(id: string) {
+   319→    setSections(sections.filter((s) => s.id !== id).map((s, i) => ({ ...s, order: i })));
+   320→  }
+   321→
+   322→  function addSection() {
+   323→    const id = Date.now().toString();
+   324→    setSections([...sections, { id, type: 'custom', title: 'New Section', enabled: true, order: sections.length }]);
+   325→  }
+   326→
+   327→  async function handleSave() {
+   328→    setSaving(true);
+   329→    try {
+   330→      const res = await fetch('/api/saas/tenant-theme/homepage', {
+   331→        method: 'PATCH',
+   332→        headers: { 'Content-Type': 'application/json' },
+   333→        body: JSON.stringify({ sections: sections.map((s) => ({ type: s.type, enabled: s.enabled, order: s.order })) }),
+   334→      });
+   335→      if (res.ok) { toast.success('Homepage layout saved'); }
+   336→      else { toast.error('Failed to save'); }
+   337→    } catch { toast.error('Failed to save'); }
+   338→    finally { setSaving(false); }
+   339→  }
+   340→
+   341→  return (
+   342→    <div className="space-y-4">
+   343→      <Card>
+   344→        <CardHeader>
+   345→          <div className="flex items-center justify-between">
+   346→            <div><CardTitle className="text-base">Homepage Sections</CardTitle><CardDescription>Drag to reorder sections on your homepage</CardDescription></div>
+   347→            <Button size="sm" onClick={addSection} variant="outline"><Plus className="size-4 mr-1" /> Add</Button>
+   348→          </div>
+   349→        </CardHeader>
+   350→        <CardContent>
+   351→          <div className="space-y-2">
+   352→            {sections.map((section, index) => {
+   353→              const Icon = sectionIcons[section.type] || Square;
+   354→              return (
+   355→                <div key={section.id} className={`flex items-center gap-3 p-3 rounded-lg border ${!section.enabled ? 'opacity-50' : 'bg-card'}`}>
+   356→                  <GripVertical className="size-5 text-muted-foreground cursor-grab" />
+   357→                  <Icon className="size-4 text-emerald-600" />
+   358→                  <span className="flex-1 font-medium text-sm">{section.title}</span>
+   359→                  <Badge variant="outline" className="text-xs capitalize">{section.type}</Badge>
+   360→                  <div className="flex items-center gap-1">
+   361→                    <Button variant="ghost" size="icon" className="size-7" disabled={index === 0} onClick={() => moveSection(index, 'up')}>
+   362→                      <ChevronUp className="size-4" />
+   363→                    </Button>
+   364→                    <Button variant="ghost" size="icon" className="size-7" disabled={index === sections.length - 1} onClick={() => moveSection(index, 'down')}>
+   365→                      <ChevronDown className="size-4" />
+   366→                    </Button>
+   367→                    <Switch checked={section.enabled} onCheckedChange={() => toggleSection(section.id)} />
+   368→                    <Button variant="ghost" size="icon" className="size-7 text-red-500 hover:text-red-600" onClick={() => removeSection(section.id)}>
+   369→                      <Trash2 className="size-4" />
+   370→                    </Button>
+   371→                  </div>
+   372→                </div>
+   373→              );
+   374→            })}
+   375→          </div>
+   376→        </CardContent>
+   377→      </Card>
+   378→      <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSave} disabled={saving}>
+   379→        <Save className="size-4 mr-1" /> {saving ? 'Saving...' : 'Save Layout'}
+   380→      </Button>
+   381→    </div>
+   382→  );
+   383→}
+   384→
+   385→// ==================== HEADER TAB ====================
+   386→function HeaderTab() {
+   387→  const [config, setConfig] = useState<HeaderConfig>({
+   388→    style: 'standard', showSearch: true, showCategories: true, showCart: true,
+   389→    logoPosition: 'left', showTopBar: true, topBarText: 'Free shipping on orders over ৳5000',
+   390→  });
+   391→  const [loading, setLoading] = useState(true);
+   392→  const [saving, setSaving] = useState(false);
+   393→
+   394→  useEffect(() => { fetchConfig(); }, []);
+   395→
+   396→  async function fetchConfig() {
+   397→    setLoading(true);
+   398→    try {
+   399→      const res = await fetch('/api/saas/tenant-theme/header');
+   400→      if (res.ok) { const json = await res.json(); const data = json.data || json; setConfig({ style: data.style || 'standard', showSearch: data.showSearch ?? true, showCategories: data.showCategories ?? true, showCart: data.showCart ?? true, logoPosition: data.logoPosition || 'left', showTopBar: data.showTopBar ?? true, topBarText: data.topBarText || '' }); }
+   401→    } catch { console.error('Failed to fetch header config'); }
+   402→    finally { setLoading(false); }
+   403→  }
+   404→
+   405→  async function handleSave() {
+   406→    setSaving(true);
+   407→    try {
+   408→      const res = await fetch('/api/saas/tenant-theme/header', {
+   409→        method: 'PATCH',
+   410→        headers: { 'Content-Type': 'application/json' },
+   411→        body: JSON.stringify(config),
+   412→      });
+   413→      if (res.ok) { toast.success('Header config saved'); }
+   414→      else { toast.error('Failed to save'); }
+   415→    } catch { toast.error('Failed to save'); }
+   416→    finally { setSaving(false); }
+   417→  }
+   418→
+   419→  if (loading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24" />)}</div>;
+   420→
+   421→  return (
+   422→    <div className="space-y-4">
+   423→      <Card>
+   424→        <CardHeader><CardTitle className="text-base">Header Style</CardTitle></CardHeader>
+   425→        <CardContent className="space-y-4">
+   426→          <div className="space-y-2">
+   427→            <Label>Header Style</Label>
+   428→            <Select value={config.style} onValueChange={(v) => setConfig({ ...config, style: v })}>
+   429→              <SelectTrigger><SelectValue /></SelectTrigger>
+   430→              <SelectContent>
+   431→                <SelectItem value="standard">Standard</SelectItem>
+   432→                <SelectItem value="centered">Centered Logo</SelectItem>
+   433→                <SelectItem value="split">Split Navigation</SelectItem>
+   434→                <SelectItem value="minimal">Minimal</SelectItem>
+   435→              </SelectContent>
+   436→            </Select>
+   437→          </div>
+   438→          <div className="space-y-2">
+   439→            <Label>Logo Position</Label>
+   440→            <Select value={config.logoPosition} onValueChange={(v) => setConfig({ ...config, logoPosition: v })}>
+   441→              <SelectTrigger><SelectValue /></SelectTrigger>
+   442→              <SelectContent>
+   443→                <SelectItem value="left">Left</SelectItem>
+   444→                <SelectItem value="center">Center</SelectItem>
+   445→                <SelectItem value="right">Right</SelectItem>
+   446→              </SelectContent>
+   447→            </Select>
+   448→          </div>
+   449→        </CardContent>
+   450→      </Card>
+   451→
+   452→      <Card>
+   453→        <CardHeader><CardTitle className="text-base">Header Elements</CardTitle></CardHeader>
+   454→        <CardContent className="space-y-4">
+   455→          <div className="flex items-center justify-between"><Label>Show Search Bar</Label><Switch checked={config.showSearch} onCheckedChange={(v) => setConfig({ ...config, showSearch: v })} /></div>
+   456→          <Separator />
+   457→          <div className="flex items-center justify-between"><Label>Show Categories Menu</Label><Switch checked={config.showCategories} onCheckedChange={(v) => setConfig({ ...config, showCategories: v })} /></div>
+   458→          <Separator />
+   459→          <div className="flex items-center justify-between"><Label>Show Cart Icon</Label><Switch checked={config.showCart} onCheckedChange={(v) => setConfig({ ...config, showCart: v })} /></div>
+   460→        </CardContent>
+   461→      </Card>
+   462→
+   463→      <Card>
+   464→        <CardHeader><CardTitle className="text-base">Top Bar</CardTitle></CardHeader>
+   465→        <CardContent className="space-y-4">
+   466→          <div className="flex items-center justify-between"><Label>Show Top Bar</Label><Switch checked={config.showTopBar} onCheckedChange={(v) => setConfig({ ...config, showTopBar: v })} /></div>
+   467→          {config.showTopBar && (
+   468→            <div className="space-y-2">
+   469→              <Label>Top Bar Text</Label>
+   470→              <Input value={config.topBarText} onChange={(e) => setConfig({ ...config, topBarText: e.target.value })} placeholder="Announcement text" />
+   471→            </div>
+   472→          )}
+   473→        </CardContent>
+   474→      </Card>
+   475→
+   476→      <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSave} disabled={saving}>
+   477→        <Save className="size-4 mr-1" /> {saving ? 'Saving...' : 'Save Header Config'}
+   478→      </Button>
+   479→    </div>
+   480→  );
+   481→}
+   482→
+   483→// ==================== FOOTER TAB ====================
+   484→function FooterTab() {
+   485→  const [config, setConfig] = useState<FooterConfig>({
+   486→    style: 'standard',
+   487→    columns: [
+   488→      { title: 'Shop', links: ['New Arrivals', 'Best Sellers', 'Sale'] },
+   489→      { title: 'Support', links: ['Contact Us', 'FAQ', 'Shipping'] },
+   490→      { title: 'Company', links: ['About', 'Careers', 'Blog'] },
+   491→    ],
+   492→    showNewsletter: true,
+   493→    newsletterTitle: 'Subscribe to our newsletter',
+   494→    socialLinks: [
+   495→      { platform: 'Facebook', url: 'https://facebook.com' },
+   496→      { platform: 'Instagram', url: 'https://instagram.com' },
+   497→      { platform: 'Twitter', url: 'https://twitter.com' },
+   498→    ],
+   499→    copyright: '© 2024 ShopBD. All rights reserved.',
+   500→  });
+   501→  const [loading, setLoading] = useState(true);
+   502→  const [saving, setSaving] = useState(false);
+   503→
+   504→  useEffect(() => { fetchConfig(); }, []);
+   505→
+   506→  async function fetchConfig() {
+   507→    setLoading(true);
+   508→    try {
+   509→      const res = await fetch('/api/saas/tenant-theme/footer');
+   510→      if (res.ok) {
+   511→        const json = await res.json();
+   512→        const data = json.data || json;
+   513→        setConfig({
+   514→          style: data.style || 'standard',
+   515→          columns: data.columns || config.columns,
+   516→          showNewsletter: data.showNewsletter ?? true,
+   517→          newsletterTitle: data.newsletterTitle || 'Subscribe',
+   518→          socialLinks: data.socialLinks || config.socialLinks,
+   519→          copyright: data.copyright || '',
+   520→        });
+   521→      }
+   522→    } catch { console.error('Failed to fetch footer config'); }
+   523→    finally { setLoading(false); }
+   524→  }
+   525→
+   526→  async function handleSave() {
+   527→    setSaving(true);
+   528→    try {
+   529→      const res = await fetch('/api/saas/tenant-theme/footer', {
+   530→        method: 'PATCH',
+   531→        headers: { 'Content-Type': 'application/json' },
+   532→        body: JSON.stringify(config),
+   533→      });
+   534→      if (res.ok) { toast.success('Footer config saved'); }
+   535→      else { toast.error('Failed to save'); }
+   536→    } catch { toast.error('Failed to save'); }
+   537→    finally { setSaving(false); }
+   538→  }
+   539→
+   540→  if (loading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24" />)}</div>;
+   541→
+   542→  function addColumn() {
+   543→    setConfig({ ...config, columns: [...config.columns, { title: 'New Column', links: ['Link 1'] }] });
+   544→  }
+   545→
+   546→  function removeColumn(index: number) {
+   547→    setConfig({ ...config, columns: config.columns.filter((_, i) => i !== index) });
+   548→  }
+   549→
+   550→  function addSocialLink() {
+   551→    setConfig({ ...config, socialLinks: [...config.socialLinks, { platform: '', url: '' }] });
+   552→  }
+   553→
+   554→  function removeSocialLink(index: number) {
+   555→    setConfig({ ...config, socialLinks: config.socialLinks.filter((_, i) => i !== index) });
+   556→  }
+   557→
+   558→  return (
+   559→    <div className="space-y-4">
+   560→      <Card>
+   561→        <CardHeader><CardTitle className="text-base">Footer Style</CardTitle></CardHeader>
+   562→        <CardContent>
+   563→          <div className="space-y-2">
+   564→            <Label>Footer Style</Label>
+   565→            <Select value={config.style} onValueChange={(v) => setConfig({ ...config, style: v })}>
+   566→              <SelectTrigger><SelectValue /></SelectTrigger>
+   567→              <SelectContent>
+   568→                <SelectItem value="standard">Standard</SelectItem>
+   569→                <SelectItem value="minimal">Minimal</SelectItem>
+   570→                <SelectItem value="centered">Centered</SelectItem>
+   571→              </SelectContent>
+   572→            </Select>
+   573→          </div>
+   574→        </CardContent>
+   575→      </Card>
+   576→
+   577→      <Card>
+   578→        <CardHeader>
+   579→          <div className="flex items-center justify-between">
+   580→            <div><CardTitle className="text-base">Footer Columns</CardTitle><CardDescription>Max 5 columns</CardDescription></div>
+   581→            <Button size="sm" variant="outline" onClick={addColumn} disabled={config.columns.length >= 5}><Plus className="size-4 mr-1" /> Add</Button>
+   582→          </div>
+   583→        </CardHeader>
+   584→        <CardContent>
+   585→          <div className="space-y-4">
+   586→            {config.columns.map((col, i) => (
+   587→              <div key={i} className="p-3 rounded-lg border space-y-2">
+   588→                <div className="flex items-center gap-2">
+   589→                  <Input value={col.title} onChange={(e) => { const cols = [...config.columns]; cols[i] = { ...cols[i], title: e.target.value }; setConfig({ ...config, columns: cols }); }} className="font-medium" />
+   590→                  <Button variant="ghost" size="icon" className="size-8 text-red-500" onClick={() => removeColumn(i)}><Trash2 className="size-4" /></Button>
+   591→                </div>
+   592→                <Textarea value={col.links.join('\n')} onChange={(e) => { const cols = [...config.columns]; cols[i] = { ...cols[i], links: e.target.value.split('\n').filter(Boolean) }; setConfig({ ...config, columns: cols }); }} placeholder="One link per line" className="text-sm min-h-[60px]" />
+   593→              </div>
+   594→            ))}
+   595→          </div>
+   596→        </CardContent>
+   597→      </Card>
+   598→
+   599→      <Card>
+   600→        <CardHeader><CardTitle className="text-base">Newsletter</CardTitle></CardHeader>
+   601→        <CardContent className="space-y-4">
+   602→          <div className="flex items-center justify-between"><Label>Show Newsletter</Label><Switch checked={config.showNewsletter} onCheckedChange={(v) => setConfig({ ...config, showNewsletter: v })} /></div>
+   603→          {config.showNewsletter && (
+   604→            <div className="space-y-2">
+   605→              <Label>Newsletter Title</Label>
+   606→              <Input value={config.newsletterTitle} onChange={(e) => setConfig({ ...config, newsletterTitle: e.target.value })} />
+   607→            </div>
+   608→          )}
+   609→        </CardContent>
+   610→      </Card>
+   611→
+   612→      <Card>
+   613→        <CardHeader>
+   614→          <div className="flex items-center justify-between">
+   615→            <CardTitle className="text-base">Social Links</CardTitle>
+   616→            <Button size="sm" variant="outline" onClick={addSocialLink}><Plus className="size-4 mr-1" /> Add</Button>
+   617→          </div>
+   618→        </CardHeader>
+   619→        <CardContent className="space-y-3">
+   620→          {config.socialLinks.map((link, i) => (
+   621→            <div key={i} className="flex gap-2">
+   622→              <Input value={link.platform} onChange={(e) => { const links = [...config.socialLinks]; links[i] = { ...links[i], platform: e.target.value }; setConfig({ ...config, socialLinks: links }); }} placeholder="Platform" className="w-[140px]" />
+   623→              <Input value={link.url} onChange={(e) => { const links = [...config.socialLinks]; links[i] = { ...links[i], url: e.target.value }; setConfig({ ...config, socialLinks: links }); }} placeholder="URL" className="flex-1" />
+   624→              <Button variant="ghost" size="icon" className="size-8 text-red-500" onClick={() => removeSocialLink(i)}><Trash2 className="size-4" /></Button>
+   625→            </div>
+   626→          ))}
+   627→        </CardContent>
+   628→      </Card>
+   629→
+   630→      <Card>
+   631→        <CardHeader><CardTitle className="text-base">Copyright</CardTitle></CardHeader>
+   632→        <CardContent>
+   633→          <Input value={config.copyright} onChange={(e) => setConfig({ ...config, copyright: e.target.value })} placeholder="© 2024 ShopBD" />
+   634→        </CardContent>
+   635→      </Card>
+   636→
+   637→      <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSave} disabled={saving}>
+   638→        <Save className="size-4 mr-1" /> {saving ? 'Saving...' : 'Save Footer Config'}
+   639→      </Button>
+   640→    </div>
+   641→  );
+   642→}
+   643→
+   644→export default AdminThemeBuilder;
+   645→

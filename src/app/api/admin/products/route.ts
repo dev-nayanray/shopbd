@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
   try {
@@ -8,7 +8,10 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
     const category = searchParams.get('category');
+    const brand = searchParams.get('brand');
     const status = searchParams.get('status');
+    const sortField = searchParams.get('sortField') || 'createdAt';
+    const sortDir = searchParams.get('sortDir') || 'desc';
 
     const where: Record<string, unknown> = {};
 
@@ -25,6 +28,11 @@ export async function GET(request: NextRequest) {
       if (cat) where.categoryId = cat.id;
     }
 
+    if (brand) {
+      const b = await db.brand.findFirst({ where: { slug: brand } });
+      if (b) where.brandId = b.id;
+    }
+
     if (status === 'active') where.isActive = true;
     if (status === 'inactive') where.isActive = false;
     if (status === 'lowstock') {
@@ -34,6 +42,11 @@ export async function GET(request: NextRequest) {
 
     const skip = (page - 1) * limit;
 
+    // Build orderBy
+    const validSortFields = ['name', 'price', 'stock', 'createdAt', 'sku'];
+    const orderByField = validSortFields.includes(sortField) ? sortField : 'createdAt';
+    const orderBy = { [orderByField]: sortDir === 'asc' ? 'asc' as const : 'desc' as const };
+
     const [products, total] = await Promise.all([
       db.product.findMany({
         where,
@@ -42,7 +55,7 @@ export async function GET(request: NextRequest) {
           brand: { select: { id: true, name: true, slug: true } },
           _count: { select: { reviews: true, orderItems: true } },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         skip,
         take: limit,
       }),
@@ -63,38 +76,18 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const {
-      name,
-      slug,
-      description,
-      shortDesc,
-      sku,
-      barcode,
-      price,
-      comparePrice,
-      costPrice,
-      images,
-      mainImage,
-      stock,
-      weight,
-      dimensions,
-      type,
-      tags,
-      isActive,
-      isFeatured,
-      isNewArrival,
-      isBestSeller,
-      categoryId,
-      brandId,
-      vendorId,
-      variations,
-      attributes,
+      name, slug, description, shortDesc, sku, barcode,
+      price, comparePrice, costPrice, images, mainImage,
+      stock, manageStock, lowStockThreshold, weight, dimensions, type,
+      tags, isActive, isFeatured, isNewArrival, isBestSeller,
+      categoryId, brandId, vendorId, variations, attributes,
+      metaTitle, metaDescription, canonicalUrl,
     } = body;
 
     if (!name || !slug || !description || !sku || price === undefined) {
       return NextResponse.json({ error: 'name, slug, description, sku, and price are required' }, { status: 400 });
     }
 
-    // Check if slug or sku already exists
     const existing = await db.product.findFirst({
       where: { OR: [{ slug }, { sku }] },
     });
@@ -105,18 +98,15 @@ export async function POST(request: NextRequest) {
 
     const product = await db.product.create({
       data: {
-        name,
-        slug,
-        description,
-        shortDesc,
-        sku,
-        barcode,
+        name, slug, description, shortDesc, sku, barcode,
         price: parseFloat(price),
         comparePrice: comparePrice ? parseFloat(comparePrice) : null,
         costPrice: costPrice ? parseFloat(costPrice) : null,
         images: images ? JSON.stringify(images) : '[]',
         mainImage,
         stock: stock || 0,
+        manageStock: manageStock !== false,
+        lowStockThreshold: lowStockThreshold || 10,
         weight: weight ? parseFloat(weight) : null,
         dimensions: dimensions ? JSON.stringify(dimensions) : null,
         type: type || 'physical',
@@ -128,6 +118,9 @@ export async function POST(request: NextRequest) {
         categoryId: categoryId || null,
         brandId: brandId || null,
         vendorId: vendorId || null,
+        metaTitle: metaTitle || null,
+        metaDescription: metaDescription || null,
+        canonicalUrl: canonicalUrl || null,
         variations: variations
           ? { create: variations.map((v: Record<string, unknown>) => ({
               sku: v.sku as string,
@@ -158,5 +151,45 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Error creating product:', error);
     return NextResponse.json({ error: 'Failed to create product' }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { ids, action } = body;
+
+    if (!ids || !Array.isArray(ids) || ids.length === 0 || !action) {
+      return NextResponse.json({ error: 'ids array and action are required' }, { status: 400 });
+    }
+
+    let result;
+    switch (action) {
+      case 'activate':
+        result = await db.product.updateMany({ where: { id: { in: ids } }, data: { isActive: true } });
+        break;
+      case 'deactivate':
+        result = await db.product.updateMany({ where: { id: { in: ids } }, data: { isActive: false } });
+        break;
+      case 'delete':
+        // Delete related records first
+        await db.cartItem.deleteMany({ where: { product: { id: { in: ids } } } });
+        await db.wishlistItem.deleteMany({ where: { product: { id: { in: ids } } } });
+        await db.review.deleteMany({ where: { product: { id: { in: ids } } } });
+        await db.inventoryLog.deleteMany({ where: { product: { id: { in: ids } } } });
+        await db.stockAdjustment.deleteMany({ where: { product: { id: { in: ids } } } });
+        await db.productVariation.deleteMany({ where: { productId: { in: ids } } });
+        await db.productAttribute.deleteMany({ where: { productId: { in: ids } } });
+        await db.flashDeal.deleteMany({ where: { productId: { in: ids } } });
+        result = await db.product.deleteMany({ where: { id: { in: ids } } });
+        break;
+      default:
+        return NextResponse.json({ error: 'Invalid action. Use: activate, deactivate, delete' }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, affected: result.count });
+  } catch (error) {
+    console.error('Error performing bulk action:', error);
+    return NextResponse.json({ error: 'Failed to perform bulk action' }, { status: 500 });
   }
 }

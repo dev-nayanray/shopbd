@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
   try {
@@ -60,38 +60,53 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Create menu first
     const menu = await db.menu.create({
       data: {
         name,
         location: location || 'header',
         isActive: isActive !== undefined ? isActive : true,
-        items: items
-          ? {
-              create: items.map((item: Record<string, unknown>, index: number) => ({
-                label: item.label as string,
-                url: (item.url as string) || null,
-                target: (item.target as string) || '_self',
-                icon: (item.icon as string) || null,
-                sortOrder: (item.sortOrder as number) || index,
-                isActive: item.isActive !== undefined ? (item.isActive as boolean) : true,
-                children: item.children
-                  ? {
-                      create: ((item.children as Record<string, unknown>[]) || []).map(
-                        (child: Record<string, unknown>, childIndex: number) => ({
-                          label: child.label as string,
-                          url: (child.url as string) || null,
-                          target: (child.target as string) || '_self',
-                          icon: (child.icon as string) || null,
-                          sortOrder: (child.sortOrder as number) || childIndex,
-                          isActive: child.isActive !== undefined ? (child.isActive as boolean) : true,
-                        })
-                      ),
-                    }
-                  : undefined,
-              })),
-            }
-          : undefined,
       },
+    });
+
+    // Create items with proper menuId + parentId handling
+    if (items && Array.isArray(items)) {
+      for (let index = 0; index < items.length; index++) {
+        const item = items[index] as Record<string, unknown>;
+        const parentItem = await db.menuItem.create({
+          data: {
+            menuId: menu.id,
+            label: item.label as string,
+            url: (item.url as string) || null,
+            target: (item.target as string) || '_self',
+            icon: (item.icon as string) || null,
+            sortOrder: (item.sortOrder as number) ?? index,
+            isActive: item.isActive !== undefined ? (item.isActive as boolean) : true,
+          },
+        });
+
+        // Create children with menuId and parentId
+        if (item.children && Array.isArray(item.children)) {
+          const childrenData = (item.children as Record<string, unknown>[]).map(
+            (child: Record<string, unknown>, childIndex: number) => ({
+              menuId: menu.id,
+              parentId: parentItem.id,
+              label: child.label as string,
+              url: (child.url as string) || null,
+              target: (child.target as string) || '_self',
+              icon: (child.icon as string) || null,
+              sortOrder: (child.sortOrder as number) ?? childIndex,
+              isActive: child.isActive !== undefined ? (child.isActive as boolean) : true,
+            })
+          );
+          await db.menuItem.createMany({ data: childrenData });
+        }
+      }
+    }
+
+    // Return the menu with items
+    const result = await db.menu.findUnique({
+      where: { id: menu.id },
       include: {
         items: {
           where: { parentId: null },
@@ -102,7 +117,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(
-      { success: true, data: menu, message: 'Menu created successfully' },
+      { success: true, data: result, message: 'Menu created successfully' },
       { status: 201 }
     );
   } catch (error) {

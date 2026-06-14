@@ -8,19 +8,14 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   images: {
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'z-cdn.chatglm.cn',
-      },
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'z-cdn.chatglm.cn' },
     ],
+    formats: ['image/avif', 'image/webp'],
   },
   allowedDevOrigins: [
-    'https://preview-chat-9fc487a1-48aa-421d-8e07-012436444006.space-z.ai',
-    '.space-z.ai',
+    // Use ** wildcard to match all subdomains of space-z.ai
+    '**.space-z.ai',
   ],
 };
 
