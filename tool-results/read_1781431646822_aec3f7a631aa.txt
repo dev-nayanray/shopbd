@@ -1,0 +1,1272 @@
+     1→'use client';
+     2→
+     3→import { motion, AnimatePresence } from 'framer-motion';
+     4→import {
+     5→  ArrowRight,
+     6→  Zap,
+     7→  ChevronLeft,
+     8→  ChevronRight,
+     9→  Cpu,
+    10→  Wifi,
+    11→  Battery,
+    12→  Monitor,
+    13→  Star,
+    14→  Mail,
+    15→  Shield,
+    16→  Truck,
+    17→  Headphones,
+    18→  Clock,
+    19→} from 'lucide-react';
+    20→import Image from 'next/image';
+    21→import { useState, useEffect, useCallback, useRef } from 'react';
+    22→import ProductCard from '@/components/storefront/ProductCard';
+    23→import { Badge } from '@/components/ui/badge';
+    24→import { Button } from '@/components/ui/button';
+    25→import { Card } from '@/components/ui/card';
+    26→import { Input } from '@/components/ui/input';
+    27→import { Progress } from '@/components/ui/progress';
+    28→import { Skeleton } from '@/components/ui/skeleton';
+    29→import { formatPriceShort, getProductImage, getDiscountPercent } from '@/lib/utils-ecommerce';
+    30→import { useUIStore } from '@/stores/ui-store';
+    31→import type { Product, Category, Brand } from '@/types';
+    32→
+    33→// ─── Hero Slides ───────────────────────────────────────────────
+    34→const heroSlides = [
+    35→  {
+    36→    title: 'Next-Gen Tech at Your Fingertips',
+    37→    subtitle:
+    38→      'Explore cutting-edge electronics with the latest innovations. From smartphones to smart homes.',
+    39→    cta1: 'Shop Tech',
+    40→    cta2: 'Top Deals',
+    41→    gradient: 'from-cyan-900 via-blue-900 to-violet-900',
+    42→  },
+    43→  {
+    44→    title: 'Gaming Week - Save Up to 35%',
+    45→    subtitle:
+    46→      'Premium gaming laptops, peripherals, and accessories. Level up your setup.',
+    47→    cta1: 'Gaming Store',
+    48→    cta2: 'See All Deals',
+    49→    gradient: 'from-violet-900 via-purple-900 to-indigo-900',
+    50→  },
+    51→  {
+    52→    title: 'Smart Home Revolution',
+    53→    subtitle:
+    54→      'Transform your home with smart devices. Automation, security & entertainment.',
+    55→    cta1: 'Smart Home',
+    56→    cta2: 'Explore All',
+    57→    gradient: 'from-blue-900 via-cyan-900 to-teal-900',
+    58→  },
+    59→];
+    60→
+    61→// ─── Stats Data ────────────────────────────────────────────────
+    62→const statsData = [
+    63→  { label: 'Products', value: 500, suffix: '+', icon: Cpu },
+    64→  { label: 'Brands', value: 100, suffix: '+', icon: Monitor },
+    65→  { label: 'Happy Customers', value: 50, suffix: 'K+', icon: Headphones },
+    66→  { label: 'Support', value: 24, suffix: '/7', icon: Clock },
+    67→];
+    68→
+    69→// ─── Category Icons Map ────────────────────────────────────────
+    70→const categoryIconMap: Record<string, React.ReactNode> = {
+    71→  electronics: <Cpu className="h-6 w-6" />,
+    72→  'home-living': <Monitor className="h-6 w-6" />,
+    73→  default: <Zap className="h-6 w-6" />,
+    74→};
+    75→
+    76→// ─── Tech Specs for Hero ───────────────────────────────────────
+    77→const techSpecs = [
+    78→  { icon: Cpu, label: 'Processor', value: 'Snapdragon 8 Gen 3' },
+    79→  { icon: Wifi, label: 'Connectivity', value: 'Wi-Fi 7 / 5G' },
+    80→  { icon: Battery, label: 'Battery', value: '5500 mAh' },
+    81→  { icon: Monitor, label: 'Display', value: '120Hz AMOLED' },
+    82→];
+    83→
+    84→// ─── Animated Counter Hook ─────────────────────────────────────
+    85→function useAnimatedCounter(target: number, duration = 2000, startOnMount = false) {
+    86→  const [count, setCount] = useState(0);
+    87→  const [started, setStarted] = useState(startOnMount);
+    88→  const ref = useRef<HTMLDivElement>(null);
+    89→
+    90→  useEffect(() => {
+    91→    if (!started) return;
+    92→    let startTime: number | null = null;
+    93→    let raf: number;
+    94→    const step = (timestamp: number) => {
+    95→      if (!startTime) startTime = timestamp;
+    96→      const progress = Math.min((timestamp - startTime) / duration, 1);
+    97→      setCount(Math.floor(progress * target));
+    98→      if (progress < 1) {
+    99→        raf = requestAnimationFrame(step);
+   100→      }
+   101→    };
+   102→    raf = requestAnimationFrame(step);
+   103→    return () => cancelAnimationFrame(raf);
+   104→  }, [target, duration, started]);
+   105→
+   106→  useEffect(() => {
+   107→    const el = ref.current;
+   108→    if (!el) return;
+   109→    const observer = new IntersectionObserver(
+   110→      ([entry]) => {
+   111→        if (entry.isIntersecting) setStarted(true);
+   112→      },
+   113→      { threshold: 0.3 }
+   114→    );
+   115→    observer.observe(el);
+   116→    return () => observer.disconnect();
+   117→  }, []);
+   118→
+   119→  return { count, ref };
+   120→}
+   121→
+   122→// ─── Countdown Timer Hook ──────────────────────────────────────
+   123→function useCountdown(targetDate: string) {
+   124→  const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
+   125→
+   126→  useEffect(() => {
+   127→    const target = new Date(targetDate).getTime();
+   128→    const tick = () => {
+   129→      const now = Date.now();
+   130→      const diff = Math.max(target - now, 0);
+   131→      setTimeLeft({
+   132→        hours: Math.floor(diff / (1000 * 60 * 60)),
+   133→        minutes: Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)),
+   134→        seconds: Math.floor((diff % (1000 * 60)) / 1000),
+   135→      });
+   136→    };
+   137→    tick();
+   138→    const id = setInterval(tick, 1000);
+   139→    return () => clearInterval(id);
+   140→  }, [targetDate]);
+   141→
+   142→  return timeLeft;
+   143→}
+   144→
+   145→// ─── Grid Pattern Background ───────────────────────────────────
+   146→const gridPatternStyle = {
+   147→  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M0 0h60v60H0z' fill='none' stroke='rgba(34,211,238,0.06)' stroke-width='0.5'/%3E%3C/svg%3E")`,
+   148→};
+   149→
+   150→const circuitPatternStyle = {
+   151→  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Ccircle cx='50' cy='50' r='1.5' fill='rgba(139,92,246,0.12)'/%3E%3Cpath d='M50 0v30M50 70v30M0 50h30M70 50h30' fill='none' stroke='rgba(34,211,238,0.07)' stroke-width='0.5'/%3E%3C/svg%3E")`,
+   152→};
+   153→
+   154→// ─── Neon Glow Classes ─────────────────────────────────────────
+   155→const cyanGlow = 'shadow-[0_0_15px_rgba(34,211,238,0.3)]';
+   156→const _violetGlow = 'shadow-[0_0_15px_rgba(139,92,246,0.3)]';
+   157→const cyanGlowHover = 'hover:shadow-[0_0_25px_rgba(34,211,238,0.5)]';
+   158→const _violetGlowHover = 'hover:shadow-[0_0_25px_rgba(139,92,246,0.5)]';
+   159→
+   160→// ═══════════════════════════════════════════════════════════════
+   161→// MAIN COMPONENT
+   162→// ═══════════════════════════════════════════════════════════════
+   163→export default function ElectronicsStoreTemplate() {
+   164→  const navigate = useUIStore((s) => s.navigate);
+   165→  const viewProduct = useUIStore((s) => s.viewProduct);
+   166→  const viewCategory = useUIStore((s) => s.viewCategory);
+   167→
+   168→  // ─── Data State ────────────────────────────────────────────
+   169→  const [categories, setCategories] = useState<Category[]>([]);
+   170→  const [flashDeals, setFlashDeals] = useState<any[]>([]);
+   171→  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+   172→  const [bestSellers, setBestSellers] = useState<Product[]>([]);
+   173→  const [newArrivals, setNewArrivals] = useState<Product[]>([]);
+   174→  const [brands, setBrands] = useState<Brand[]>([]);
+   175→  const [testimonials, setTestimonials] = useState<any[]>([]);
+   176→  const [promoBanners, setPromoBanners] = useState<any[]>([]);
+   177→
+   178→  const [categoriesLoading, setCategoriesLoading] = useState(true);
+   179→  const [dealsLoading, setDealsLoading] = useState(true);
+   180→  const [featuredLoading, setFeaturedLoading] = useState(true);
+   181→  const [bestSellersLoading, setBestSellersLoading] = useState(true);
+   182→  const [newArrivalsLoading, setNewArrivalsLoading] = useState(true);
+   183→  const [brandsLoading, setBrandsLoading] = useState(true);
+   184→
+   185→  // ─── Hero Slider ───────────────────────────────────────────
+   186→  const [currentSlide, setCurrentSlide] = useState(0);
+   187→  const nextSlide = useCallback(() => {
+   188→    setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+   189→  }, []);
+   190→  const prevSlide = useCallback(() => {
+   191→    setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+   192→  }, []);
+   193→
+   194→  useEffect(() => {
+   195→    const interval = setInterval(nextSlide, 6000);
+   196→    return () => clearInterval(interval);
+   197→  }, [nextSlide]);
+   198→
+   199→  // ─── New Gadgets Scroll ────────────────────────────────────
+   200→  const gadgetsScrollRef = useRef<HTMLDivElement>(null);
+   201→  const scrollGadgets = (direction: 'left' | 'right') => {
+   202→    if (!gadgetsScrollRef.current) return;
+   203→    const scrollAmount = 320;
+   204→    gadgetsScrollRef.current.scrollBy({
+   205→      left: direction === 'left' ? -scrollAmount : scrollAmount,
+   206→      behavior: 'smooth',
+   207→    });
+   208→  };
+   209→
+   210→  // ─── Newsletter ────────────────────────────────────────────
+   211→  const [email, setEmail] = useState('');
+   212→  const [subscribed, setSubscribed] = useState(false);
+   213→
+   214→  // ─── Fetch Data ────────────────────────────────────────────
+   215→  useEffect(() => {
+   216→    fetch('/api/categories')
+   217→      .then((r) => r.json())
+   218→      .then((data) => {
+   219→        setCategories(data.categories || []);
+   220→        setCategoriesLoading(false);
+   221→      })
+   222→      .catch(() => setCategoriesLoading(false));
+   223→  }, []);
+   224→
+   225→  useEffect(() => {
+   226→    fetch('/api/flash-deals')
+   227→      .then((r) => r.json())
+   228→      .then((data) => {
+   229→        setFlashDeals(data.flashDeals || []);
+   230→        setDealsLoading(false);
+   231→      })
+   232→      .catch(() => setDealsLoading(false));
+   233→  }, []);
+   234→
+   235→  useEffect(() => {
+   236→    fetch('/api/products?featured=true&limit=8')
+   237→      .then((r) => r.json())
+   238→      .then((data) => {
+   239→        setFeaturedProducts(data.products || []);
+   240→        setFeaturedLoading(false);
+   241→      })
+   242→      .catch(() => setFeaturedLoading(false));
+   243→  }, []);
+   244→
+   245→  useEffect(() => {
+   246→    fetch('/api/products?bestSeller=true&limit=8')
+   247→      .then((r) => r.json())
+   248→      .then((data) => {
+   249→        setBestSellers(data.products || []);
+   250→        setBestSellersLoading(false);
+   251→      })
+   252→      .catch(() => setBestSellersLoading(false));
+   253→  }, []);
+   254→
+   255→  useEffect(() => {
+   256→    fetch('/api/products?newArrival=true&limit=8')
+   257→      .then((r) => r.json())
+   258→      .then((data) => {
+   259→        setNewArrivals(data.products || []);
+   260→        setNewArrivalsLoading(false);
+   261→      })
+   262→      .catch(() => setNewArrivalsLoading(false));
+   263→  }, []);
+   264→
+   265→  useEffect(() => {
+   266→    fetch('/api/brands')
+   267→      .then((r) => r.json())
+   268→      .then((data) => {
+   269→        setBrands(data.brands || []);
+   270→        setBrandsLoading(false);
+   271→      })
+   272→      .catch(() => setBrandsLoading(false));
+   273→  }, []);
+   274→
+   275→  useEffect(() => {
+   276→    fetch('/api/cms/homepages')
+   277→      .then((r) => r.json())
+   278→      .then((data) => {
+   279→        setTestimonials(data.testimonials || []);
+   280→        setPromoBanners(data.promoBanners || []);
+   281→      })
+   282→      .catch(() => {});
+   283→  }, []);
+   284→
+   285→  // ═══════════════════════════════════════════════════════════
+   286→  // SECTION 1: HERO
+   287→  // ═══════════════════════════════════════════════════════════
+   288→  const renderHero = () => (
+   289→    <section className="relative overflow-hidden min-h-[600px] md:min-h-[700px] flex items-center">
+   290→      {/* Animated Gradient Background */}
+   291→      <AnimatePresence mode="wait">
+   292→        <motion.div
+   293→          key={currentSlide}
+   294→          initial={{ opacity: 0 }}
+   295→          animate={{ opacity: 1 }}
+   296→          exit={{ opacity: 0 }}
+   297→          transition={{ duration: 0.8 }}
+   298→          className={`absolute inset-0 bg-gradient-to-br ${heroSlides[currentSlide].gradient}`}
+   299→        />
+   300→      </AnimatePresence>
+   301→
+   302→      {/* Grid Pattern Overlay */}
+   303→      <div className="absolute inset-0" style={gridPatternStyle} />
+   304→
+   305→      {/* Circuit Pattern Overlay */}
+   306→      <div className="absolute inset-0" style={circuitPatternStyle} />
+   307→
+   308→      {/* Floating Glow Orbs */}
+   309→      <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl animate-pulse" />
+   310→      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-violet-500/10 rounded-full blur-3xl animate-pulse" />
+   311→      <div className="absolute top-1/2 right-1/3 w-48 h-48 bg-blue-500/8 rounded-full blur-2xl" />
+   312→
+   313→      {/* Horizontal Neon Lines */}
+   314→      <div className="absolute top-20 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/20 to-transparent" />
+   315→      <div className="absolute bottom-32 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-400/20 to-transparent" />
+   316→
+   317→      {/* Content */}
+   318→      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-16 md:py-24">
+   319→        <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
+   320→          {/* Left: Text Content */}
+   321→          <AnimatePresence mode="wait">
+   322→            <motion.div
+   323→              key={currentSlide}
+   324→              initial={{ opacity: 0, x: -40 }}
+   325→              animate={{ opacity: 1, x: 0 }}
+   326→              exit={{ opacity: 0, x: 40 }}
+   327→              transition={{ duration: 0.6 }}
+   328→            >
+   329→              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 mb-6">
+   330→                <Zap className="h-3.5 w-3.5 text-cyan-400" />
+   331→                <span className="text-xs font-medium text-cyan-300 uppercase tracking-wider">
+   332→                  Latest Tech Deals
+   333→                </span>
+   334→              </div>
+   335→
+   336→              <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6">
+   337→                {heroSlides[currentSlide].title.split(' ').map((word, i) => (
+   338→                  <span key={i}>
+   339→                    {i === Math.floor(heroSlides[currentSlide].title.split(' ').length / 2) ? (
+   340→                      <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-violet-400">
+   341→                        {word}{' '}
+   342→                      </span>
+   343→                    ) : (
+   344→                      <>{word} </>
+   345→                    )}
+   346→                  </span>
+   347→                ))}
+   348→              </h1>
+   349→
+   350→              <p className="text-lg md:text-xl text-gray-300 mb-8 max-w-lg">
+   351→                {heroSlides[currentSlide].subtitle}
+   352→              </p>
+   353→
+   354→              <div className="flex flex-wrap gap-4">
+   355→                <Button
+   356→                  className="bg-cyan-500 hover:bg-cyan-400 text-gray-900 font-bold px-8 py-3 text-base rounded-lg shadow-[0_0_20px_rgba(34,211,238,0.4)] hover:shadow-[0_0_30px_rgba(34,211,238,0.6)] transition-all duration-300"
+   357→                  onClick={() => navigate('shop')}
+   358→                >
+   359→                  {heroSlides[currentSlide].cta1}
+   360→                  <ArrowRight className="ml-2 h-5 w-5" />
+   361→                </Button>
+   362→                <Button
+   363→                  variant="outline"
+   364→                  className="border-violet-400/50 text-violet-300 hover:bg-violet-500/10 hover:border-violet-400 px-8 py-3 text-base rounded-lg shadow-[0_0_15px_rgba(139,92,246,0.2)] hover:shadow-[0_0_25px_rgba(139,92,246,0.4)] transition-all duration-300"
+   365→                  onClick={() => navigate('shop')}
+   366→                >
+   367→                  {heroSlides[currentSlide].cta2}
+   368→                </Button>
+   369→              </div>
+   370→            </motion.div>
+   371→          </AnimatePresence>
+   372→
+   373→          {/* Right: Tech Specs Display */}
+   374→          <motion.div
+   375→            initial={{ opacity: 0, x: 40 }}
+   376→            animate={{ opacity: 1, x: 0 }}
+   377→            transition={{ duration: 0.8, delay: 0.2 }}
+   378→            className="hidden md:block"
+   379→          >
+   380→            <div className="relative">
+   381→              {/* Central Device Mockup */}
+   382→              <div className="relative mx-auto w-72 h-72 rounded-3xl bg-gradient-to-br from-gray-800/60 to-gray-900/80 border border-cyan-500/20 backdrop-blur-sm p-6 shadow-[0_0_40px_rgba(34,211,238,0.15)]">
+   383→                <div className="absolute inset-1 rounded-2xl border border-cyan-500/10" />
+   384→                <div className="flex flex-col items-center justify-center h-full">
+   385→                  <Cpu className="h-16 w-16 text-cyan-400 mb-4 animate-pulse" />
+   386→                  <div className="text-center">
+   387→                    <p className="text-cyan-300 text-sm font-semibold uppercase tracking-wider mb-1">
+   388→                      Power Inside
+   389→                    </p>
+   390→                    <p className="text-white text-2xl font-bold">Ultra Chip</p>
+   391→                    <p className="text-gray-400 text-xs mt-1">Next Generation</p>
+   392→                  </div>
+   393→                </div>
+   394→              </div>
+   395→
+   396→              {/* Floating Spec Cards */}
+   397→              {techSpecs.map((spec, i) => {
+   398→                const positions = [
+   399→                  'top-0 -right-16',
+   400→                  '-top-4 -left-20',
+   401→                  'bottom-4 -right-20',
+   402→                  'bottom-0 -left-16',
+   403→                ];
+   404→                return (
+   405→                  <motion.div
+   406→                    key={spec.label}
+   407→                    initial={{ opacity: 0, scale: 0.8 }}
+   408→                    animate={{ opacity: 1, scale: 1 }}
+   409→                    transition={{ delay: 0.5 + i * 0.15 }}
+   410→                    className={`absolute ${positions[i]} bg-gray-900/80 border border-cyan-500/20 rounded-xl px-3 py-2 backdrop-blur-sm ${cyanGlow}`}
+   411→                  >
+   412→                    <div className="flex items-center gap-2">
+   413→                      <spec.icon className="h-4 w-4 text-cyan-400" />
+   414→                      <div>
+   415→                        <p className="text-[10px] text-gray-400 uppercase">{spec.label}</p>
+   416→                        <p className="text-xs font-semibold text-white">{spec.value}</p>
+   417→                      </div>
+   418→                    </div>
+   419→                  </motion.div>
+   420→                );
+   421→              })}
+   422→
+   423→              {/* Decorative Neon Ring */}
+   424→              <div className="absolute inset-0 -m-8 rounded-full border border-cyan-500/5 animate-spin" style={{ animationDuration: '30s' }} />
+   425→              <div className="absolute inset-0 -m-16 rounded-full border border-violet-500/5 animate-spin" style={{ animationDuration: '45s', animationDirection: 'reverse' }} />
+   426→            </div>
+   427→          </motion.div>
+   428→        </div>
+   429→
+   430→        {/* Slider Navigation */}
+   431→        <div className="flex items-center gap-3 mt-10">
+   432→          <button
+   433→            onClick={prevSlide}
+   434→            className="p-2 rounded-full border border-gray-600 text-gray-400 hover:border-cyan-400 hover:text-cyan-400 transition-colors"
+   435→            aria-label="Previous slide"
+   436→          >
+   437→            <ChevronLeft className="h-5 w-5" />
+   438→          </button>
+   439→          <div className="flex gap-2">
+   440→            {heroSlides.map((_, i) => (
+   441→              <button
+   442→                key={i}
+   443→                onClick={() => setCurrentSlide(i)}
+   444→                className={`h-2 rounded-full transition-all duration-300 ${
+   445→                  i === currentSlide
+   446→                    ? 'w-8 bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.5)]'
+   447→                    : 'w-2 bg-gray-600 hover:bg-gray-500'
+   448→                }`}
+   449→                aria-label={`Go to slide ${i + 1}`}
+   450→              />
+   451→            ))}
+   452→          </div>
+   453→          <button
+   454→            onClick={nextSlide}
+   455→            className="p-2 rounded-full border border-gray-600 text-gray-400 hover:border-cyan-400 hover:text-cyan-400 transition-colors"
+   456→            aria-label="Next slide"
+   457→          >
+   458→            <ChevronRight className="h-5 w-5" />
+   459→          </button>
+   460→        </div>
+   461→      </div>
+   462→    </section>
+   463→  );
+   464→
+   465→  // ═══════════════════════════════════════════════════════════
+   466→  // SECTION 2: STATS COUNTER
+   467→  // ═══════════════════════════════════════════════════════════
+   468→  const renderStats = () => (
+   469→    <section className="relative bg-gray-950 py-16 overflow-hidden">
+   470→      <div className="absolute inset-0" style={gridPatternStyle} />
+   471→      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   472→        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+   473→          {statsData.map((stat, i) => {
+   474→            // eslint-disable-next-line react-hooks/rules-of-hooks
+   475→            const { count, ref } = useAnimatedCounter(stat.value, 2000);
+   476→            const Icon = stat.icon;
+   477→            return (
+   478→              <motion.div
+   479→                key={stat.label}
+   480→                ref={ref}
+   481→                initial={{ opacity: 0, y: 30 }}
+   482→                whileInView={{ opacity: 1, y: 0 }}
+   483→                viewport={{ once: true }}
+   484→                transition={{ delay: i * 0.1 }}
+   485→                className="flex flex-col items-center text-center p-6 rounded-2xl bg-gray-900/50 border border-cyan-500/10 backdrop-blur-sm hover:border-cyan-500/30 transition-all duration-300 group"
+   486→              >
+   487→                <div className="p-3 rounded-xl bg-cyan-500/10 mb-4 group-hover:bg-cyan-500/20 transition-colors">
+   488→                  <Icon className="h-7 w-7 text-cyan-400" />
+   489→                </div>
+   490→                <div className="text-3xl md:text-4xl font-extrabold text-white mb-1">
+   491→                  {count}
+   492→                  <span className="text-cyan-400">{stat.suffix}</span>
+   493→                </div>
+   494→                <p className="text-gray-400 text-sm font-medium">{stat.label}</p>
+   495→              </motion.div>
+   496→            );
+   497→          })}
+   498→        </div>
+   499→      </div>
+   500→    </section>
+   501→  );
+   502→
+   503→  // ═══════════════════════════════════════════════════════════
+   504→  // SECTION 3: CATEGORIES
+   505→  // ═══════════════════════════════════════════════════════════
+   506→  const renderCategories = () => (
+   507→    <section className="bg-gray-900 py-16 md:py-20">
+   508→      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   509→        {/* Header */}
+   510→        <div className="flex items-center justify-between mb-10">
+   511→          <div>
+   512→            <h2 className="text-2xl md:text-3xl font-bold text-white">
+   513→              Shop by <span className="text-cyan-400">Category</span>
+   514→            </h2>
+   515→            <p className="text-gray-400 mt-1">Explore our tech categories</p>
+   516→          </div>
+   517→          <button
+   518→            className="hidden sm:flex items-center gap-1 text-cyan-400 font-medium text-sm hover:gap-2 transition-all"
+   519→            onClick={() => navigate('shop')}
+   520→          >
+   521→            View All <ArrowRight className="h-4 w-4" />
+   522→          </button>
+   523→        </div>
+   524→
+   525→        {/* Grid */}
+   526→        {categoriesLoading ? (
+   527→          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+   528→            {Array.from({ length: 6 }).map((_, i) => (
+   529→              <Card key={i} className="bg-gray-800/50 border-gray-700/50 p-6 flex flex-col items-center gap-3">
+   530→                <Skeleton className="h-12 w-12 rounded-full bg-gray-700" />
+   531→                <Skeleton className="h-4 w-20 bg-gray-700" />
+   532→              </Card>
+   533→            ))}
+   534→          </div>
+   535→        ) : categories.length === 0 ? (
+   536→          <div className="text-center py-12 text-gray-500">No categories found</div>
+   537→        ) : (
+   538→          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+   539→            {categories.slice(0, 12).map((cat, i) => (
+   540→              <motion.div
+   541→                key={cat.id}
+   542→                initial={{ opacity: 0, y: 20 }}
+   543→                whileInView={{ opacity: 1, y: 0 }}
+   544→                viewport={{ once: true }}
+   545→                transition={{ delay: i * 0.05 }}
+   546→              >
+   547→                <Card
+   548→                  className="group bg-gray-800/40 border border-gray-700/30 backdrop-blur-sm p-5 flex flex-col items-center gap-3 cursor-pointer hover:border-cyan-500/40 hover:bg-gray-800/70 transition-all duration-300 hover:shadow-[0_0_20px_rgba(34,211,238,0.15)]"
+   549→                  onClick={() => viewCategory(cat.slug)}
+   550→                >
+   551→                  <div className="p-3 rounded-xl bg-gray-700/40 group-hover:bg-cyan-500/10 transition-colors duration-300">
+   552→                    {categoryIconMap[cat.slug] || categoryIconMap.default}
+   553→                  </div>
+   554→                  <h3 className="text-sm font-semibold text-gray-200 group-hover:text-cyan-300 transition-colors text-center">
+   555→                    {cat.name}
+   556→                  </h3>
+   557→                  {(cat as any).productCount !== undefined && (
+   558→                    <p className="text-xs text-gray-500">{(cat as any).productCount} Products</p>
+   559→                  )}
+   560→                </Card>
+   561→              </motion.div>
+   562→            ))}
+   563→          </div>
+   564→        )}
+   565→      </div>
+   566→    </section>
+   567→  );
+   568→
+   569→  // ═══════════════════════════════════════════════════════════
+   570→  // SECTION 4: DEALS ZONE
+   571→  // ═══════════════════════════════════════════════════════════
+   572→  const renderDealsZone = () => (
+   573→    <section className="relative bg-gray-950 py-16 md:py-20 overflow-hidden">
+   574→      <div className="absolute inset-0" style={circuitPatternStyle} />
+   575→      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   576→        {/* Header */}
+   577→        <div className="flex items-center justify-between mb-10">
+   578→          <div className="flex items-center gap-3">
+   579→            <div className="p-2 rounded-lg bg-red-500/20">
+   580→              <Zap className="h-6 w-6 text-red-400" />
+   581→            </div>
+   582→            <div>
+   583→              <h2 className="text-2xl md:text-3xl font-bold text-white">
+   584→                Flash <span className="text-red-400">Deals</span>
+   585→              </h2>
+   586→              <p className="text-gray-400 mt-0.5">Limited time offers</p>
+   587→            </div>
+   588→          </div>
+   589→          <button
+   590→            className="hidden sm:flex items-center gap-1 text-cyan-400 font-medium text-sm hover:gap-2 transition-all"
+   591→            onClick={() => navigate('shop')}
+   592→          >
+   593→            All Deals <ArrowRight className="h-4 w-4" />
+   594→          </button>
+   595→        </div>
+   596→
+   597→        {/* Deals Grid */}
+   598→        {dealsLoading ? (
+   599→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+   600→            {Array.from({ length: 4 }).map((_, i) => (
+   601→              <Card key={i} className="bg-gray-800/50 border-gray-700/50 overflow-hidden">
+   602→                <Skeleton className="aspect-square bg-gray-700" />
+   603→                <div className="p-4 space-y-2">
+   604→                  <Skeleton className="h-4 w-3/4 bg-gray-700" />
+   605→                  <Skeleton className="h-6 w-1/2 bg-gray-700" />
+   606→                </div>
+   607→              </Card>
+   608→            ))}
+   609→          </div>
+   610→        ) : flashDeals.length === 0 ? (
+   611→          <div className="text-center py-12 text-gray-500">No flash deals available right now</div>
+   612→        ) : (
+   613→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+   614→            {flashDeals.slice(0, 8).map((deal, i) => (
+   615→              <FlashDealCard key={deal.id} deal={deal} index={i} />
+   616→            ))}
+   617→          </div>
+   618→        )}
+   619→      </div>
+   620→    </section>
+   621→  );
+   622→
+   623→  // ═══════════════════════════════════════════════════════════
+   624→  // SECTION 5: FEATURED TECH
+   625→  // ═══════════════════════════════════════════════════════════
+   626→  const renderFeaturedTech = () => (
+   627→    <section className="bg-gray-900 py-16 md:py-20">
+   628→      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   629→        {/* Header */}
+   630→        <div className="flex items-center justify-between mb-10">
+   631→          <div>
+   632→            <h2 className="text-2xl md:text-3xl font-bold text-white">
+   633→              Featured <span className="text-cyan-400">Tech</span>
+   634→            </h2>
+   635→            <p className="text-gray-400 mt-1">Handpicked top-rated products</p>
+   636→          </div>
+   637→          <button
+   638→            className="hidden sm:flex items-center gap-1 text-cyan-400 font-medium text-sm hover:gap-2 transition-all"
+   639→            onClick={() => navigate('shop')}
+   640→          >
+   641→            View All <ArrowRight className="h-4 w-4" />
+   642→          </button>
+   643→        </div>
+   644→
+   645→        {/* Products Grid */}
+   646→        {featuredLoading ? (
+   647→          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+   648→            {Array.from({ length: 8 }).map((_, i) => (
+   649→              <Card key={i} className="bg-gray-800/50 border-gray-700/50 overflow-hidden">
+   650→                <Skeleton className="aspect-square bg-gray-700" />
+   651→                <div className="p-3 space-y-2">
+   652→                  <Skeleton className="h-3 w-1/2 bg-gray-700" />
+   653→                  <Skeleton className="h-4 w-3/4 bg-gray-700" />
+   654→                  <Skeleton className="h-5 w-1/2 bg-gray-700" />
+   655→                </div>
+   656→              </Card>
+   657→            ))}
+   658→          </div>
+   659→        ) : featuredProducts.length === 0 ? (
+   660→          <div className="text-center py-12 text-gray-500">No featured products yet</div>
+   661→        ) : (
+   662→          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+   663→            {featuredProducts.map((product, i) => (
+   664→              <motion.div
+   665→                key={product.id}
+   666→                initial={{ opacity: 0, y: 20 }}
+   667→                whileInView={{ opacity: 1, y: 0 }}
+   668→                viewport={{ once: true }}
+   669→                transition={{ delay: i * 0.05 }}
+   670→                className="rounded-xl overflow-hidden border border-gray-700/30 bg-gray-800/40 backdrop-blur-sm hover:border-cyan-500/30 hover:shadow-[0_0_20px_rgba(34,211,238,0.1)] transition-all duration-300"
+   671→              >
+   672→                <ProductCard product={product as any} />
+   673→              </motion.div>
+   674→            ))}
+   675→          </div>
+   676→        )}
+   677→      </div>
+   678→    </section>
+   679→  );
+   680→
+   681→  // ═══════════════════════════════════════════════════════════
+   682→  // SECTION 6: SPEC BANNER
+   683→  // ═══════════════════════════════════════════════════════════
+   684→  const renderSpecBanner = () => {
+   685→    const banners =
+   686→      promoBanners.length >= 2
+   687→        ? promoBanners.slice(0, 2)
+   688→        : [
+   689→            {
+   690→              id: '1',
+   691→              title: 'Gaming Week Special',
+   692→              subtitle: 'Save up to 35% on gaming laptops & accessories',
+   693→              cta: 'Shop Gaming',
+   694→              gradient: 'from-cyan-900/80 via-blue-900/80 to-violet-900/80',
+   695→            },
+   696→            {
+   697→              id: '2',
+   698→              title: 'Smart Home Bundle',
+   699→              subtitle: 'Build your smart home for less. Bundle & save 25%',
+   700→              cta: 'Explore Smart Home',
+   701→              gradient: 'from-violet-900/80 via-purple-900/80 to-indigo-900/80',
+   702→            },
+   703→          ];
+   704→
+   705→    return (
+   706→      <section className="bg-gray-950 py-16 md:py-20">
+   707→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   708→          <div className="grid md:grid-cols-2 gap-6">
+   709→            {banners.map((banner: any, i: number) => (
+   710→              <motion.div
+   711→                key={banner.id}
+   712→                initial={{ opacity: 0, y: 20 }}
+   713→                whileInView={{ opacity: 1, y: 0 }}
+   714→                viewport={{ once: true }}
+   715→                transition={{ delay: i * 0.15 }}
+   716→                className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${banner.gradient} p-8 md:p-10 min-h-[220px] flex flex-col justify-between border border-cyan-500/10 ${cyanGlowHover} transition-shadow duration-300`}
+   717→                style={circuitPatternStyle}
+   718→              >
+   719→                <div className="relative z-10">
+   720→                  <h3 className="text-2xl md:text-3xl font-bold text-white mb-2">
+   721→                    {banner.title}
+   722→                  </h3>
+   723→                  <p className="text-gray-300 text-sm md:text-base mb-6 max-w-xs">
+   724→                    {banner.subtitle}
+   725→                  </p>
+   726→                  <Button
+   727→                    className="bg-cyan-500 hover:bg-cyan-400 text-gray-900 font-bold rounded-lg shadow-[0_0_15px_rgba(34,211,238,0.3)] hover:shadow-[0_0_25px_rgba(34,211,238,0.5)] transition-all duration-300"
+   728→                    onClick={() => navigate('shop')}
+   729→                  >
+   730→                    {banner.cta}
+   731→                    <ArrowRight className="ml-2 h-4 w-4" />
+   732→                  </Button>
+   733→                </div>
+   734→                {/* Decorative Glow */}
+   735→                <div className="absolute -top-10 -right-10 w-40 h-40 bg-cyan-500/10 rounded-full blur-2xl" />
+   736→                <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-violet-500/10 rounded-full blur-2xl" />
+   737→              </motion.div>
+   738→            ))}
+   739→          </div>
+   740→        </div>
+   741→      </section>
+   742→    );
+   743→  };
+   744→
+   745→  // ═══════════════════════════════════════════════════════════
+   746→  // SECTION 7: BEST SELLERS
+   747→  // ═══════════════════════════════════════════════════════════
+   748→  const renderBestSellers = () => (
+   749→    <section className="bg-gray-900 py-16 md:py-20">
+   750→      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   751→        {/* Header */}
+   752→        <div className="flex items-center justify-between mb-10">
+   753→          <div>
+   754→            <h2 className="text-2xl md:text-3xl font-bold text-white">
+   755→              Best <span className="text-violet-400">Sellers</span>
+   756→            </h2>
+   757→            <p className="text-gray-400 mt-1">Top picks loved by thousands</p>
+   758→          </div>
+   759→          <button
+   760→            className="hidden sm:flex items-center gap-1 text-cyan-400 font-medium text-sm hover:gap-2 transition-all"
+   761→            onClick={() => navigate('shop')}
+   762→          >
+   763→            View All <ArrowRight className="h-4 w-4" />
+   764→          </button>
+   765→        </div>
+   766→
+   767→        {/* Grid */}
+   768→        {bestSellersLoading ? (
+   769→          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+   770→            {Array.from({ length: 8 }).map((_, i) => (
+   771→              <Card key={i} className="bg-gray-800/50 border-gray-700/50 overflow-hidden">
+   772→                <Skeleton className="aspect-square bg-gray-700" />
+   773→                <div className="p-3 space-y-2">
+   774→                  <Skeleton className="h-3 w-1/2 bg-gray-700" />
+   775→                  <Skeleton className="h-4 w-3/4 bg-gray-700" />
+   776→                  <Skeleton className="h-5 w-1/2 bg-gray-700" />
+   777→                </div>
+   778→              </Card>
+   779→            ))}
+   780→          </div>
+   781→        ) : bestSellers.length === 0 ? (
+   782→          <div className="text-center py-12 text-gray-500">No best sellers yet</div>
+   783→        ) : (
+   784→          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+   785→            {bestSellers.map((product, i) => (
+   786→              <motion.div
+   787→                key={product.id}
+   788→                initial={{ opacity: 0, y: 20 }}
+   789→                whileInView={{ opacity: 1, y: 0 }}
+   790→                viewport={{ once: true }}
+   791→                transition={{ delay: i * 0.05 }}
+   792→                className="rounded-xl overflow-hidden border border-gray-700/30 bg-gray-800/40 backdrop-blur-sm hover:border-violet-500/30 hover:shadow-[0_0_20px_rgba(139,92,246,0.1)] transition-all duration-300"
+   793→              >
+   794→                <ProductCard product={product as any} />
+   795→              </motion.div>
+   796→            ))}
+   797→          </div>
+   798→        )}
+   799→      </div>
+   800→    </section>
+   801→  );
+   802→
+   803→  // ═══════════════════════════════════════════════════════════
+   804→  // SECTION 8: NEW GADGETS (Horizontal Scroll)
+   805→  // ═══════════════════════════════════════════════════════════
+   806→  const renderNewGadgets = () => (
+   807→    <section className="bg-gray-950 py-16 md:py-20">
+   808→      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   809→        {/* Header */}
+   810→        <div className="flex items-center justify-between mb-10">
+   811→          <div>
+   812→            <h2 className="text-2xl md:text-3xl font-bold text-white">
+   813→              New <span className="text-cyan-400">Gadgets</span>
+   814→            </h2>
+   815→            <p className="text-gray-400 mt-1">Just arrived — be the first</p>
+   816→          </div>
+   817→          <div className="flex items-center gap-2">
+   818→            <button
+   819→              onClick={() => scrollGadgets('left')}
+   820→              className="p-2 rounded-full border border-gray-700 text-gray-400 hover:border-cyan-400 hover:text-cyan-400 transition-colors"
+   821→              aria-label="Scroll left"
+   822→            >
+   823→              <ChevronLeft className="h-5 w-5" />
+   824→            </button>
+   825→            <button
+   826→              onClick={() => scrollGadgets('right')}
+   827→              className="p-2 rounded-full border border-gray-700 text-gray-400 hover:border-cyan-400 hover:text-cyan-400 transition-colors"
+   828→              aria-label="Scroll right"
+   829→            >
+   830→              <ChevronRight className="h-5 w-5" />
+   831→            </button>
+   832→          </div>
+   833→        </div>
+   834→
+   835→        {/* Horizontal Scroll Container */}
+   836→        {newArrivalsLoading ? (
+   837→          <div className="flex gap-5 overflow-hidden">
+   838→            {Array.from({ length: 5 }).map((_, i) => (
+   839→              <Card key={i} className="flex-shrink-0 w-64 bg-gray-800/50 border-gray-700/50 overflow-hidden">
+   840→                <Skeleton className="aspect-square bg-gray-700" />
+   841→                <div className="p-4 space-y-2">
+   842→                  <Skeleton className="h-4 w-3/4 bg-gray-700" />
+   843→                  <Skeleton className="h-5 w-1/2 bg-gray-700" />
+   844→                </div>
+   845→              </Card>
+   846→            ))}
+   847→          </div>
+   848→        ) : newArrivals.length === 0 ? (
+   849→          <div className="text-center py-12 text-gray-500">No new gadgets yet</div>
+   850→        ) : (
+   851→          <div
+   852→            ref={gadgetsScrollRef}
+   853→            className="flex gap-5 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-gray-800"
+   854→            style={{ scrollbarWidth: 'thin' }}
+   855→          >
+   856→            {newArrivals.map((product, i) => {
+   857→              const discount = getDiscountPercent(product.price, product.comparePrice || 0);
+   858→              const imageSrc = getProductImage(product.mainImage, product.images, i);
+   859→              return (
+   860→                <motion.div
+   861→                  key={product.id}
+   862→                  initial={{ opacity: 0, x: 30 }}
+   863→                  whileInView={{ opacity: 1, x: 0 }}
+   864→                  viewport={{ once: true }}
+   865→                  transition={{ delay: i * 0.08 }}
+   866→                  className="flex-shrink-0 w-56 md:w-64 group"
+   867→                >
+   868→                  <Card
+   869→                    className="bg-gray-800/40 border border-gray-700/30 backdrop-blur-sm overflow-hidden cursor-pointer hover:border-cyan-500/30 hover:shadow-[0_0_20px_rgba(34,211,238,0.1)] transition-all duration-300"
+   870→                    onClick={() => viewProduct(product.slug)}
+   871→                  >
+   872→                    {/* Image */}
+   873→                    <div className="relative aspect-square bg-gray-900">
+   874→                      <Image
+   875→                        src={imageSrc}
+   876→                        alt={product.name}
+   877→                        fill
+   878→                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+   879→                        sizes="256px"
+   880→                      />
+   881→                      {/* New Badge */}
+   882→                      <Badge className="absolute top-2 left-2 bg-cyan-500 hover:bg-cyan-400 text-gray-900 font-bold text-xs shadow-[0_0_10px_rgba(34,211,238,0.4)]">
+   883→                        <Zap className="h-3 w-3 mr-1" />
+   884→                        NEW
+   885→                      </Badge>
+   886→                      {discount > 0 && (
+   887→                        <Badge className="absolute top-2 right-2 bg-violet-500 hover:bg-violet-400 text-white font-bold text-xs shadow-[0_0_10px_rgba(139,92,246,0.4)]">
+   888→                          -{discount}%
+   889→                        </Badge>
+   890→                      )}
+   891→                    </div>
+   892→                    {/* Content */}
+   893→                    <div className="p-4 space-y-2">
+   894→                      <h3 className="text-sm font-semibold text-gray-200 group-hover:text-cyan-300 transition-colors line-clamp-2 leading-tight min-h-[2.5rem]">
+   895→                        {product.name}
+   896→                      </h3>
+   897→                      <div className="flex items-center gap-2">
+   898→                        <span className="text-lg font-bold text-cyan-400">
+   899→                          {formatPriceShort(product.price)}
+   900→                        </span>
+   901→                        {product.comparePrice && (
+   902→                          <span className="text-xs text-gray-500 line-through">
+   903→                            {formatPriceShort(product.comparePrice)}
+   904→                          </span>
+   905→                        )}
+   906→                      </div>
+   907→                    </div>
+   908→                  </Card>
+   909→                </motion.div>
+   910→              );
+   911→            })}
+   912→          </div>
+   913→        )}
+   914→      </div>
+   915→    </section>
+   916→  );
+   917→
+   918→  // ═══════════════════════════════════════════════════════════
+   919→  // SECTION 9: BRAND PARTNERS
+   920→  // ═══════════════════════════════════════════════════════════
+   921→  const renderBrandPartners = () => (
+   922→    <section className="bg-gray-900 py-16 md:py-20">
+   923→      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   924→        {/* Header */}
+   925→        <div className="text-center mb-10">
+   926→          <h2 className="text-2xl md:text-3xl font-bold text-white">
+   927→            Trusted <span className="text-violet-400">Brands</span>
+   928→          </h2>
+   929→          <p className="text-gray-400 mt-1">Shop from the world&apos;s leading tech brands</p>
+   930→        </div>
+   931→
+   932→        {/* Brands Grid */}
+   933→        {brandsLoading ? (
+   934→          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-4">
+   935→            {Array.from({ length: 6 }).map((_, i) => (
+   936→              <Card key={i} className="bg-gray-800/50 border-gray-700/50 p-6 flex items-center justify-center">
+   937→                <Skeleton className="h-8 w-20 bg-gray-700" />
+   938→              </Card>
+   939→            ))}
+   940→          </div>
+   941→        ) : brands.length === 0 ? (
+   942→          <div className="text-center py-12 text-gray-500">No brands available</div>
+   943→        ) : (
+   944→          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-4">
+   945→            {brands.slice(0, 12).map((brand, i) => (
+   946→              <motion.div
+   947→                key={brand.id}
+   948→                initial={{ opacity: 0, scale: 0.9 }}
+   949→                whileInView={{ opacity: 1, scale: 1 }}
+   950→                viewport={{ once: true }}
+   951→                transition={{ delay: i * 0.05 }}
+   952→              >
+   953→                <Card
+   954→                  className="group bg-gray-800/30 border border-gray-700/20 backdrop-blur-sm p-5 flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-violet-500/30 hover:shadow-[0_0_20px_rgba(139,92,246,0.15)] transition-all duration-300 min-h-[100px]"
+   955→                  onClick={() => navigate('shop')}
+   956→                >
+   957→                  {brand.logo && brand.logo.startsWith('http') ? (
+   958→                    <div className="relative w-16 h-10">
+   959→                      <Image
+   960→                        src={brand.logo}
+   961→                        alt={brand.name}
+   962→                        fill
+   963→                        className="object-contain grayscale group-hover:grayscale-0 transition-all duration-300 opacity-60 group-hover:opacity-100"
+   964→                        sizes="64px"
+   965→                      />
+   966→                    </div>
+   967→                  ) : (
+   968→                    <div className="w-16 h-10 flex items-center justify-center rounded bg-gray-700/40 group-hover:bg-violet-500/10 transition-colors">
+   969→                      <span className="text-lg font-bold text-gray-500 group-hover:text-violet-400 transition-colors">
+   970→                        {brand.name.charAt(0)}
+   971→                      </span>
+   972→                    </div>
+   973→                  )}
+   974→                  <p className="text-xs font-medium text-gray-400 group-hover:text-violet-300 transition-colors text-center">
+   975→                    {brand.name}
+   976→                  </p>
+   977→                </Card>
+   978→              </motion.div>
+   979→            ))}
+   980→          </div>
+   981→        )}
+   982→      </div>
+   983→    </section>
+   984→  );
+   985→
+   986→  // ═══════════════════════════════════════════════════════════
+   987→  // SECTION 10: CUSTOMER REVIEWS
+   988→  // ═══════════════════════════════════════════════════════════
+   989→  const renderCustomerReviews = () => {
+   990→    const defaultTestimonials = [
+   991→      { id: '1', name: 'Rahim Uddin', avatar: '👤', role: 'Verified Buyer', company: 'Dhaka', rating: 5, comment: 'Amazing quality products and super fast delivery. Best online shopping experience!' },
+   992→      { id: '2', name: 'Fatima Khan', avatar: '👤', role: 'Regular Customer', company: 'Chittagong', rating: 5, comment: 'Customer service is exceptional and products are always genuine. Highly recommend!' },
+   993→      { id: '3', name: 'Kamal Ahmed', avatar: '👤', role: 'Tech Reviewer', company: 'Dhaka', rating: 5, comment: 'Best electronics store with authentic products. Warranty support is excellent.' },
+   994→      { id: '4', name: 'Nusrat Jahan', avatar: '👤', role: 'Gadget Enthusiast', company: 'Rajshahi', rating: 4, comment: 'Great selection of gadgets and accessories. Quick shipping and good packaging.' },
+   995→      { id: '5', name: 'Arif Hossain', avatar: '👤', role: 'Business Buyer', company: 'Sylhet', rating: 5, comment: 'Great wholesale prices and reliable delivery. My go-to platform for business supplies.' },
+   996→      { id: '6', name: 'Sharmin Akter', avatar: '👤', role: 'Smart Home Lover', company: 'Khulna', rating: 4, comment: 'Amazing smart home products. Setup guides are very helpful for beginners.' },
+   997→    ];
+   998→    const reviews = testimonials.length > 0 ? testimonials : defaultTestimonials;
+   999→
+  1000→    return (
+  1001→      <section className="relative bg-gray-950 py-16 md:py-20 overflow-hidden">
+  1002→        <div className="absolute inset-0" style={gridPatternStyle} />
+  1003→        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  1004→          {/* Header */}
+  1005→          <div className="text-center mb-10">
+  1006→            <h2 className="text-2xl md:text-3xl font-bold text-white">
+  1007→              What Our <span className="text-cyan-400">Customers</span> Say
+  1008→            </h2>
+  1009→            <p className="text-gray-400 mt-1">Real reviews from real tech enthusiasts</p>
+  1010→          </div>
+  1011→
+  1012→          {/* Reviews Grid */}
+  1013→          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  1014→            {reviews.slice(0, 6).map((review: any, i: number) => (
+  1015→              <motion.div
+  1016→                key={review.id}
+  1017→                initial={{ opacity: 0, y: 20 }}
+  1018→                whileInView={{ opacity: 1, y: 0 }}
+  1019→                viewport={{ once: true }}
+  1020→                transition={{ delay: i * 0.08 }}
+  1021→              >
+  1022→                <Card className="bg-gray-800/30 border border-gray-700/20 backdrop-blur-sm p-6 hover:border-cyan-500/20 hover:shadow-[0_0_15px_rgba(34,211,238,0.08)] transition-all duration-300 h-full">
+  1023→                  {/* Stars */}
+  1024→                  <div className="flex items-center gap-0.5 mb-4">
+  1025→                    {Array.from({ length: 5 }).map((_, si) => (
+  1026→                      <Star
+  1027→                        key={si}
+  1028→                        className={`h-4 w-4 ${
+  1029→                          si < (review.rating || 0)
+  1030→                            ? 'fill-cyan-400 text-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.4)]'
+  1031→                            : 'text-gray-600'
+  1032→                        }`}
+  1033→                      />
+  1034→                    ))}
+  1035→                  </div>
+  1036→
+  1037→                  {/* Comment */}
+  1038→                  <p className="text-gray-300 text-sm leading-relaxed mb-5">
+  1039→                    &ldquo;{review.comment}&rdquo;
+  1040→                  </p>
+  1041→
+  1042→                  {/* Author */}
+  1043→                  <div className="flex items-center gap-3 mt-auto">
+  1044→                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/20 flex items-center justify-center text-sm">
+  1045→                      {review.avatar || '👤'}
+  1046→                    </div>
+  1047→                    <div>
+  1048→                      <p className="text-sm font-semibold text-white">{review.name}</p>
+  1049→                      <p className="text-xs text-gray-500">
+  1050→                        {review.role} &middot; {review.company}
+  1051→                      </p>
+  1052→                    </div>
+  1053→                  </div>
+  1054→                </Card>
+  1055→              </motion.div>
+  1056→            ))}
+  1057→          </div>
+  1058→        </div>
+  1059→      </section>
+  1060→    );
+  1061→  };
+  1062→
+  1063→  // ═══════════════════════════════════════════════════════════
+  1064→  // SECTION 11: NEWSLETTER
+  1065→  // ═══════════════════════════════════════════════════════════
+  1066→  const renderNewsletter = () => (
+  1067→    <section className="bg-gray-900 py-16 md:py-20">
+  1068→      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  1069→        <motion.div
+  1070→          initial={{ opacity: 0, y: 20 }}
+  1071→          whileInView={{ opacity: 1, y: 0 }}
+  1072→          viewport={{ once: true }}
+  1073→          className="relative rounded-2xl overflow-hidden"
+  1074→        >
+  1075→          {/* Neon gradient border */}
+  1076→          <div className="absolute inset-0 rounded-2xl p-px bg-gradient-to-r from-cyan-500 via-violet-500 to-cyan-500">
+  1077→            <div className="w-full h-full rounded-2xl bg-gray-900" />
+  1078→          </div>
+  1079→
+  1080→          <div className="relative z-10 bg-gray-900 rounded-2xl p-8 md:p-12">
+  1081→            <div className="absolute inset-0" style={gridPatternStyle} />
+  1082→
+  1083→            {/* Decorative Glows */}
+  1084→            <div className="absolute top-0 left-1/4 w-64 h-64 bg-cyan-500/5 rounded-full blur-3xl" />
+  1085→            <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-violet-500/5 rounded-full blur-3xl" />
+  1086→
+  1087→            <div className="relative z-10 max-w-2xl mx-auto text-center">
+  1088→              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 mb-6">
+  1089→                <Mail className="h-3.5 w-3.5 text-cyan-400" />
+  1090→                <span className="text-xs font-medium text-cyan-300 uppercase tracking-wider">
+  1091→                  Newsletter
+  1092→                </span>
+  1093→              </div>
+  1094→
+  1095→              <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
+  1096→                Stay Ahead of the <span className="text-cyan-400">Curve</span>
+  1097→              </h2>
+  1098→              <p className="text-gray-400 mb-8">
+  1099→                Subscribe to get exclusive deals, early access to new products, and tech insights delivered to your inbox.
+  1100→              </p>
+  1101→
+  1102→              {subscribed ? (
+  1103→                <motion.div
+  1104→                  initial={{ opacity: 0, scale: 0.9 }}
+  1105→                  animate={{ opacity: 1, scale: 1 }}
+  1106→                  className="flex items-center justify-center gap-2 p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/20"
+  1107→                >
+  1108→                  <Shield className="h-5 w-5 text-cyan-400" />
+  1109→                  <span className="text-cyan-300 font-semibold">You&apos;re subscribed! Welcome aboard.</span>
+  1110→                </motion.div>
+  1111→              ) : (
+  1112→                <form
+  1113→                  onSubmit={(e) => {
+  1114→                    e.preventDefault();
+  1115→                    if (email.trim()) setSubscribed(true);
+  1116→                  }}
+  1117→                  className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto"
+  1118→                >
+  1119→                  <Input
+  1120→                    type="email"
+  1121→                    placeholder="Enter your email address"
+  1122→                    value={email}
+  1123→                    onChange={(e) => setEmail(e.target.value)}
+  1124→                    required
+  1125→                    className="flex-1 bg-gray-800/50 border-gray-700/50 text-white placeholder:text-gray-500 focus:border-cyan-500/50 focus:ring-cyan-500/20 rounded-lg h-12"
+  1126→                  />
+  1127→                  <Button
+  1128→                    type="submit"
+  1129→                    className="bg-cyan-500 hover:bg-cyan-400 text-gray-900 font-bold rounded-lg h-12 px-6 shadow-[0_0_20px_rgba(34,211,238,0.3)] hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] transition-all duration-300"
+  1130→                  >
+  1131→                    Subscribe
+  1132→                    <ArrowRight className="ml-2 h-4 w-4" />
+  1133→                  </Button>
+  1134→                </form>
+  1135→              )}
+  1136→
+  1137→              {/* Trust Indicators */}
+  1138→              <div className="flex items-center justify-center gap-6 mt-8 text-xs text-gray-500">
+  1139→                <div className="flex items-center gap-1.5">
+  1140→                  <Shield className="h-3.5 w-3.5 text-gray-600" />
+  1141→                  <span>No spam</span>
+  1142→                </div>
+  1143→                <div className="flex items-center gap-1.5">
+  1144→                  <Truck className="h-3.5 w-3.5 text-gray-600" />
+  1145→                  <span>Exclusive deals</span>
+  1146→                </div>
+  1147→                <div className="flex items-center gap-1.5">
+  1148→                  <Headphones className="h-3.5 w-3.5 text-gray-600" />
+  1149→                  <span>Unsubscribe anytime</span>
+  1150→                </div>
+  1151→              </div>
+  1152→            </div>
+  1153→          </div>
+  1154→        </motion.div>
+  1155→      </div>
+  1156→    </section>
+  1157→  );
+  1158→
+  1159→  // ═══════════════════════════════════════════════════════════
+  1160→  // RENDER ALL SECTIONS
+  1161→  // ═══════════════════════════════════════════════════════════
+  1162→  return (
+  1163→    <div className="bg-gray-950 text-white">
+  1164→      {renderHero()}
+  1165→      {renderStats()}
+  1166→      {renderCategories()}
+  1167→      {renderDealsZone()}
+  1168→      {renderFeaturedTech()}
+  1169→      {renderSpecBanner()}
+  1170→      {renderBestSellers()}
+  1171→      {renderNewGadgets()}
+  1172→      {renderBrandPartners()}
+  1173→      {renderCustomerReviews()}
+  1174→      {renderNewsletter()}
+  1175→    </div>
+  1176→  );
+  1177→}
+  1178→
+  1179→// ═══════════════════════════════════════════════════════════════
+  1180→// FLASH DEAL CARD SUB-COMPONENT
+  1181→// ═══════════════════════════════════════════════════════════════
+  1182→function FlashDealCard({ deal, index }: { deal: any; index: number }) {
+  1183→  const viewProduct = useUIStore((s) => s.viewProduct);
+  1184→  const timeLeft = useCountdown(deal.endDate);
+  1185→  const product = deal.product;
+  1186→
+  1187→  const imageSrc = getProductImage(
+  1188→    product.mainImage,
+  1189→    product.images,
+  1190→    index
+  1191→  );
+  1192→
+  1193→  return (
+  1194→    <motion.div
+  1195→      initial={{ opacity: 0, y: 20 }}
+  1196→      whileInView={{ opacity: 1, y: 0 }}
+  1197→      viewport={{ once: true }}
+  1198→      transition={{ delay: index * 0.08 }}
+  1199→    >
+  1200→      <Card
+  1201→        className="group bg-gray-800/40 border border-gray-700/30 backdrop-blur-sm overflow-hidden cursor-pointer hover:border-red-500/30 hover:shadow-[0_0_20px_rgba(239,68,68,0.12)] transition-all duration-300"
+  1202→        onClick={() => viewProduct(product.slug)}
+  1203→      >
+  1204→        {/* Image */}
+  1205→        <div className="relative aspect-square bg-gray-900">
+  1206→          <Image
+  1207→            src={imageSrc}
+  1208→            alt={product.name}
+  1209→            fill
+  1210→            className="object-cover group-hover:scale-105 transition-transform duration-500"
+  1211→            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+  1212→          />
+  1213→          {/* Discount Badge */}
+  1214→          <Badge className="absolute top-2 left-2 bg-red-500 hover:bg-red-400 text-white font-extrabold text-sm shadow-[0_0_12px_rgba(239,68,68,0.5)]">
+  1215→            -{deal.discountPercent}%
+  1216→          </Badge>
+  1217→          {/* Countdown */}
+  1218→          <div className="absolute bottom-0 left-0 right-0 bg-gray-900/90 backdrop-blur-sm px-3 py-2 flex items-center justify-center gap-2 border-t border-red-500/20">
+  1219→            <Clock className="h-3.5 w-3.5 text-red-400" />
+  1220→            <div className="flex items-center gap-1 text-xs font-mono">
+  1221→              <span className="bg-gray-800 text-cyan-400 px-1.5 py-0.5 rounded font-bold">
+  1222→                {String(timeLeft.hours).padStart(2, '0')}
+  1223→              </span>
+  1224→              <span className="text-gray-500">:</span>
+  1225→              <span className="bg-gray-800 text-cyan-400 px-1.5 py-0.5 rounded font-bold">
+  1226→                {String(timeLeft.minutes).padStart(2, '0')}
+  1227→              </span>
+  1228→              <span className="text-gray-500">:</span>
+  1229→              <span className="bg-gray-800 text-cyan-400 px-1.5 py-0.5 rounded font-bold">
+  1230→                {String(timeLeft.seconds).padStart(2, '0')}
+  1231→              </span>
+  1232→            </div>
+  1233→          </div>
+  1234→        </div>
+  1235→
+  1236→        {/* Content */}
+  1237→        <div className="p-4 space-y-2">
+  1238→          <h3 className="text-sm font-semibold text-gray-200 group-hover:text-cyan-300 transition-colors line-clamp-2 leading-tight min-h-[2.5rem]">
+  1239→            {product.name}
+  1240→          </h3>
+  1241→
+  1242→          {/* Sold Progress */}
+  1243→          {deal.maxQuantity && deal.maxQuantity > 0 && (
+  1244→            <div className="space-y-1">
+  1245→              <div className="flex justify-between text-xs">
+  1246→                <span className="text-gray-500">Sold</span>
+  1247→                <span className="text-cyan-400 font-medium">
+  1248→                  {deal.soldPercentage}%
+  1249→                </span>
+  1250→              </div>
+  1251→              <Progress
+  1252→                value={deal.soldPercentage}
+  1253→                className="h-1.5 bg-gray-700 [&>div]:bg-gradient-to-r [&>div]:from-cyan-500 [&>div]:to-violet-500"
+  1254→              />
+  1255→            </div>
+  1256→          )}
+  1257→
+  1258→          {/* Price */}
+  1259→          <div className="flex items-center gap-2">
+  1260→            <span className="text-lg font-bold text-cyan-400">
+  1261→              {formatPriceShort(product.discountPrice || product.price)}
+  1262→            </span>
+  1263→            <span className="text-xs text-gray-500 line-through">
+  1264→              {formatPriceShort(product.comparePrice || product.price)}
+  1265→            </span>
+  1266→          </div>
+  1267→        </div>
+  1268→      </Card>
+  1269→    </motion.div>
+  1270→  );
+  1271→}
+  1272→

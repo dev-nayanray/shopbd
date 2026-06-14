@@ -2,7 +2,7 @@
 
 import {
   ShoppingBag, Heart, Search, Menu, X, Sun, Moon, User, ChevronDown,
-  MapPin, Phone, Mail, LogOut, Package, Settings, Globe, LayoutDashboard, Headphones
+  MapPin, Phone, Mail, LogOut, Package, Settings, Globe, LayoutDashboard, Headphones, LayoutGrid
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
@@ -48,6 +48,7 @@ export default function Header() {
   const isMobileMenuOpen = useUIStore((s) => s.isMobileMenuOpen);
   const toggleMobileMenu = useUIStore((s) => s.toggleMobileMenu);
   const closeMobileMenu = useUIStore((s) => s.closeMobileMenu);
+  const toggleTemplateSwitcher = useUIStore((s) => s.toggleTemplateSwitcher);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -151,6 +152,13 @@ export default function Header() {
                         {item.label}
                       </button>
                     ))}
+                    <button
+                      className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 text-sm font-medium transition-colors flex items-center gap-2"
+                      onClick={() => { toggleTemplateSwitcher(); closeMobileMenu(); }}
+                    >
+                      <LayoutGrid className="h-4 w-4 text-amber-600" />
+                      Switch Template
+                    </button>
                     <div className="pt-2 pb-1">
                       <span className="px-3 text-xs font-semibold text-muted-foreground uppercase">Categories</span>
                     </div>
@@ -253,6 +261,13 @@ export default function Header() {
               >
                 Support
               </button>
+              <button
+                className="px-3 py-2 text-sm font-medium rounded-md hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors flex items-center gap-1.5 text-amber-600 dark:text-amber-400"
+                onClick={toggleTemplateSwitcher}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Templates
+              </button>
             </nav>
 
             {/* Search */}
@@ -308,6 +323,20 @@ export default function Header() {
 
             {/* Actions */}
             <div className="flex items-center gap-1">
+              {/* Template Switcher */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleTemplateSwitcher}
+                title="Switch Homepage Template"
+                className="relative group"
+              >
+                <LayoutGrid className="h-5 w-5" />
+                <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[9px] bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 px-1.5 py-0.5 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  Templates
+                </span>
+              </Button>
+
               {/* Mobile Search Toggle */}
               <Button
                 variant="ghost"

@@ -274,6 +274,87 @@ export interface DashboardStats {
 
 export type ViewMode = 'home' | 'shop' | 'product' | 'cart' | 'checkout' | 'admin' | 'customer' | 'blog' | 'vendor' | 'vendor-panel' | 'support';
 
+// ============ HOMEPAGE TEMPLATE TYPES ============
+
+export type HomepageTemplateId = 'modern-ecommerce' | 'electronics-store' | 'fashion-store' | 'furniture-store' | 'marketplace';
+
+export interface HomepageTemplate {
+  id: HomepageTemplateId;
+  name: string;
+  description: string;
+  preview: string;
+  colorScheme: {
+    primary: string;
+    secondary: string;
+    accent: string;
+    bg: string;
+    hero: string;
+  };
+  features: string[];
+}
+
+export interface TestimonialItem {
+  id: string;
+  name: string;
+  avatar: string;
+  role: string;
+  company: string;
+  rating: number;
+  comment: string;
+}
+
+export interface PromoBanner {
+  id: string;
+  title: string;
+  subtitle: string;
+  cta: string;
+  gradient: string;
+  image?: string;
+}
+
+export const HOMEPAGE_TEMPLATES: HomepageTemplate[] = [
+  {
+    id: 'modern-ecommerce',
+    name: 'Modern eCommerce',
+    description: 'Clean, minimalist design with glassmorphism effects and smooth animations. Perfect for general online stores.',
+    preview: '🛍️',
+    colorScheme: { primary: 'amber', secondary: 'orange', accent: 'emerald', bg: 'white', hero: 'from-amber-600 via-orange-500 to-amber-700' },
+    features: ['Glassmorphism cards', 'Animated hero slider', 'Feature strip', 'Product grids', 'Flash deals countdown'],
+  },
+  {
+    id: 'electronics-store',
+    name: 'Electronics Store',
+    description: 'Dark tech theme with neon accents. Perfect for electronics and gadget stores with a futuristic feel.',
+    preview: '💻',
+    colorScheme: { primary: 'cyan', secondary: 'blue', accent: 'violet', bg: 'dark', hero: 'from-cyan-900 via-blue-900 to-violet-900' },
+    features: ['Dark mode default', 'Neon glow effects', 'Tech product grid', 'Spec highlights', 'Video banner'],
+  },
+  {
+    id: 'fashion-store',
+    name: 'Fashion Store',
+    description: 'Elegant editorial style with large lifestyle imagery and refined typography. Ideal for fashion brands.',
+    preview: '👗',
+    colorScheme: { primary: 'rose', secondary: 'pink', accent: 'gold', bg: 'white', hero: 'from-rose-900 via-pink-800 to-rose-950' },
+    features: ['Editorial hero', 'Lookbook grid', 'Style categories', 'Trending carousel', 'Designer spotlight'],
+  },
+  {
+    id: 'furniture-store',
+    name: 'Furniture Store',
+    description: 'Warm, earthy tones with lifestyle photography and spacious layouts. Perfect for home & living stores.',
+    preview: '🛋️',
+    colorScheme: { primary: 'amber', secondary: 'stone', accent: 'emerald', bg: 'warm', hero: 'from-amber-900 via-stone-800 to-amber-950' },
+    features: ['Lifestyle hero', 'Room inspiration', 'Material showcase', 'Comfort highlights', 'Space planner CTA'],
+  },
+  {
+    id: 'marketplace',
+    name: 'Multi-Vendor Marketplace',
+    description: 'Vibrant, colorful design with vendor-centric features. Ideal for multi-seller marketplaces.',
+    preview: '🏪',
+    colorScheme: { primary: 'emerald', secondary: 'teal', accent: 'orange', bg: 'white', hero: 'from-emerald-700 via-teal-600 to-cyan-700' },
+    features: ['Vendor spotlight', 'Deal zones', 'Category megamenu', 'Seller badges', 'Buyer reviews'],
+  },
+];
+
 export interface StoreSettings {
   storeName: string;
   storeDescription: string;

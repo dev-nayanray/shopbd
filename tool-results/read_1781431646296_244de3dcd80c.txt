@@ -1,0 +1,1164 @@
+     1→'use client';
+     2→
+     3→import { motion, AnimatePresence } from 'framer-motion';
+     4→import {
+     5→  ArrowRight,
+     6→  ChevronLeft,
+     7→  ChevronRight,
+     8→  Star,
+     9→  Heart,
+    10→  Truck,
+    11→  Shield,
+    12→  RotateCcw,
+    13→  TreePine,
+    14→  Home,
+    15→  Lamp,
+    16→  Sofa,
+    17→  Mail,
+    18→  Ruler,
+    19→  Paintbrush,
+    20→  Clock,
+    21→  Flame,
+    22→  Sparkles,
+    23→  Quote,
+    24→} from 'lucide-react';
+    25→import Image from 'next/image';
+    26→import { useCallback, useEffect, useRef, useState } from 'react';
+    27→import ProductCard from '@/components/storefront/ProductCard';
+    28→import { Badge } from '@/components/ui/badge';
+    29→import { Button } from '@/components/ui/button';
+    30→import { Card } from '@/components/ui/card';
+    31→import { Input } from '@/components/ui/input';
+    32→import { Progress } from '@/components/ui/progress';
+    33→import { Skeleton } from '@/components/ui/skeleton';
+    34→import {
+    35→  formatPriceShort,
+    36→  getProductImage,
+    37→  getDiscountPercent,
+    38→} from '@/lib/utils-ecommerce';
+    39→import { useUIStore } from '@/stores/ui-store';
+    40→import type { Product, Category, Brand } from '@/types';
+    41→
+    42→// ─── Hero Slides ──────────────────────────────────────────────────────
+    43→const heroSlides = [
+    44→  {
+    45→    title: 'Transform Your Space',
+    46→    subtitle:
+    47→      'Discover handcrafted furniture and home decor that turns houses into homes. Quality that lasts generations.',
+    48→    cta1: 'Shop Collection',
+    49→    cta2: 'Get Inspired',
+    50→    gradient: 'from-amber-900 via-stone-800 to-amber-950',
+    51→  },
+    52→  {
+    53→    title: 'Scandinavian Simplicity',
+    54→    subtitle:
+    55→      'Clean lines, natural materials, and timeless design. Create your minimalist sanctuary.',
+    56→    cta1: 'Explore Style',
+    57→    cta2: 'View Catalog',
+    58→    gradient: 'from-stone-800 via-amber-900 to-stone-900',
+    59→  },
+    60→  {
+    61→    title: 'Monsoon Comfort Sale',
+    62→    subtitle:
+    63→      'Cozy up with up to 40% off on sofas, beds, and comfort essentials. Free delivery on all orders.',
+    64→    cta1: 'Shop Sale',
+    65→    cta2: 'New Arrivals',
+    66→    gradient: 'from-amber-800 via-orange-900 to-stone-900',
+    67→  },
+    68→];
+    69→
+    70→// ─── Room icons mapping ───────────────────────────────────────────────
+    71→const roomIcons: Record<string, typeof Sofa> = {
+    72→  'living room': Sofa,
+    73→  bedroom: Lamp,
+    74→  kitchen: Home,
+    75→  dining: Home,
+    76→  office: Ruler,
+    77→  bathroom: Paintbrush,
+    78→  garden: TreePine,
+    79→  default: Home,
+    80→};
+    81→
+    82→function getRoomIcon(name: string) {
+    83→  const key = name.toLowerCase();
+    84→  for (const [k, v] of Object.entries(roomIcons)) {
+    85→    if (key.includes(k)) return v;
+    86→  }
+    87→  return roomIcons.default;
+    88→}
+    89→
+    90→// ─── Testimonial type ─────────────────────────────────────────────────
+    91→interface TestimonialItem {
+    92→  id: string;
+    93→  name: string;
+    94→  avatar: string;
+    95→  role: string;
+    96→  company: string;
+    97→  rating: number;
+    98→  comment: string;
+    99→}
+   100→
+   101→// ─── Flash deal type ──────────────────────────────────────────────────
+   102→interface FlashDealItem {
+   103→  id: string;
+   104→  discountPercent: number;
+   105→  startDate: string;
+   106→  endDate: string;
+   107→  maxQuantity: number | null;
+   108→  soldQuantity: number;
+   109→  soldPercentage: number;
+   110→  product: Product & { avgRating?: number; reviewCount?: number; discountPrice?: number };
+   111→}
+   112→
+   113→// ─── Animation helpers ────────────────────────────────────────────────
+   114→const fadeUp = {
+   115→  hidden: { opacity: 0, y: 30 },
+   116→  visible: (i: number) => ({
+   117→    opacity: 1,
+   118→    y: 0,
+   119→    transition: { delay: i * 0.08, duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] },
+   120→  }),
+   121→};
+   122→
+   123→const sectionReveal = {
+   124→  hidden: { opacity: 0 },
+   125→  visible: { opacity: 1, transition: { duration: 0.5 } },
+   126→};
+   127→
+   128→// ═══════════════════════════════════════════════════════════════════════
+   129→// MAIN COMPONENT
+   130→// ═══════════════════════════════════════════════════════════════════════
+   131→export default function FurnitureStoreTemplate() {
+   132→  // ─── Data state ─────────────────────────────────────────────────────
+   133→  const [categories, setCategories] = useState<Category[]>([]);
+   134→  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+   135→  const [bestSellers, setBestSellers] = useState<Product[]>([]);
+   136→  const [newArrivals, setNewArrivals] = useState<Product[]>([]);
+   137→  const [flashDeals, setFlashDeals] = useState<FlashDealItem[]>([]);
+   138→  const [brands, setBrands] = useState<Brand[]>([]);
+   139→  const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
+   140→
+   141→  // ─── Loading state ──────────────────────────────────────────────────
+   142→  const [loading, setLoading] = useState(true);
+   143→
+   144→  // ─── Hero slider ────────────────────────────────────────────────────
+   145→  const [heroIndex, setHeroIndex] = useState(0);
+   146→  const heroInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+   147→
+   148→  // ─── New arrivals scroll ────────────────────────────────────────────
+   149→  const newArrivalsRef = useRef<HTMLDivElement>(null);
+   150→
+   151→  // ─── Store actions ──────────────────────────────────────────────────
+   152→  const viewCategory = useUIStore((s) => s.viewCategory);
+   153→  const navigate = useUIStore((s) => s.navigate);
+   154→
+   155→  // ─── Fetch all data ─────────────────────────────────────────────────
+   156→  useEffect(() => {
+   157→    async function fetchData() {
+   158→      setLoading(true);
+   159→      try {
+   160→        const [
+   161→          catRes,
+   162→          featRes,
+   163→          bestRes,
+   164→          newRes,
+   165→          flashRes,
+   166→          brandRes,
+   167→          cmsRes,
+   168→        ] = await Promise.allSettled([
+   169→          fetch('/api/categories'),
+   170→          fetch('/api/products?featured=true&limit=6'),
+   171→          fetch('/api/products?bestSeller=true&limit=4'),
+   172→          fetch('/api/products?newArrival=true&limit=8'),
+   173→          fetch('/api/flash-deals'),
+   174→          fetch('/api/brands'),
+   175→          fetch('/api/cms/homepages'),
+   176→        ]);
+   177→
+   178→        if (catRes.status === 'fulfilled' && catRes.value.ok) {
+   179→          const data = await catRes.value.json();
+   180→          setCategories(data.categories || []);
+   181→        }
+   182→        if (featRes.status === 'fulfilled' && featRes.value.ok) {
+   183→          const data = await featRes.value.json();
+   184→          setFeaturedProducts(data.products || []);
+   185→        }
+   186→        if (bestRes.status === 'fulfilled' && bestRes.value.ok) {
+   187→          const data = await bestRes.value.json();
+   188→          setBestSellers(data.products || []);
+   189→        }
+   190→        if (newRes.status === 'fulfilled' && newRes.value.ok) {
+   191→          const data = await newRes.value.json();
+   192→          setNewArrivals(data.products || []);
+   193→        }
+   194→        if (flashRes.status === 'fulfilled' && flashRes.value.ok) {
+   195→          const data = await flashRes.value.json();
+   196→          setFlashDeals(data.flashDeals || []);
+   197→        }
+   198→        if (brandRes.status === 'fulfilled' && brandRes.value.ok) {
+   199→          const data = await brandRes.value.json();
+   200→          setBrands(data.brands || []);
+   201→        }
+   202→        if (cmsRes.status === 'fulfilled' && cmsRes.value.ok) {
+   203→          const data = await cmsRes.value.json();
+   204→          setTestimonials(data.testimonials || []);
+   205→        }
+   206→      } catch (err) {
+   207→        console.error('Error fetching furniture store data:', err);
+   208→      } finally {
+   209→        setLoading(false);
+   210→      }
+   211→    }
+   212→    fetchData();
+   213→  }, []);
+   214→
+   215→  // ─── Hero auto-play ─────────────────────────────────────────────────
+   216→  useEffect(() => {
+   217→    if (heroInterval.current) clearInterval(heroInterval.current);
+   218→    heroInterval.current = setInterval(() => {
+   219→      setHeroIndex((prev) => (prev + 1) % heroSlides.length);
+   220→    }, 6000);
+   221→    return () => {
+   222→      if (heroInterval.current) clearInterval(heroInterval.current);
+   223→    };
+   224→  }, []);
+   225→
+   226→  const heroPrev = useCallback(() => {
+   227→    setHeroIndex((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+   228→    if (heroInterval.current) clearInterval(heroInterval.current);
+   229→  }, []);
+   230→
+   231→  const heroNext = useCallback(() => {
+   232→    setHeroIndex((prev) => (prev + 1) % heroSlides.length);
+   233→    if (heroInterval.current) clearInterval(heroInterval.current);
+   234→  }, []);
+   235→
+   236→  // ─── New arrivals scroll ────────────────────────────────────────────
+   237→  const scrollNewArrivals = (dir: 'left' | 'right') => {
+   238→    if (!newArrivalsRef.current) return;
+   239→    const scrollAmount = 320;
+   240→    newArrivalsRef.current.scrollBy({
+   241→      left: dir === 'left' ? -scrollAmount : scrollAmount,
+   242→      behavior: 'smooth',
+   243→    });
+   244→  };
+   245→
+   246→  // ─── Flash deal countdown ───────────────────────────────────────────
+   247→  const [countdowns, setCountdowns] = useState<Record<string, string>>({});
+   248→
+   249→  useEffect(() => {
+   250→    const tick = () => {
+   251→      const now = Date.now();
+   252→      const next: Record<string, string> = {};
+   253→      flashDeals.forEach((deal) => {
+   254→        const diff = new Date(deal.endDate).getTime() - now;
+   255→        if (diff <= 0) {
+   256→          next[deal.id] = 'Ended';
+   257→          return;
+   258→        }
+   259→        const h = Math.floor(diff / 3600000);
+   260→        const m = Math.floor((diff % 3600000) / 60000);
+   261→        const s = Math.floor((diff % 60000) / 1000);
+   262→        next[deal.id] = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+   263→      });
+   264→      setCountdowns(next);
+   265→    };
+   266→    tick();
+   267→    const id = setInterval(tick, 1000);
+   268→    return () => clearInterval(id);
+   269→  }, [flashDeals]);
+   270→
+   271→  // ─── Skeleton loader ────────────────────────────────────────────────
+   272→  if (loading) {
+   273→    return (
+   274→      <div className="min-h-screen bg-stone-50">
+   275→        <Skeleton className="h-[70vh] w-full rounded-none" />
+   276→        <div className="max-w-7xl mx-auto px-4 py-16 space-y-8">
+   277→          <Skeleton className="h-8 w-48" />
+   278→          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+   279→            {Array.from({ length: 4 }).map((_, i) => (
+   280→              <Skeleton key={i} className="h-52 w-full rounded-2xl" />
+   281→            ))}
+   282→          </div>
+   283→          <Skeleton className="h-8 w-56 mt-8" />
+   284→          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+   285→            {Array.from({ length: 3 }).map((_, i) => (
+   286→              <Skeleton key={i} className="h-80 w-full rounded-2xl" />
+   287→            ))}
+   288→          </div>
+   289→        </div>
+   290→      </div>
+   291→    );
+   292→  }
+   293→
+   294→  // ═════════════════════════════════════════════════════════════════════
+   295→  // RENDER
+   296→  // ═════════════════════════════════════════════════════════════════════
+   297→  return (
+   298→    <div className="min-h-screen bg-stone-50">
+   299→      {/* ─── 1. HERO SECTION ─────────────────────────────────────────── */}
+   300→      <section className="relative overflow-hidden">
+   301→        <AnimatePresence mode="wait">
+   302→          <motion.div
+   303→            key={heroIndex}
+   304→            initial={{ opacity: 0 }}
+   305→            animate={{ opacity: 1 }}
+   306→            exit={{ opacity: 0 }}
+   307→            transition={{ duration: 0.8, ease: 'easeOut' }}
+   308→            className={`relative bg-gradient-to-br ${heroSlides[heroIndex].gradient} min-h-[70vh] md:min-h-[80vh] flex items-center`}
+   309→          >
+   310→            {/* Decorative circles */}
+   311→            <div className="absolute top-10 right-10 w-72 h-72 rounded-full bg-amber-700/10 blur-3xl pointer-events-none" />
+   312→            <div className="absolute bottom-10 left-10 w-96 h-96 rounded-full bg-stone-600/10 blur-3xl pointer-events-none" />
+   313→            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-amber-800/5 blur-3xl pointer-events-none" />
+   314→
+   315→            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28 w-full">
+   316→              <div className="max-w-2xl">
+   317→                <motion.div
+   318→                  initial={{ opacity: 0, y: 20 }}
+   319→                  animate={{ opacity: 1, y: 0 }}
+   320→                  transition={{ delay: 0.2, duration: 0.7, ease: 'easeOut' }}
+   321→                >
+   322→                  <Badge className="bg-amber-600/30 text-amber-100 border border-amber-500/30 rounded-full px-4 py-1 text-sm font-medium mb-6 backdrop-blur-sm">
+   323→                    <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+   324→                    Handcrafted With Love
+   325→                  </Badge>
+   326→                </motion.div>
+   327→
+   328→                <motion.h1
+   329→                  initial={{ opacity: 0, y: 20 }}
+   330→                  animate={{ opacity: 1, y: 0 }}
+   331→                  transition={{ delay: 0.35, duration: 0.7, ease: 'easeOut' }}
+   332→                  className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white leading-tight tracking-tight mb-6"
+   333→                >
+   334→                  {heroSlides[heroIndex].title}
+   335→                </motion.h1>
+   336→
+   337→                <motion.p
+   338→                  initial={{ opacity: 0, y: 20 }}
+   339→                  animate={{ opacity: 1, y: 0 }}
+   340→                  transition={{ delay: 0.5, duration: 0.7, ease: 'easeOut' }}
+   341→                  className="text-lg md:text-xl text-amber-100/80 leading-relaxed mb-10 max-w-lg"
+   342→                >
+   343→                  {heroSlides[heroIndex].subtitle}
+   344→                </motion.p>
+   345→
+   346→                <motion.div
+   347→                  initial={{ opacity: 0, y: 20 }}
+   348→                  animate={{ opacity: 1, y: 0 }}
+   349→                  transition={{ delay: 0.65, duration: 0.7, ease: 'easeOut' }}
+   350→                  className="flex flex-wrap gap-4"
+   351→                >
+   352→                  <Button
+   353→                    size="lg"
+   354→                    className="bg-amber-600 hover:bg-amber-500 text-white rounded-xl px-8 h-13 text-base font-semibold shadow-lg shadow-amber-900/30 transition-all duration-300"
+   355→                    onClick={() => navigate('shop')}
+   356→                  >
+   357→                    {heroSlides[heroIndex].cta1}
+   358→                    <ArrowRight className="ml-2 h-5 w-5" />
+   359→                  </Button>
+   360→                  <Button
+   361→                    size="lg"
+   362→                    variant="outline"
+   363→                    className="border-amber-400/40 text-amber-100 hover:bg-amber-700/30 rounded-xl px-8 h-13 text-base font-medium backdrop-blur-sm transition-all duration-300"
+   364→                    onClick={() => navigate('shop')}
+   365→                  >
+   366→                    {heroSlides[heroIndex].cta2}
+   367→                  </Button>
+   368→                </motion.div>
+   369→              </div>
+   370→            </div>
+   371→
+   372→            {/* Hero navigation arrows */}
+   373→            <div className="absolute bottom-8 right-8 md:bottom-12 md:right-12 flex gap-3">
+   374→              <button
+   375→                onClick={heroPrev}
+   376→                className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-white hover:bg-white/20 transition-all duration-300 flex items-center justify-center"
+   377→                aria-label="Previous slide"
+   378→              >
+   379→                <ChevronLeft className="h-5 w-5" />
+   380→              </button>
+   381→              <button
+   382→                onClick={heroNext}
+   383→                className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-white hover:bg-white/20 transition-all duration-300 flex items-center justify-center"
+   384→                aria-label="Next slide"
+   385→              >
+   386→                <ChevronRight className="h-5 w-5" />
+   387→              </button>
+   388→            </div>
+   389→
+   390→            {/* Slide indicators */}
+   391→            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 md:bottom-12 flex gap-2">
+   392→              {heroSlides.map((_, i) => (
+   393→                <button
+   394→                  key={i}
+   395→                  onClick={() => setHeroIndex(i)}
+   396→                  className={`h-2 rounded-full transition-all duration-500 ${
+   397→                    i === heroIndex
+   398→                      ? 'w-8 bg-amber-400'
+   399→                      : 'w-2 bg-white/40 hover:bg-white/60'
+   400→                  }`}
+   401→                  aria-label={`Go to slide ${i + 1}`}
+   402→                />
+   403→              ))}
+   404→            </div>
+   405→          </motion.div>
+   406→        </AnimatePresence>
+   407→      </section>
+   408→
+   409→      {/* ─── 2. ROOM INSPIRATION ─────────────────────────────────────── */}
+   410→      {categories.length > 0 && (
+   411→        <section className="py-20 md:py-28 bg-white">
+   412→          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   413→            <motion.div
+   414→              variants={sectionReveal}
+   415→              initial="hidden"
+   416→              whileInView="visible"
+   417→              viewport={{ once: true, margin: '-100px' }}
+   418→              className="text-center mb-14"
+   419→            >
+   420→              <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-full px-4 py-1 text-sm font-medium mb-4">
+   421→                <Home className="h-3.5 w-3.5 mr-1.5" />
+   422→                Room Inspiration
+   423→              </Badge>
+   424→              <h2 className="text-3xl md:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-4">
+   425→                Explore by Room
+   426→              </h2>
+   427→              <p className="text-stone-500 dark:text-stone-400 max-w-xl mx-auto text-lg">
+   428→                Find the perfect pieces for every space in your home
+   429→              </p>
+   430→            </motion.div>
+   431→
+   432→            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 md:gap-6">
+   433→              {categories.slice(0, 8).map((cat, i) => {
+   434→                const IconComp = getRoomIcon(cat.name);
+   435→                return (
+   436→                  <motion.div
+   437→                    key={cat.id}
+   438→                    custom={i}
+   439→                    variants={fadeUp}
+   440→                    initial="hidden"
+   441→                    whileInView="visible"
+   442→                    viewport={{ once: true, margin: '-50px' }}
+   443→                  >
+   444→                    <button
+   445→                      onClick={() => viewCategory(cat.slug)}
+   446→                      className="group relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer block"
+   447→                    >
+   448→                      <div className="absolute inset-0 bg-gradient-to-br from-amber-900/70 via-stone-800/60 to-amber-950/70 z-10 group-hover:from-amber-900/50 group-hover:via-stone-800/40 group-hover:to-amber-950/50 transition-all duration-500" />
+   449→                      <Image
+   450→                        src={
+   451→                          cat.image && cat.image.startsWith('http')
+   452→                            ? cat.image
+   453→                            : `https://images.unsplash.com/photo-${
+   454→                                [
+   455→                                  '1586023492125-27b2c045efd7',
+   456→                                  '1631679706909-1844bbd07221',
+   457→                                  '1556909114-f6e7ad7d3136',
+   458→                                  '1556909172-54557c7e4fb7',
+   459→                                  '1505693415388-661d9e4e0b0c',
+   460→                                  '1540518614846-7eded433c457',
+   461→                                  '1615873952433-1b15da5b2826',
+   462→                                  '1618220178915-a87071e0a1c4',
+   463→                                ][i % 8]
+   464→                              }?w=400&h=500&fit=crop`
+   465→                        }
+   466→                        alt={cat.name}
+   467→                        fill
+   468→                        className="object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+   469→                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+   470→                      />
+   471→                      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-white p-4">
+   472→                        <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:bg-amber-500/60 group-hover:scale-110 transition-all duration-300">
+   473→                          <IconComp className="h-7 w-7" />
+   474→                        </div>
+   475→                        <h3 className="font-bold text-lg md:text-xl text-center leading-tight">
+   476→                          {cat.name}
+   477→                        </h3>
+   478→                        <p className="text-amber-200/80 text-sm mt-1">
+   479→                          {(cat as Category & { productCount?: number }).productCount || cat._count?.products || 0}{' '}
+   480→                          Products
+   481→                        </p>
+   482→                      </div>
+   483→                    </button>
+   484→                  </motion.div>
+   485→                );
+   486→              })}
+   487→            </div>
+   488→          </div>
+   489→        </section>
+   490→      )}
+   491→
+   492→      {/* ─── 3. FEATURED COLLECTION ──────────────────────────────────── */}
+   493→      {featuredProducts.length > 0 && (
+   494→        <section className="py-20 md:py-28 bg-amber-50/30">
+   495→          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   496→            <motion.div
+   497→              variants={sectionReveal}
+   498→              initial="hidden"
+   499→              whileInView="visible"
+   500→              viewport={{ once: true, margin: '-100px' }}
+   501→              className="text-center mb-14"
+   502→            >
+   503→              <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-full px-4 py-1 text-sm font-medium mb-4">
+   504→                <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+   505→                Curated Selection
+   506→              </Badge>
+   507→              <h2 className="text-3xl md:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-4">
+   508→                Featured Collection
+   509→              </h2>
+   510→              <p className="text-stone-500 dark:text-stone-400 max-w-xl mx-auto text-lg">
+   511→                Our most loved pieces, handpicked for your home
+   512→              </p>
+   513→            </motion.div>
+   514→
+   515→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+   516→              {featuredProducts.map((product, i) => (
+   517→                <motion.div
+   518→                  key={product.id}
+   519→                  custom={i}
+   520→                  variants={fadeUp}
+   521→                  initial="hidden"
+   522→                  whileInView="visible"
+   523→                  viewport={{ once: true, margin: '-50px' }}
+   524→                  className="group"
+   525→                >
+   526→                  <Card className="overflow-hidden border-0 shadow-sm hover:shadow-xl transition-all duration-500 bg-white dark:bg-gray-900/80 backdrop-blur cursor-pointer rounded-2xl">
+   527→                    <div
+   528→                      className="relative aspect-[4/3] overflow-hidden bg-stone-100 dark:bg-stone-800"
+   529→                      onClick={() =>
+   530→                        useUIStore.getState().viewProduct(product.slug)
+   531→                      }
+   532→                    >
+   533→                      <Image
+   534→                        src={getProductImage(
+   535→                          product.mainImage,
+   536→                          product.images,
+   537→                          i
+   538→                        )}
+   539→                        alt={product.name}
+   540→                        fill
+   541→                        className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+   542→                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+   543→                      />
+   544→                      {product.isNewArrival && (
+   545→                        <Badge className="absolute top-4 left-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">
+   546→                          New
+   547→                        </Badge>
+   548→                      )}
+   549→                      {product.comparePrice &&
+   550→                        product.comparePrice > product.price && (
+   551→                          <Badge className="absolute top-4 right-4 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold">
+   552→                            -
+   553→                            {getDiscountPercent(
+   554→                              product.price,
+   555→                              product.comparePrice
+   556→                            )}
+   557→                            %
+   558→                          </Badge>
+   559→                        )}
+   560→                    </div>
+   561→                    <div
+   562→                      className="p-5 space-y-2"
+   563→                      onClick={() =>
+   564→                        useUIStore.getState().viewProduct(product.slug)
+   565→                      }
+   566→                    >
+   567→                      {product.category && (
+   568→                        <p className="text-xs text-amber-600 dark:text-amber-400 font-medium uppercase tracking-wider">
+   569→                          {product.category.name}
+   570→                        </p>
+   571→                      )}
+   572→                      <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-lg leading-snug line-clamp-2">
+   573→                        {product.name}
+   574→                      </h3>
+   575→                      <div className="flex items-center gap-2 pt-1">
+   576→                        <span className="font-bold text-xl text-amber-700 dark:text-amber-500">
+   577→                          {formatPriceShort(product.price)}
+   578→                        </span>
+   579→                        {product.comparePrice &&
+   580→                          product.comparePrice > product.price && (
+   581→                            <span className="text-sm text-stone-400 line-through">
+   582→                              {formatPriceShort(product.comparePrice)}
+   583→                            </span>
+   584→                          )}
+   585→                      </div>
+   586→                    </div>
+   587→                  </Card>
+   588→                </motion.div>
+   589→              ))}
+   590→            </div>
+   591→
+   592→            <div className="text-center mt-12">
+   593→              <Button
+   594→                size="lg"
+   595→                className="bg-amber-700 hover:bg-amber-800 text-white rounded-xl px-10 h-12 font-semibold shadow-md shadow-amber-900/10 transition-all duration-300"
+   596→                onClick={() => navigate('shop')}
+   597→              >
+   598→                View All Collection
+   599→                <ArrowRight className="ml-2 h-5 w-5" />
+   600→              </Button>
+   601→            </div>
+   602→          </div>
+   603→        </section>
+   604→      )}
+   605→
+   606→      {/* ─── 4. COMFORT HIGHLIGHTS ───────────────────────────────────── */}
+   607→      <section className="py-20 md:py-28 bg-white">
+   608→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   609→          <motion.div
+   610→            variants={sectionReveal}
+   611→            initial="hidden"
+   612→            whileInView="visible"
+   613→            viewport={{ once: true, margin: '-100px' }}
+   614→            className="text-center mb-14"
+   615→          >
+   616→            <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-full px-4 py-1 text-sm font-medium mb-4">
+   617→              <Shield className="h-3.5 w-3.5 mr-1.5" />
+   618→              Why Choose Us
+   619→            </Badge>
+   620→            <h2 className="text-3xl md:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-4">
+   621→              Comfort You Can Trust
+   622→            </h2>
+   623→            <p className="text-stone-500 dark:text-stone-400 max-w-xl mx-auto text-lg">
+   624→              We go the extra mile so you can relax at home
+   625→            </p>
+   626→          </motion.div>
+   627→
+   628→          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+   629→            {[
+   630→              {
+   631→                icon: Truck,
+   632→                title: 'Free Assembly',
+   633→                desc: 'Professional assembly included with every furniture order. Sit back while we set up your space.',
+   634→                color: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
+   635→                ring: 'group-hover:ring-amber-300/50',
+   636→              },
+   637→              {
+   638→                icon: TreePine,
+   639→                title: 'Quality Materials',
+   640→                desc: 'Sustainably sourced solid wood and premium fabrics. Built to last for generations.',
+   641→                color: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400',
+   642→                ring: 'group-hover:ring-emerald-300/50',
+   643→              },
+   644→              {
+   645→                icon: RotateCcw,
+   646→                title: '30-Day Returns',
+   647→                desc: 'Not the right fit? Return within 30 days for a full refund, no questions asked.',
+   648→                color: 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300',
+   649→                ring: 'group-hover:ring-stone-300/50',
+   650→              },
+   651→            ].map((item, i) => (
+   652→              <motion.div
+   653→                key={item.title}
+   654→                custom={i}
+   655→                variants={fadeUp}
+   656→                initial="hidden"
+   657→                whileInView="visible"
+   658→                viewport={{ once: true, margin: '-50px' }}
+   659→              >
+   660→                <Card className="group p-8 text-center border-0 shadow-sm hover:shadow-lg transition-all duration-500 bg-stone-50/60 dark:bg-gray-900/60 rounded-2xl h-full">
+   661→                  <div
+   662→                    className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl ${item.color} mb-6 ring-4 ring-transparent ${item.ring} transition-all duration-300`}
+   663→                  >
+   664→                    <item.icon className="h-8 w-8" />
+   665→                  </div>
+   666→                  <h3 className="text-xl font-bold text-stone-900 dark:text-stone-100 mb-3">
+   667→                    {item.title}
+   668→                  </h3>
+   669→                  <p className="text-stone-500 dark:text-stone-400 leading-relaxed">
+   670→                    {item.desc}
+   671→                  </p>
+   672→                </Card>
+   673→              </motion.div>
+   674→            ))}
+   675→          </div>
+   676→        </div>
+   677→      </section>
+   678→
+   679→      {/* ─── 5. BEST SELLERS ─────────────────────────────────────────── */}
+   680→      {bestSellers.length > 0 && (
+   681→        <section className="py-20 md:py-28 bg-amber-50/30">
+   682→          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   683→            <motion.div
+   684→              variants={sectionReveal}
+   685→              initial="hidden"
+   686→              whileInView="visible"
+   687→              viewport={{ once: true, margin: '-100px' }}
+   688→              className="text-center mb-14"
+   689→            >
+   690→              <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-full px-4 py-1 text-sm font-medium mb-4">
+   691→                <Flame className="h-3.5 w-3.5 mr-1.5" />
+   692→                Most Popular
+   693→              </Badge>
+   694→              <h2 className="text-3xl md:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-4">
+   695→                Best Sellers
+   696→              </h2>
+   697→              <p className="text-stone-500 dark:text-stone-400 max-w-xl mx-auto text-lg">
+   698→                Our community&apos;s top-rated and most-loved pieces
+   699→              </p>
+   700→            </motion.div>
+   701→
+   702→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+   703→              {bestSellers.map((product, i) => (
+   704→                <motion.div
+   705→                  key={product.id}
+   706→                  custom={i}
+   707→                  variants={fadeUp}
+   708→                  initial="hidden"
+   709→                  whileInView="visible"
+   710→                  viewport={{ once: true, margin: '-50px' }}
+   711→                >
+   712→                  <ProductCard product={product as Product & { avgRating?: number; reviewCount?: number; discountPrice?: number }} />
+   713→                </motion.div>
+   714→              ))}
+   715→            </div>
+   716→          </div>
+   717→        </section>
+   718→      )}
+   719→
+   720→      {/* ─── 6. MATERIAL SHOWCASE ────────────────────────────────────── */}
+   721→      <section className="py-20 md:py-28 bg-white">
+   722→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   723→          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+   724→            {/* Wood Collection */}
+   725→            <motion.div
+   726→              initial={{ opacity: 0, x: -30 }}
+   727→              whileInView={{ opacity: 1, x: 0 }}
+   728→              viewport={{ once: true, margin: '-100px' }}
+   729→              transition={{ duration: 0.7, ease: 'easeOut' }}
+   730→              className="relative rounded-3xl overflow-hidden min-h-[320px] md:min-h-[400px] group cursor-pointer"
+   731→              onClick={() => navigate('shop')}
+   732→            >
+   733→              <Image
+   734→                src="https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=700&h=400&fit=crop"
+   735→                alt="Wood Collection"
+   736→                fill
+   737→                className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+   738→                sizes="(max-width: 768px) 100vw, 50vw"
+   739→              />
+   740→              <div className="absolute inset-0 bg-gradient-to-t from-amber-950/80 via-amber-900/30 to-transparent z-10" />
+   741→              <div className="absolute bottom-0 left-0 right-0 z-20 p-8 md:p-10">
+   742→                <Badge className="bg-amber-600/40 text-amber-100 border border-amber-500/30 rounded-full px-3 py-1 text-xs font-medium mb-3 backdrop-blur-sm">
+   743→                  <TreePine className="h-3 w-3 mr-1" />
+   744→                  Natural
+   745→                </Badge>
+   746→                <h3 className="text-2xl md:text-3xl font-bold text-white mb-2">
+   747→                  Wood Collection
+   748→                </h3>
+   749→                <p className="text-amber-100/70 mb-5 max-w-xs">
+   750→                  Solid oak, walnut & teak pieces that age gracefully
+   751→                </p>
+   752→                <Button className="bg-amber-700 hover:bg-amber-600 text-white rounded-xl px-6 shadow-lg shadow-amber-900/20 transition-all duration-300">
+   753→                  Explore Wood
+   754→                  <ArrowRight className="ml-2 h-4 w-4" />
+   755→                </Button>
+   756→              </div>
+   757→            </motion.div>
+   758→
+   759→            {/* Fabric Collection */}
+   760→            <motion.div
+   761→              initial={{ opacity: 0, x: 30 }}
+   762→              whileInView={{ opacity: 1, x: 0 }}
+   763→              viewport={{ once: true, margin: '-100px' }}
+   764→              transition={{ duration: 0.7, ease: 'easeOut' }}
+   765→              className="relative rounded-3xl overflow-hidden min-h-[320px] md:min-h-[400px] group cursor-pointer"
+   766→              onClick={() => navigate('shop')}
+   767→            >
+   768→              <Image
+   769→                src="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=700&h=400&fit=crop"
+   770→                alt="Fabric Collection"
+   771→                fill
+   772→                className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+   773→                sizes="(max-width: 768px) 100vw, 50vw"
+   774→              />
+   775→              <div className="absolute inset-0 bg-gradient-to-t from-stone-900/80 via-stone-800/30 to-transparent z-10" />
+   776→              <div className="absolute bottom-0 left-0 right-0 z-20 p-8 md:p-10">
+   777→                <Badge className="bg-stone-600/40 text-stone-100 border border-stone-400/30 rounded-full px-3 py-1 text-xs font-medium mb-3 backdrop-blur-sm">
+   778→                  <Paintbrush className="h-3 w-3 mr-1" />
+   779→                  Textile
+   780→                </Badge>
+   781→                <h3 className="text-2xl md:text-3xl font-bold text-white mb-2">
+   782→                  Fabric Collection
+   783→                </h3>
+   784→                <p className="text-stone-100/70 mb-5 max-w-xs">
+   785→                  Premium upholstery in linen, velvet & bouclé
+   786→                </p>
+   787→                <Button className="bg-stone-700 hover:bg-stone-600 text-white rounded-xl px-6 shadow-lg shadow-stone-900/20 transition-all duration-300">
+   788→                  Explore Fabric
+   789→                  <ArrowRight className="ml-2 h-4 w-4" />
+   790→                </Button>
+   791→              </div>
+   792→            </motion.div>
+   793→          </div>
+   794→        </div>
+   795→      </section>
+   796→
+   797→      {/* ─── 7. NEW ARRIVALS ─────────────────────────────────────────── */}
+   798→      {newArrivals.length > 0 && (
+   799→        <section className="py-20 md:py-28 bg-amber-50/30">
+   800→          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   801→            <motion.div
+   802→              variants={sectionReveal}
+   803→              initial="hidden"
+   804→              whileInView="visible"
+   805→              viewport={{ once: true, margin: '-100px' }}
+   806→              className="flex items-end justify-between mb-10"
+   807→            >
+   808→              <div>
+   809→                <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-full px-4 py-1 text-sm font-medium mb-4">
+   810→                  <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+   811→                  Just Arrived
+   812→                </Badge>
+   813→                <h2 className="text-3xl md:text-4xl font-bold text-stone-900 dark:text-stone-100">
+   814→                  New Arrivals
+   815→                </h2>
+   816→              </div>
+   817→              <div className="hidden sm:flex gap-2">
+   818→                <button
+   819→                  onClick={() => scrollNewArrivals('left')}
+   820→                  className="h-10 w-10 rounded-full bg-white dark:bg-gray-800 shadow-md flex items-center justify-center hover:bg-amber-50 dark:hover:bg-gray-700 transition-colors"
+   821→                  aria-label="Scroll left"
+   822→                >
+   823→                  <ChevronLeft className="h-5 w-5 text-stone-600 dark:text-stone-300" />
+   824→                </button>
+   825→                <button
+   826→                  onClick={() => scrollNewArrivals('right')}
+   827→                  className="h-10 w-10 rounded-full bg-white dark:bg-gray-800 shadow-md flex items-center justify-center hover:bg-amber-50 dark:hover:bg-gray-700 transition-colors"
+   828→                  aria-label="Scroll right"
+   829→                >
+   830→                  <ChevronRight className="h-5 w-5 text-stone-600 dark:text-stone-300" />
+   831→                </button>
+   832→              </div>
+   833→            </motion.div>
+   834→
+   835→            <div
+   836→              ref={newArrivalsRef}
+   837→              className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-amber-300 scrollbar-track-transparent"
+   838→              style={{ scrollSnapType: 'x mandatory' }}
+   839→            >
+   840→              {newArrivals.map((product, i) => (
+   841→                <motion.div
+   842→                  key={product.id}
+   843→                  custom={i}
+   844→                  variants={fadeUp}
+   845→                  initial="hidden"
+   846→                  whileInView="visible"
+   847→                  viewport={{ once: true, margin: '-50px' }}
+   848→                  className="min-w-[260px] sm:min-w-[280px] flex-shrink-0"
+   849→                  style={{ scrollSnapAlign: 'start' }}
+   850→                >
+   851→                  <ProductCard product={product as Product & { avgRating?: number; reviewCount?: number; discountPrice?: number }} />
+   852→                </motion.div>
+   853→              ))}
+   854→            </div>
+   855→          </div>
+   856→        </section>
+   857→      )}
+   858→
+   859→      {/* ─── 8. FLASH DEALS ──────────────────────────────────────────── */}
+   860→      {flashDeals.length > 0 && (
+   861→        <section className="py-20 md:py-28 bg-white">
+   862→          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   863→            <motion.div
+   864→              variants={sectionReveal}
+   865→              initial="hidden"
+   866→              whileInView="visible"
+   867→              viewport={{ once: true, margin: '-100px' }}
+   868→              className="text-center mb-14"
+   869→            >
+   870→              <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 rounded-full px-4 py-1 text-sm font-medium mb-4">
+   871→                <Clock className="h-3.5 w-3.5 mr-1.5" />
+   872→                Limited Time
+   873→              </Badge>
+   874→              <h2 className="text-3xl md:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-4">
+   875→                Flash Deals
+   876→              </h2>
+   877→              <p className="text-stone-500 dark:text-stone-400 max-w-xl mx-auto text-lg">
+   878→                Grab these deals before time runs out
+   879→              </p>
+   880→            </motion.div>
+   881→
+   882→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+   883→              {flashDeals.slice(0, 6).map((deal, i) => {
+   884→                const product = deal.product;
+   885→                return (
+   886→                  <motion.div
+   887→                    key={deal.id}
+   888→                    custom={i}
+   889→                    variants={fadeUp}
+   890→                    initial="hidden"
+   891→                    whileInView="visible"
+   892→                    viewport={{ once: true, margin: '-50px' }}
+   893→                  >
+   894→                    <Card className="overflow-hidden border-0 shadow-sm hover:shadow-xl transition-all duration-500 bg-white dark:bg-gray-900/80 rounded-2xl group cursor-pointer">
+   895→                      <div
+   896→                        className="relative aspect-[4/3] overflow-hidden bg-stone-100 dark:bg-stone-800"
+   897→                        onClick={() =>
+   898→                          useUIStore.getState().viewProduct(product.slug)
+   899→                        }
+   900→                      >
+   901→                        <Image
+   902→                          src={getProductImage(
+   903→                            product.mainImage,
+   904→                            product.images,
+   905→                            i
+   906→                          )}
+   907→                          alt={product.name}
+   908→                          fill
+   909→                          className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+   910→                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+   911→                        />
+   912→                        <div className="absolute top-4 left-4">
+   913→                          <Badge className="bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-bold px-3">
+   914→                            <Flame className="h-3.5 w-3.5 mr-1" />
+   915→                            -{deal.discountPercent}%
+   916→                          </Badge>
+   917→                        </div>
+   918→                        <div className="absolute top-4 right-4">
+   919→                          <div className="bg-stone-900/80 backdrop-blur-sm text-white rounded-xl px-3 py-2 text-center">
+   920→                            <p className="text-[10px] uppercase tracking-wider text-amber-300 font-medium">
+   921→                              Ends in
+   922→                            </p>
+   923→                            <p className="text-sm font-bold tabular-nums">
+   924→                              {countdowns[deal.id] || '--:--:--'}
+   925→                            </p>
+   926→                          </div>
+   927→                        </div>
+   928→                      </div>
+   929→                      <div
+   930→                        className="p-5 space-y-3"
+   931→                        onClick={() =>
+   932→                          useUIStore.getState().viewProduct(product.slug)
+   933→                        }
+   934→                      >
+   935→                        <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-lg leading-snug line-clamp-1">
+   936→                          {product.name}
+   937→                        </h3>
+   938→                        <div className="flex items-center gap-2">
+   939→                          <span className="font-bold text-xl text-amber-700 dark:text-amber-500">
+   940→                            {formatPriceShort(
+   941→                              deal.product.discountPrice || product.price
+   942→                            )}
+   943→                          </span>
+   944→                          <span className="text-sm text-stone-400 line-through">
+   945→                            {formatPriceShort(product.price)}
+   946→                          </span>
+   947→                        </div>
+   948→                        {deal.maxQuantity && deal.maxQuantity > 0 && (
+   949→                          <div className="space-y-1.5">
+   950→                            <div className="flex justify-between text-xs text-stone-500">
+   951→                              <span>
+   952→                                {deal.soldQuantity} sold
+   953→                              </span>
+   954→                              <span>
+   955→                                {deal.maxQuantity - deal.soldQuantity} left
+   956→                              </span>
+   957→                            </div>
+   958→                            <Progress
+   959→                              value={deal.soldPercentage}
+   960→                              className="h-2 bg-stone-200 dark:bg-stone-700 [&>[data-slot=indicator]]:bg-gradient-to-r [&>[data-slot=indicator]]:from-amber-500 [&>[data-slot=indicator]]:to-orange-500"
+   961→                            />
+   962→                          </div>
+   963→                        )}
+   964→                      </div>
+   965→                    </Card>
+   966→                  </motion.div>
+   967→                );
+   968→              })}
+   969→            </div>
+   970→          </div>
+   971→        </section>
+   972→      )}
+   973→
+   974→      {/* ─── 9. TRUSTED BRANDS ───────────────────────────────────────── */}
+   975→      {brands.length > 0 && (
+   976→        <section className="py-20 md:py-28 bg-amber-50/30">
+   977→          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   978→            <motion.div
+   979→              variants={sectionReveal}
+   980→              initial="hidden"
+   981→              whileInView="visible"
+   982→              viewport={{ once: true, margin: '-100px' }}
+   983→              className="text-center mb-14"
+   984→            >
+   985→              <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-full px-4 py-1 text-sm font-medium mb-4">
+   986→                <Shield className="h-3.5 w-3.5 mr-1.5" />
+   987→                Trusted Partners
+   988→              </Badge>
+   989→              <h2 className="text-3xl md:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-4">
+   990→                Brands We Trust
+   991→              </h2>
+   992→              <p className="text-stone-500 dark:text-stone-400 max-w-xl mx-auto text-lg">
+   993→                Partnered with the finest names in home & living
+   994→              </p>
+   995→            </motion.div>
+   996→
+   997→            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+   998→              {brands.slice(0, 12).map((brand, i) => (
+   999→                <motion.div
+  1000→                  key={brand.id}
+  1001→                  custom={i}
+  1002→                  variants={fadeUp}
+  1003→                  initial="hidden"
+  1004→                  whileInView="visible"
+  1005→                  viewport={{ once: true, margin: '-50px' }}
+  1006→                >
+  1007→                  <Card className="group flex flex-col items-center justify-center p-6 border-0 shadow-sm hover:shadow-md transition-all duration-300 bg-white dark:bg-gray-900/60 rounded-2xl h-full cursor-pointer">
+  1008→                    <div className="w-16 h-16 rounded-xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center mb-3 group-hover:bg-amber-100 dark:group-hover:bg-amber-900/40 transition-colors duration-300">
+  1009→                      {brand.logo && brand.logo.startsWith('http') ? (
+  1010→                        <Image
+  1011→                          src={brand.logo}
+  1012→                          alt={brand.name}
+  1013→                          width={40}
+  1014→                          height={40}
+  1015→                          className="object-contain"
+  1016→                        />
+  1017→                      ) : (
+  1018→                        <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+  1019→                          {brand.name.charAt(0)}
+  1020→                        </span>
+  1021→                      )}
+  1022→                    </div>
+  1023→                    <p className="font-medium text-stone-800 dark:text-stone-200 text-sm text-center">
+  1024→                      {brand.name}
+  1025→                    </p>
+  1026→                    {(brand as Brand & { productCount?: number })
+  1027→                      .productCount !== undefined && (
+  1028→                      <p className="text-xs text-stone-400 mt-1">
+  1029→                        {(brand as Brand & { productCount?: number })
+  1030→                          .productCount}{' '}
+  1031→                        items
+  1032→                      </p>
+  1033→                    )}
+  1034→                  </Card>
+  1035→                </motion.div>
+  1036→              ))}
+  1037→            </div>
+  1038→          </div>
+  1039→        </section>
+  1040→      )}
+  1041→
+  1042→      {/* ─── 10. CUSTOMER STORIES ────────────────────────────────────── */}
+  1043→      {testimonials.length > 0 && (
+  1044→        <section className="py-20 md:py-28 bg-white">
+  1045→          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  1046→            <motion.div
+  1047→              variants={sectionReveal}
+  1048→              initial="hidden"
+  1049→              whileInView="visible"
+  1050→              viewport={{ once: true, margin: '-100px' }}
+  1051→              className="text-center mb-14"
+  1052→            >
+  1053→              <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-full px-4 py-1 text-sm font-medium mb-4">
+  1054→                <Heart className="h-3.5 w-3.5 mr-1.5" />
+  1055→                Happy Homes
+  1056→              </Badge>
+  1057→              <h2 className="text-3xl md:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-4">
+  1058→                Customer Stories
+  1059→              </h2>
+  1060→              <p className="text-stone-500 dark:text-stone-400 max-w-xl mx-auto text-lg">
+  1061→                Real experiences from our community
+  1062→              </p>
+  1063→            </motion.div>
+  1064→
+  1065→            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+  1066→              {testimonials.slice(0, 6).map((t, i) => (
+  1067→                <motion.div
+  1068→                  key={t.id}
+  1069→                  custom={i}
+  1070→                  variants={fadeUp}
+  1071→                  initial="hidden"
+  1072→                  whileInView="visible"
+  1073→                  viewport={{ once: true, margin: '-50px' }}
+  1074→                >
+  1075→                  <Card className="p-6 md:p-8 border-0 shadow-sm hover:shadow-md transition-all duration-500 bg-stone-50/60 dark:bg-gray-900/60 rounded-2xl h-full flex flex-col">
+  1076→                    <div className="flex items-center gap-1 mb-4">
+  1077→                      {Array.from({ length: 5 }).map((_, si) => (
+  1078→                        <Star
+  1079→                          key={si}
+  1080→                          className={`h-4 w-4 ${
+  1081→                            si < t.rating
+  1082→                              ? 'fill-amber-400 text-amber-400'
+  1083→                              : 'fill-stone-200 text-stone-200 dark:fill-stone-700 dark:text-stone-700'
+  1084→                          }`}
+  1085→                        />
+  1086→                      ))}
+  1087→                    </div>
+  1088→                    <div className="relative flex-1 mb-6">
+  1089→                      <Quote className="absolute -top-1 -left-1 h-6 w-6 text-amber-300/40 dark:text-amber-700/30" />
+  1090→                      <p className="text-stone-600 dark:text-stone-300 leading-relaxed pl-5">
+  1091→                        {t.comment}
+  1092→                      </p>
+  1093→                    </div>
+  1094→                    <div className="flex items-center gap-3 pt-4 border-t border-stone-200/60 dark:border-stone-700/40">
+  1095→                      <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-amber-700 dark:text-amber-400 font-bold text-sm">
+  1096→                        {t.name.charAt(0)}
+  1097→                      </div>
+  1098→                      <div>
+  1099→                        <p className="font-semibold text-stone-900 dark:text-stone-100 text-sm">
+  1100→                          {t.name}
+  1101→                        </p>
+  1102→                        <p className="text-xs text-stone-400">
+  1103→                          {t.role} &middot; {t.company}
+  1104→                        </p>
+  1105→                      </div>
+  1106→                    </div>
+  1107→                  </Card>
+  1108→                </motion.div>
+  1109→              ))}
+  1110→            </div>
+  1111→          </div>
+  1112→        </section>
+  1113→      )}
+  1114→
+  1115→      {/* ─── 11. NEWSLETTER ──────────────────────────────────────────── */}
+  1116→      <section className="py-20 md:py-28 bg-gradient-to-br from-amber-900 via-stone-800 to-amber-950 relative overflow-hidden">
+  1117→        {/* Decorative elements */}
+  1118→        <div className="absolute top-0 right-0 w-80 h-80 rounded-full bg-amber-700/10 blur-3xl pointer-events-none" />
+  1119→        <div className="absolute bottom-0 left-0 w-96 h-96 rounded-full bg-stone-600/10 blur-3xl pointer-events-none" />
+  1120→
+  1121→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+  1122→          <motion.div
+  1123→            variants={sectionReveal}
+  1124→            initial="hidden"
+  1125→            whileInView="visible"
+  1126→            viewport={{ once: true, margin: '-100px' }}
+  1127→            className="max-w-2xl mx-auto text-center"
+  1128→          >
+  1129→            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-600/20 backdrop-blur-sm mb-8">
+  1130→              <Mail className="h-8 w-8 text-amber-300" />
+  1131→            </div>
+  1132→            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+  1133→              Make Your House a Home
+  1134→            </h2>
+  1135→            <p className="text-amber-100/70 text-lg mb-10 leading-relaxed">
+  1136→              Get exclusive offers, interior design tips, and early access to
+  1137→              new collections. Join our cozy community of home lovers.
+  1138→            </p>
+  1139→
+  1140→            <div className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
+  1141→              <Input
+  1142→                type="email"
+  1143→                placeholder="Your email address"
+  1144→                className="h-13 bg-white/10 backdrop-blur-sm border-amber-500/30 text-white placeholder:text-amber-200/50 rounded-xl focus-visible:ring-amber-400/50 focus-visible:border-amber-400/50 text-base"
+  1145→              />
+  1146→              <Button
+  1147→                size="lg"
+  1148→                className="bg-amber-600 hover:bg-amber-500 text-white rounded-xl px-8 h-13 font-semibold shadow-lg shadow-amber-900/30 whitespace-nowrap transition-all duration-300"
+  1149→              >
+  1150→                Subscribe
+  1151→                <ArrowRight className="ml-2 h-4 w-4" />
+  1152→              </Button>
+  1153→            </div>
+  1154→
+  1155→            <p className="text-amber-200/40 text-xs mt-4">
+  1156→              No spam, unsubscribe anytime. Join 12,000+ happy subscribers.
+  1157→            </p>
+  1158→          </motion.div>
+  1159→        </div>
+  1160→      </section>
+  1161→    </div>
+  1162→  );
+  1163→}
+  1164→

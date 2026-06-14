@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { ViewMode } from '@/types';
+import { persist } from 'zustand/middleware';
+import type { ViewMode, HomepageTemplateId } from '@/types';
 
 export type AdminSection =
   | 'dashboard'
@@ -317,6 +318,8 @@ interface UIStore {
   searchQuery: string;
   adminSection: AdminSection;
   vendorSection: VendorSection;
+  activeHomepageTemplate: HomepageTemplateId;
+  isTemplateSwitcherOpen: boolean;
 
   // Actions
   navigate: (view: ViewMode, data?: Record<string, string>) => void;
@@ -333,9 +336,14 @@ interface UIStore {
   setSearchQuery: (query: string) => void;
   setAdminSection: (section: AdminSection) => void;
   setVendorSection: (section: VendorSection) => void;
+  setHomepageTemplate: (template: HomepageTemplateId) => void;
+  toggleTemplateSwitcher: () => void;
+  closeTemplateSwitcher: () => void;
 }
 
-export const useUIStore = create<UIStore>()((set) => ({
+export const useUIStore = create<UIStore>()(
+  persist(
+    (set) => ({
   currentView: 'home',
   selectedProductSlug: null,
   selectedCategorySlug: null,
@@ -348,6 +356,8 @@ export const useUIStore = create<UIStore>()((set) => ({
   searchQuery: '',
   adminSection: 'dashboard',
   vendorSection: 'dashboard',
+  activeHomepageTemplate: 'modern-ecommerce' as HomepageTemplateId,
+  isTemplateSwitcherOpen: false,
 
   navigate: (view: ViewMode, data?: Record<string, string>) => {
     set({
@@ -386,4 +396,15 @@ export const useUIStore = create<UIStore>()((set) => ({
   setSearchQuery: (query: string) => set({ searchQuery: query }),
   setAdminSection: (section: AdminSection) => set({ adminSection: section }),
   setVendorSection: (section: VendorSection) => set({ vendorSection: section }),
-}));
+  setHomepageTemplate: (template: HomepageTemplateId) => set({ activeHomepageTemplate: template }),
+  toggleTemplateSwitcher: () => set((state) => ({ isTemplateSwitcherOpen: !state.isTemplateSwitcherOpen })),
+  closeTemplateSwitcher: () => set({ isTemplateSwitcherOpen: false }),
+    }),
+    {
+      name: 'ui-storage',
+      partialize: (state) => ({
+        activeHomepageTemplate: state.activeHomepageTemplate,
+      }),
+    }
+  )
+);

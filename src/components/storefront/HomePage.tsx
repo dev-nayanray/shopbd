@@ -4,14 +4,7 @@ import { useEffect } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useCartStore } from '@/stores/cart-store';
 import { useWishlistStore } from '@/stores/wishlist-store';
-import BestSellersSection from './BestSellersSection';
-import BrandShowcase from './BrandShowcase';
-import CategorySection from './CategorySection';
-import FeaturedProducts from './FeaturedProducts';
-import FlashDealsSection from './FlashDealsSection';
-import HeroSection from './HeroSection';
-import NewArrivalsSection from './NewArrivalsSection';
-import NewsletterSection from './NewsletterSection';
+import HomeTemplateManager from './HomeTemplateManager';
 
 export default function HomePage() {
   const user = useAuthStore((s) => s.user);
@@ -25,16 +18,5 @@ export default function HomePage() {
     }
   }, [user?.id, fetchCart, fetchWishlist]);
 
-  return (
-    <>
-      <HeroSection />
-      <CategorySection />
-      <FlashDealsSection />
-      <FeaturedProducts />
-      <BestSellersSection />
-      <NewArrivalsSection />
-      <BrandShowcase />
-      <NewsletterSection />
-    </>
-  );
+  return <HomeTemplateManager />;
 }

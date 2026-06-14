@@ -1,0 +1,1575 @@
+     1→'use client';
+     2→
+     3→import { motion, AnimatePresence } from 'framer-motion';
+     4→import {
+     5→  ArrowRight,
+     6→  Zap,
+     7→  ChevronLeft,
+     8→  ChevronRight,
+     9→  Star,
+    10→  Store,
+    11→  Users,
+    12→  Shield,
+    13→  Truck,
+    14→  Package,
+    15→  Mail,
+    16→  Award,
+    17→  TrendingUp,
+    18→  BadgeCheck,
+    19→  Clock,
+    20→  ShoppingCart,
+    21→  Sparkles,
+    22→  ThumbsUp,
+    23→} from 'lucide-react';
+    24→import Image from 'next/image';
+    25→import { useState, useEffect, useCallback, useRef } from 'react';
+    26→import ProductCard from '@/components/storefront/ProductCard';
+    27→import { Badge } from '@/components/ui/badge';
+    28→import { Button } from '@/components/ui/button';
+    29→import { Card } from '@/components/ui/card';
+    30→import { Input } from '@/components/ui/input';
+    31→import { Progress } from '@/components/ui/progress';
+    32→import { Skeleton } from '@/components/ui/skeleton';
+    33→import {
+    34→  formatPriceShort,
+    35→  getProductImage,
+    36→  CATEGORY_ICONS,
+    37→} from '@/lib/utils-ecommerce';
+    38→import { useUIStore } from '@/stores/ui-store';
+    39→import type { Product, Category, Brand } from '@/types';
+    40→
+    41→// ============ TYPES ============
+    42→
+    43→interface VendorData {
+    44→  id: string;
+    45→  storeName: string;
+    46→  storeSlug: string;
+    47→  description: string | null;
+    48→  logo: string | null;
+    49→  banner: string | null;
+    50→  rating: number;
+    51→  totalReviews: number;
+    52→  totalProducts: number;
+    53→  totalSales: number;
+    54→  verifiedAt: string | null;
+    55→  status: string;
+    56→}
+    57→
+    58→interface FlashDealData {
+    59→  id: string;
+    60→  productId: string;
+    61→  discountPercent: number;
+    62→  startDate: string;
+    63→  endDate: string;
+    64→  maxQuantity: number | null;
+    65→  soldQuantity: number;
+    66→  isActive: boolean;
+    67→  product?: Product;
+    68→  discountedPrice?: number;
+    69→}
+    70→
+    71→interface TestimonialData {
+    72→  id: string;
+    73→  name: string;
+    74→  avatar: string;
+    75→  role: string;
+    76→  company: string;
+    77→  rating: number;
+    78→  comment: string;
+    79→}
+    80→
+    81→// ============ HERO SLIDES ============
+    82→
+    83→const heroSlides = [
+    84→  {
+    85→    title: 'Your Marketplace, Your Way',
+    86→    subtitle:
+    87→      'Shop from 100+ trusted vendors or start selling today. The best marketplace in Bangladesh.',
+    88→    cta1: 'Start Shopping',
+    89→    cta2: 'Become a Seller',
+    90→    gradient: 'from-emerald-700 via-teal-600 to-cyan-700',
+    91→  },
+    92→  {
+    93→    title: 'Mega Vendor Sale - Up to 60% Off',
+    94→    subtitle:
+    95→      'Top vendors offering exclusive deals. Quality products from verified sellers across Bangladesh.',
+    96→    cta1: 'Shop Deals',
+    97→    cta2: 'Browse Vendors',
+    98→    gradient: 'from-teal-700 via-emerald-600 to-green-700',
+    99→  },
+   100→  {
+   101→    title: 'Sell on ShopBD Marketplace',
+   102→    subtitle:
+   103→      'Join 100+ successful vendors. Zero setup fees, powerful tools, and millions of customers waiting.',
+   104→    cta1: 'Start Selling',
+   105→    cta2: 'Learn More',
+   106→    gradient: 'from-cyan-700 via-teal-600 to-emerald-700',
+   107→  },
+   108→];
+   109→
+   110→// ============ DEAL ZONES ============
+   111→
+   112→const dealZones = [
+   113→  {
+   114→    title: 'Electronics',
+   115→    emoji: '💻',
+   116→    gradient: 'from-cyan-500 to-blue-600',
+   117→    bgGradient: 'from-cyan-50 to-blue-50 dark:from-cyan-950/30 dark:to-blue-950/30',
+   118→    border: 'border-cyan-200 dark:border-cyan-800',
+   119→    tag: 'Up to 40% Off',
+   120→    links: ['Smartphones', 'Laptops', 'Accessories'],
+   121→  },
+   122→  {
+   123→    title: 'Fashion',
+   124→    emoji: '👗',
+   125→    gradient: 'from-rose-500 to-pink-600',
+   126→    bgGradient: 'from-rose-50 to-pink-50 dark:from-rose-950/30 dark:to-pink-950/30',
+   127→    border: 'border-rose-200 dark:border-rose-800',
+   128→    tag: 'Up to 55% Off',
+   129→    links: ["Women's", "Men's", 'Kids'],
+   130→  },
+   131→  {
+   132→    title: 'Home & Living',
+   133→    emoji: '🏠',
+   134→    gradient: 'from-amber-500 to-orange-600',
+   135→    bgGradient: 'from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30',
+   136→    border: 'border-amber-200 dark:border-amber-800',
+   137→    tag: 'Up to 35% Off',
+   138→    links: ['Furniture', 'Decor', 'Kitchen'],
+   139→  },
+   140→];
+   141→
+   142→// ============ COMMUNITY STATS ============
+   143→
+   144→const communityStats = [
+   145→  { icon: Store, label: 'Active Vendors', value: '100+', color: 'text-emerald-600 dark:text-emerald-400' },
+   146→  { icon: Package, label: 'Products Listed', value: '50K+', color: 'text-teal-600 dark:text-teal-400' },
+   147→  { icon: Users, label: 'Happy Customers', value: '200K+', color: 'text-cyan-600 dark:text-cyan-400' },
+   148→  { icon: Truck, label: 'Orders Delivered', value: '1M+', color: 'text-orange-500' },
+   149→];
+   150→
+   151→// ============ TRUST BADGES ============
+   152→
+   153→const trustBadges = [
+   154→  { icon: Shield, label: 'Verified Sellers', color: 'text-emerald-600 dark:text-emerald-400' },
+   155→  { icon: Truck, label: 'Fast Delivery', color: 'text-teal-600 dark:text-teal-400' },
+   156→  { icon: BadgeCheck, label: 'Authentic Products', color: 'text-cyan-600 dark:text-cyan-400' },
+   157→  { icon: Award, label: 'Best Prices', color: 'text-orange-500' },
+   158→];
+   159→
+   160→// ============ ANIMATION VARIANTS ============
+   161→
+   162→const staggerContainer = {
+   163→  animate: { transition: { staggerChildren: 0.08 } },
+   164→};
+   165→
+   166→const staggerItem = {
+   167→  initial: { opacity: 0, y: 20 },
+   168→  animate: { opacity: 1, y: 0 },
+   169→};
+   170→
+   171→// ============ SECTION HEADER ============
+   172→
+   173→function SectionHeader({
+   174→  title,
+   175→  subtitle,
+   176→  badge,
+   177→  badgeColor = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+   178→  action,
+   179→  onAction,
+   180→}: {
+   181→  title: string;
+   182→  subtitle?: string;
+   183→  badge?: string;
+   184→  badgeColor?: string;
+   185→  action?: string;
+   186→  onAction?: () => void;
+   187→}) {
+   188→  return (
+   189→    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-6">
+   190→      <div>
+   191→        <div className="flex items-center gap-2 mb-1">
+   192→          {badge && (
+   193→            <Badge className={`${badgeColor} text-xs font-semibold px-2.5 py-0.5 rounded-full border-0`}>
+   194→              {badge}
+   195→            </Badge>
+   196→          )}
+   197→          <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{title}</h2>
+   198→        </div>
+   199→        {subtitle && <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{subtitle}</p>}
+   200→      </div>
+   201→      {action && (
+   202→        <Button
+   203→          variant="ghost"
+   204→          className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 -mr-2"
+   205→          onClick={onAction}
+   206→        >
+   207→          {action}
+   208→          <ArrowRight className="h-4 w-4 ml-1" />
+   209→        </Button>
+   210→      )}
+   211→    </div>
+   212→  );
+   213→}
+   214→
+   215→// ============ SKELETON LOADERS ============
+   216→
+   217→function ProductSkeleton() {
+   218→  return (
+   219→    <Card className="overflow-hidden border-0 shadow-sm">
+   220→      <Skeleton className="aspect-square" />
+   221→      <div className="p-3 space-y-2">
+   222→        <Skeleton className="h-3 w-16" />
+   223→        <Skeleton className="h-4 w-full" />
+   224→        <Skeleton className="h-4 w-2/3" />
+   225→        <Skeleton className="h-5 w-20" />
+   226→      </div>
+   227→    </Card>
+   228→  );
+   229→}
+   230→
+   231→function VendorSkeleton() {
+   232→  return (
+   233→    <Card className="p-5 border-0 shadow-sm">
+   234→      <div className="flex items-center gap-3 mb-3">
+   235→        <Skeleton className="h-12 w-12 rounded-full" />
+   236→        <div className="space-y-2 flex-1">
+   237→          <Skeleton className="h-4 w-28" />
+   238→          <Skeleton className="h-3 w-20" />
+   239→        </div>
+   240→      </div>
+   241→      <Skeleton className="h-3 w-full mb-2" />
+   242→      <Skeleton className="h-3 w-3/4 mb-3" />
+   243→      <Skeleton className="h-9 w-full" />
+   244→    </Card>
+   245→  );
+   246→}
+   247→
+   248→// ============ MAIN COMPONENT ============
+   249→
+   250→export default function MarketplaceTemplate() {
+   251→  const viewVendor = useUIStore((s) => s.viewVendor);
+   252→  const viewCategory = useUIStore((s) => s.viewCategory);
+   253→  const navigate = useUIStore((s) => s.navigate);
+   254→
+   255→  // ============ STATE ============
+   256→  const [currentSlide, setCurrentSlide] = useState(0);
+   257→  const [categories, setCategories] = useState<Category[]>([]);
+   258→  const [vendors, setVendors] = useState<VendorData[]>([]);
+   259→  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+   260→  const [flashDeals, setFlashDeals] = useState<FlashDealData[]>([]);
+   261→  const [bestSellers, setBestSellers] = useState<Product[]>([]);
+   262→  const [newArrivals, setNewArrivals] = useState<Product[]>([]);
+   263→  const [brands, setBrands] = useState<Brand[]>([]);
+   264→  const [testimonials, setTestimonials] = useState<TestimonialData[]>([]);
+   265→  const [email, setEmail] = useState('');
+   266→  const [subscribed, setSubscribed] = useState(false);
+   267→
+   268→  // ============ LOADING STATES ============
+   269→  const [loadingCategories, setLoadingCategories] = useState(true);
+   270→  const [loadingVendors, setLoadingVendors] = useState(true);
+   271→  const [loadingFeatured, setLoadingFeatured] = useState(true);
+   272→  const [loadingFlashDeals, setLoadingFlashDeals] = useState(true);
+   273→  const [loadingBestSellers, setLoadingBestSellers] = useState(true);
+   274→  const [loadingNewArrivals, setLoadingNewArrivals] = useState(true);
+   275→  const [loadingBrands, setLoadingBrands] = useState(true);
+   276→  const [loadingTestimonials, setLoadingTestimonials] = useState(true);
+   277→
+   278→  // ============ HERO SLIDER ============
+   279→  const slideIntervalRef = useRef<NodeJS.Timeout | null>(null);
+   280→
+   281→  const startSlider = useCallback(() => {
+   282→    if (slideIntervalRef.current) clearInterval(slideIntervalRef.current);
+   283→    slideIntervalRef.current = setInterval(() => {
+   284→      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+   285→    }, 5000);
+   286→  }, []);
+   287→
+   288→  useEffect(() => {
+   289→    startSlider();
+   290→    return () => {
+   291→      if (slideIntervalRef.current) clearInterval(slideIntervalRef.current);
+   292→    };
+   293→  }, [startSlider]);
+   294→
+   295→  const goToSlide = (index: number) => {
+   296→    setCurrentSlide(index);
+   297→    startSlider();
+   298→  };
+   299→
+   300→  // ============ DATA FETCHING ============
+   301→
+   302→  useEffect(() => {
+   303→    fetch('/api/categories')
+   304→      .then((res) => res.json())
+   305→      .then((data) => {
+   306→        const items = data.categories || data.data || data || [];
+   307→        setCategories(Array.isArray(items) ? items : []);
+   308→      })
+   309→      .catch(() => setCategories([]))
+   310→      .finally(() => setLoadingCategories(false));
+   311→  }, []);
+   312→
+   313→  useEffect(() => {
+   314→    fetch('/api/vendors')
+   315→      .then((res) => res.json())
+   316→      .then((data) => {
+   317→        const items = data.vendors || data.data || data || [];
+   318→        setVendors(Array.isArray(items) ? items.slice(0, 4) : []);
+   319→      })
+   320→      .catch(() => setVendors([]))
+   321→      .finally(() => setLoadingVendors(false));
+   322→  }, []);
+   323→
+   324→  useEffect(() => {
+   325→    fetch('/api/products?featured=true&limit=8')
+   326→      .then((res) => res.json())
+   327→      .then((data) => {
+   328→        const items = data.products || data.data || data || [];
+   329→        setFeaturedProducts(Array.isArray(items) ? items : []);
+   330→      })
+   331→      .catch(() => setFeaturedProducts([]))
+   332→      .finally(() => setLoadingFeatured(false));
+   333→  }, []);
+   334→
+   335→  useEffect(() => {
+   336→    fetch('/api/flash-deals')
+   337→      .then((res) => res.json())
+   338→      .then((data) => {
+   339→        const items = data.flashDeals || data.deals || data.data || data || [];
+   340→        setFlashDeals(Array.isArray(items) ? items : []);
+   341→      })
+   342→      .catch(() => setFlashDeals([]))
+   343→      .finally(() => setLoadingFlashDeals(false));
+   344→  }, []);
+   345→
+   346→  useEffect(() => {
+   347→    fetch('/api/products?bestSeller=true&limit=8')
+   348→      .then((res) => res.json())
+   349→      .then((data) => {
+   350→        const items = data.products || data.data || data || [];
+   351→        setBestSellers(Array.isArray(items) ? items : []);
+   352→      })
+   353→      .catch(() => setBestSellers([]))
+   354→      .finally(() => setLoadingBestSellers(false));
+   355→  }, []);
+   356→
+   357→  useEffect(() => {
+   358→    fetch('/api/products?newArrival=true&limit=8')
+   359→      .then((res) => res.json())
+   360→      .then((data) => {
+   361→        const items = data.products || data.data || data || [];
+   362→        setNewArrivals(Array.isArray(items) ? items : []);
+   363→      })
+   364→      .catch(() => setNewArrivals([]))
+   365→      .finally(() => setLoadingNewArrivals(false));
+   366→  }, []);
+   367→
+   368→  useEffect(() => {
+   369→    fetch('/api/brands')
+   370→      .then((res) => res.json())
+   371→      .then((data) => {
+   372→        const items = data.brands || data.data || data || [];
+   373→        setBrands(Array.isArray(items) ? items : []);
+   374→      })
+   375→      .catch(() => setBrands([]))
+   376→      .finally(() => setLoadingBrands(false));
+   377→  }, []);
+   378→
+   379→  useEffect(() => {
+   380→    fetch('/api/cms/homepages')
+   381→      .then((res) => res.json())
+   382→      .then((data) => {
+   383→        const items = data.testimonials || data.data?.testimonials || data.data || [];
+   384→        setTestimonials(Array.isArray(items) ? items : []);
+   385→      })
+   386→      .catch(() => setTestimonials([]))
+   387→      .finally(() => setLoadingTestimonials(false));
+   388→  }, []);
+   389→
+   390→  // ============ FLASH DEAL COUNTDOWN ============
+   391→
+   392→  const getTimeRemaining = (endDate: string) => {
+   393→    const total = new Date(endDate).getTime() - Date.now();
+   394→    if (total <= 0) return { hours: 0, minutes: 0, seconds: 0, total: 0 };
+   395→    return {
+   396→      hours: Math.floor(total / (1000 * 60 * 60)),
+   397→      minutes: Math.floor((total / (1000 * 60)) % 60),
+   398→      seconds: Math.floor((total / 1000) % 60),
+   399→      total,
+   400→    };
+   401→  };
+   402→
+   403→  const [flashTimers, setFlashTimers] = useState<Record<string, { hours: number; minutes: number; seconds: number }>>({});
+   404→
+   405→  useEffect(() => {
+   406→    const updateTimers = () => {
+   407→      const timers: Record<string, { hours: number; minutes: number; seconds: number }> = {};
+   408→      flashDeals.forEach((deal) => {
+   409→        const remaining = getTimeRemaining(deal.endDate);
+   410→        timers[deal.id] = { hours: remaining.hours, minutes: remaining.minutes, seconds: remaining.seconds };
+   411→      });
+   412→      setFlashTimers(timers);
+   413→    };
+   414→
+   415→    updateTimers();
+   416→    const interval = setInterval(updateTimers, 1000);
+   417→    return () => clearInterval(interval);
+   418→  }, [flashDeals]);
+   419→
+   420→  // ============ NEWSLETTER HANDLER ============
+   421→
+   422→  const handleSubscribe = () => {
+   423→    if (email.trim() && email.includes('@')) {
+   424→      setSubscribed(true);
+   425→      setEmail('');
+   426→      setTimeout(() => setSubscribed(false), 3000);
+   427→    }
+   428→  };
+   429→
+   430→  // ============ RENDER HELPERS ============
+   431→
+   432→  const renderStarRating = (rating: number, size = 'h-4 w-4') => {
+   433→    const full = Math.floor(rating);
+   434→    const half = rating % 1 >= 0.5;
+   435→    const empty = 5 - full - (half ? 1 : 0);
+   436→    return (
+   437→      <div className="flex items-center gap-0.5">
+   438→        {Array.from({ length: full }).map((_, i) => (
+   439→          <Star key={`f-${i}`} className={`${size} fill-amber-400 text-amber-400`} />
+   440→        ))}
+   441→        {half && <Star key="h" className={`${size} fill-amber-400/50 text-amber-400`} />}
+   442→        {Array.from({ length: empty }).map((_, i) => (
+   443→          <Star key={`e-${i}`} className={`${size} text-gray-300 dark:text-gray-600`} />
+   444→        ))}
+   445→      </div>
+   446→    );
+   447→  };
+   448→
+   449→  const getCategoryEmoji = (category: Category) => {
+   450→    const slug = category.slug?.toLowerCase() || '';
+   451→    for (const [key, emoji] of Object.entries(CATEGORY_ICONS)) {
+   452→      if (slug.includes(key) || slug.includes(key.split('-')[0])) return emoji;
+   453→    }
+   454→    return '🛍️';
+   455→  };
+   456→
+   457→  // ============ NEW ARRIVALS SCROLL REFS ============
+   458→
+   459→  const newArrivalsRef = useRef<HTMLDivElement>(null);
+   460→
+   461→  const scrollNewArrivals = (direction: 'left' | 'right') => {
+   462→    if (newArrivalsRef.current) {
+   463→      const scrollAmount = 300;
+   464→      newArrivalsRef.current.scrollBy({
+   465→        left: direction === 'left' ? -scrollAmount : scrollAmount,
+   466→        behavior: 'smooth',
+   467→      });
+   468→    }
+   469→  };
+   470→
+   471→  // ============================================================
+   472→  // RENDER
+   473→  // ============================================================
+   474→
+   475→  return (
+   476→    <div className="min-h-screen bg-white dark:bg-gray-950">
+   477→      {/* ============================================================ */}
+   478→      {/* 1. HERO SECTION */}
+   479→      {/* ============================================================ */}
+   480→      <section className="relative overflow-hidden">
+   481→        <AnimatePresence mode="wait">
+   482→          <motion.div
+   483→            key={currentSlide}
+   484→            initial={{ opacity: 0 }}
+   485→            animate={{ opacity: 1 }}
+   486→            exit={{ opacity: 0 }}
+   487→            transition={{ duration: 0.6 }}
+   488→            className={`bg-gradient-to-br ${heroSlides[currentSlide].gradient} relative`}
+   489→          >
+   490→            {/* Decorative Elements */}
+   491→            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+   492→              <motion.div
+   493→                animate={{ y: [0, -20, 0], rotate: [0, 5, 0] }}
+   494→                transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+   495→                className="absolute -top-10 -right-10 w-72 h-72 bg-white/10 rounded-full blur-3xl"
+   496→              />
+   497→              <motion.div
+   498→                animate={{ y: [0, 15, 0], rotate: [0, -3, 0] }}
+   499→                transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+   500→                className="absolute -bottom-20 -left-20 w-96 h-96 bg-white/5 rounded-full blur-3xl"
+   501→              />
+   502→              <motion.div
+   503→                animate={{ scale: [1, 1.2, 1] }}
+   504→                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+   505→                className="absolute top-1/4 right-1/4 w-4 h-4 bg-white/20 rounded-full"
+   506→              />
+   507→              <motion.div
+   508→                animate={{ scale: [1, 1.4, 1] }}
+   509→                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
+   510→                className="absolute bottom-1/3 left-1/3 w-3 h-3 bg-white/15 rounded-full"
+   511→              />
+   512→              <motion.div
+   513→                animate={{ scale: [1, 1.3, 1] }}
+   514→                transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
+   515→                className="absolute top-1/2 right-1/3 w-2 h-2 bg-orange-300/30 rounded-full"
+   516→              />
+   517→            </div>
+   518→
+   519→            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-28 relative z-10">
+   520→              <div className="max-w-3xl">
+   521→                <motion.div
+   522→                  initial={{ opacity: 0, y: 30 }}
+   523→                  animate={{ opacity: 1, y: 0 }}
+   524→                  transition={{ duration: 0.6, delay: 0.2 }}
+   525→                >
+   526→                  <Badge className="bg-white/20 text-white border-white/30 mb-4 text-sm px-3 py-1 rounded-full backdrop-blur-sm">
+   527→                    <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+   528→                    Multi-Vendor Marketplace
+   529→                  </Badge>
+   530→                </motion.div>
+   531→
+   532→                <motion.h1
+   533→                  initial={{ opacity: 0, y: 30 }}
+   534→                  animate={{ opacity: 1, y: 0 }}
+   535→                  transition={{ duration: 0.6, delay: 0.3 }}
+   536→                  className="text-3xl sm:text-4xl lg:text-6xl font-extrabold text-white mb-4 sm:mb-6 leading-tight"
+   537→                >
+   538→                  {heroSlides[currentSlide].title}
+   539→                </motion.h1>
+   540→
+   541→                <motion.p
+   542→                  initial={{ opacity: 0, y: 30 }}
+   543→                  animate={{ opacity: 1, y: 0 }}
+   544→                  transition={{ duration: 0.6, delay: 0.4 }}
+   545→                  className="text-base sm:text-lg lg:text-xl text-white/90 mb-8 sm:mb-10 max-w-2xl leading-relaxed"
+   546→                >
+   547→                  {heroSlides[currentSlide].subtitle}
+   548→                </motion.p>
+   549→
+   550→                <motion.div
+   551→                  initial={{ opacity: 0, y: 30 }}
+   552→                  animate={{ opacity: 1, y: 0 }}
+   553→                  transition={{ duration: 0.6, delay: 0.5 }}
+   554→                  className="flex flex-col sm:flex-row gap-3 sm:gap-4"
+   555→                >
+   556→                  <Button
+   557→                    size="lg"
+   558→                    className="bg-white text-emerald-700 hover:bg-gray-100 font-bold text-base px-8 h-12 rounded-xl shadow-lg shadow-black/10"
+   559→                    onClick={() => navigate('shop')}
+   560→                  >
+   561→                    {heroSlides[currentSlide].cta1}
+   562→                    <ArrowRight className="h-5 w-5 ml-2" />
+   563→                  </Button>
+   564→                  <Button
+   565→                    size="lg"
+   566→                    variant="outline"
+   567→                    className="border-2 border-white/40 text-white hover:bg-white/10 font-bold text-base px-8 h-12 rounded-xl backdrop-blur-sm"
+   568→                    onClick={() => navigate('home')}
+   569→                  >
+   570→                    <Store className="h-5 w-5 mr-2" />
+   571→                    {heroSlides[currentSlide].cta2}
+   572→                  </Button>
+   573→                </motion.div>
+   574→              </div>
+   575→            </div>
+   576→
+   577→            {/* Slide Indicators */}
+   578→            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+   579→              {heroSlides.map((_, index) => (
+   580→                <button
+   581→                  key={index}
+   582→                  onClick={() => goToSlide(index)}
+   583→                  className={`h-2.5 rounded-full transition-all duration-300 ${
+   584→                    index === currentSlide
+   585→                      ? 'w-8 bg-white'
+   586→                      : 'w-2.5 bg-white/40 hover:bg-white/60'
+   587→                  }`}
+   588→                />
+   589→              ))}
+   590→            </div>
+   591→          </motion.div>
+   592→        </AnimatePresence>
+   593→      </section>
+   594→
+   595→      {/* Community Stats Strip */}
+   596→      <section className="bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
+   597→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+   598→          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8">
+   599→            {communityStats.map((stat, i) => (
+   600→              <motion.div
+   601→                key={stat.label}
+   602→                initial={{ opacity: 0, y: 20 }}
+   603→                animate={{ opacity: 1, y: 0 }}
+   604→                transition={{ delay: i * 0.1 }}
+   605→                className="flex items-center gap-3 justify-center sm:justify-start"
+   606→              >
+   607→                <div className={`p-2 rounded-lg bg-gray-50 dark:bg-gray-800 ${stat.color}`}>
+   608→                  <stat.icon className="h-5 w-5" />
+   609→                </div>
+   610→                <div>
+   611→                  <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">{stat.value}</p>
+   612→                  <p className="text-xs text-gray-500 dark:text-gray-400">{stat.label}</p>
+   613→                </div>
+   614→              </motion.div>
+   615→            ))}
+   616→          </div>
+   617→        </div>
+   618→      </section>
+   619→
+   620→      {/* ============================================================ */}
+   621→      {/* 2. DEAL ZONES */}
+   622→      {/* ============================================================ */}
+   623→      <section className="bg-gray-50/50 dark:bg-gray-900/30">
+   624→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+   625→          <SectionHeader
+   626→            title="Deal Zones"
+   627→            subtitle="Explore the hottest deals across top categories"
+   628→            badge="🔥 Hot Deals"
+   629→            badgeColor="bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300"
+   630→          />
+   631→
+   632→          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+   633→            {dealZones.map((zone, i) => (
+   634→              <motion.div
+   635→                key={zone.title}
+   636→                initial={{ opacity: 0, y: 20 }}
+   637→                animate={{ opacity: 1, y: 0 }}
+   638→                transition={{ delay: i * 0.1 }}
+   639→                whileHover={{ y: -4, transition: { type: 'spring', stiffness: 300 } }}
+   640→                className={`bg-gradient-to-br ${zone.bgGradient} rounded-2xl border ${zone.border} p-5 sm:p-6 cursor-pointer relative overflow-hidden group`}
+   641→              >
+   642→                {/* Decorative circle */}
+   643→                <div className={`absolute -top-6 -right-6 w-24 h-24 bg-gradient-to-br ${zone.gradient} rounded-full opacity-10 group-hover:opacity-20 transition-opacity`} />
+   644→
+   645→                <div className="relative z-10">
+   646→                  <div className="flex items-center gap-3 mb-3">
+   647→                    <span className="text-3xl">{zone.emoji}</span>
+   648→                    <div>
+   649→                      <h3 className="font-bold text-gray-900 dark:text-white text-lg">{zone.title}</h3>
+   650→                      <Badge className={`bg-gradient-to-r ${zone.gradient} text-white text-xs font-bold border-0`}>
+   651→                        {zone.tag}
+   652→                      </Badge>
+   653→                    </div>
+   654→                  </div>
+   655→
+   656→                  <div className="flex flex-wrap gap-2 mb-4">
+   657→                    {zone.links.map((link) => (
+   658→                      <span
+   659→                        key={link}
+   660→                        className="text-xs font-medium px-2.5 py-1 rounded-full bg-white/60 dark:bg-gray-800/60 text-gray-700 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-700 transition-colors"
+   661→                      >
+   662→                        {link}
+   663→                      </span>
+   664→                    ))}
+   665→                  </div>
+   666→
+   667→                  <Button
+   668→                    variant="ghost"
+   669→                    className={`text-sm font-semibold ${zone.gradient.includes('cyan') ? 'text-cyan-600 dark:text-cyan-400 hover:text-cyan-700 hover:bg-cyan-50 dark:hover:bg-cyan-950/30' : zone.gradient.includes('rose') ? 'text-rose-600 dark:text-rose-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30' : 'text-amber-600 dark:text-amber-400 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/30'} -ml-2`}
+   670→                  >
+   671→                    Shop Now
+   672→                    <ArrowRight className="h-4 w-4 ml-1" />
+   673→                  </Button>
+   674→                </div>
+   675→              </motion.div>
+   676→            ))}
+   677→          </div>
+   678→        </div>
+   679→      </section>
+   680→
+   681→      {/* ============================================================ */}
+   682→      {/* 3. CATEGORY MEGAMENU */}
+   683→      {/* ============================================================ */}
+   684→      <section className="bg-white dark:bg-gray-950">
+   685→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+   686→          <SectionHeader
+   687→            title="Browse Categories"
+   688→            subtitle="Find what you need from our wide range of categories"
+   689→            badge="🏷️ Categories"
+   690→            badgeColor="bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
+   691→            action="View All"
+   692→            onAction={() => navigate('shop')}
+   693→          />
+   694→
+   695→          {loadingCategories ? (
+   696→            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+   697→              {Array.from({ length: 10 }).map((_, i) => (
+   698→                <Card key={i} className="p-4 border-0 shadow-sm">
+   699→                  <Skeleton className="h-10 w-10 rounded-xl mx-auto mb-2" />
+   700→                  <Skeleton className="h-4 w-20 mx-auto mb-1" />
+   701→                  <Skeleton className="h-3 w-12 mx-auto" />
+   702→                </Card>
+   703→              ))}
+   704→            </div>
+   705→          ) : categories.length > 0 ? (
+   706→            <motion.div
+   707→              variants={staggerContainer}
+   708→              initial="initial"
+   709→              animate="animate"
+   710→              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"
+   711→            >
+   712→              {categories.slice(0, 10).map((category) => (
+   713→                <motion.div
+   714→                  key={category.id}
+   715→                  variants={staggerItem}
+   716→                  whileHover={{ y: -4, transition: { type: 'spring', stiffness: 300 } }}
+   717→                >
+   718→                  <Card
+   719→                    className="p-4 border-0 shadow-sm hover:shadow-md cursor-pointer transition-shadow bg-gradient-to-br from-white to-emerald-50/30 dark:from-gray-900 dark:to-emerald-950/10 group"
+   720→                    onClick={() => viewCategory(category.slug)}
+   721→                  >
+   722→                    <div className="text-center">
+   723→                      <div className="text-3xl mb-2 group-hover:scale-110 transition-transform">
+   724→                        {getCategoryEmoji(category)}
+   725→                      </div>
+   726→                      <h3 className="font-semibold text-sm text-gray-900 dark:text-white mb-1 truncate">
+   727→                        {category.name}
+   728→                      </h3>
+   729→                      <p className="text-xs text-gray-500 dark:text-gray-400">
+   730→                        {category._count?.products ?? 0} Products
+   731→                      </p>
+   732→                    </div>
+   733→                  </Card>
+   734→                </motion.div>
+   735→              ))}
+   736→            </motion.div>
+   737→          ) : (
+   738→            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+   739→              {Object.entries(CATEGORY_ICONS).slice(0, 10).map(([key, emoji]) => (
+   740→                <Card
+   741→                  key={key}
+   742→                  className="p-4 border-0 shadow-sm hover:shadow-md cursor-pointer transition-shadow bg-gradient-to-br from-white to-emerald-50/30 dark:from-gray-900 dark:to-emerald-950/10 group"
+   743→                  onClick={() => viewCategory(key)}
+   744→                >
+   745→                  <div className="text-center">
+   746→                    <div className="text-3xl mb-2 group-hover:scale-110 transition-transform">{emoji}</div>
+   747→                    <h3 className="font-semibold text-sm text-gray-900 dark:text-white mb-1 capitalize">
+   748→                      {key.replace(/-/g, ' ')}
+   749→                    </h3>
+   750→                    <p className="text-xs text-gray-500 dark:text-gray-400">Shop Now</p>
+   751→                  </div>
+   752→                </Card>
+   753→              ))}
+   754→            </div>
+   755→          )}
+   756→        </div>
+   757→      </section>
+   758→
+   759→      {/* ============================================================ */}
+   760→      {/* 4. VENDOR SPOTLIGHT */}
+   761→      {/* ============================================================ */}
+   762→      <section className="bg-emerald-50/30 dark:bg-emerald-950/20">
+   763→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+   764→          <SectionHeader
+   765→            title="Vendor Spotlight"
+   766→            subtitle="Meet our top-rated sellers and their amazing stores"
+   767→            badge="🏪 Featured Sellers"
+   768→            badgeColor="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+   769→            action="All Vendors"
+   770→            onAction={() => navigate('home')}
+   771→          />
+   772→
+   773→          {loadingVendors ? (
+   774→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+   775→              {Array.from({ length: 4 }).map((_, i) => (
+   776→                <VendorSkeleton key={i} />
+   777→              ))}
+   778→            </div>
+   779→          ) : vendors.length > 0 ? (
+   780→            <motion.div
+   781→              variants={staggerContainer}
+   782→              initial="initial"
+   783→              animate="animate"
+   784→              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6"
+   785→            >
+   786→              {vendors.map((vendor) => (
+   787→                <motion.div
+   788→                  key={vendor.id}
+   789→                  variants={staggerItem}
+   790→                  whileHover={{ y: -4, transition: { type: 'spring', stiffness: 300 } }}
+   791→                >
+   792→                  <Card className="p-5 border-0 shadow-sm hover:shadow-lg transition-shadow bg-white dark:bg-gray-900 h-full flex flex-col">
+   793→                    {/* Header */}
+   794→                    <div className="flex items-center gap-3 mb-3">
+   795→                      <div className="relative">
+   796→                        {vendor.logo && vendor.logo.startsWith('http') ? (
+   797→                          <Image
+   798→                            src={vendor.logo}
+   799→                            alt={vendor.storeName}
+   800→                            width={48}
+   801→                            height={48}
+   802→                            className="rounded-full object-cover h-12 w-12"
+   803→                          />
+   804→                        ) : (
+   805→                          <div className="h-12 w-12 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold text-lg">
+   806→                            {vendor.storeName.charAt(0).toUpperCase()}
+   807→                          </div>
+   808→                        )}
+   809→                        {vendor.verifiedAt && (
+   810→                          <div className="absolute -bottom-0.5 -right-0.5 bg-emerald-500 rounded-full p-0.5">
+   811→                            <BadgeCheck className="h-3.5 w-3.5 text-white" />
+   812→                          </div>
+   813→                        )}
+   814→                      </div>
+   815→                      <div className="flex-1 min-w-0">
+   816→                        <div className="flex items-center gap-1.5">
+   817→                          <h3 className="font-bold text-gray-900 dark:text-white truncate text-sm">
+   818→                            {vendor.storeName}
+   819→                          </h3>
+   820→                        </div>
+   821→                        <div className="flex items-center gap-1 mt-0.5">
+   822→                          {renderStarRating(vendor.rating, 'h-3 w-3')}
+   823→                          <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">
+   824→                            ({vendor.totalReviews})
+   825→                          </span>
+   826→                        </div>
+   827→                      </div>
+   828→                    </div>
+   829→
+   830→                    {/* Badges */}
+   831→                    <div className="flex flex-wrap gap-1.5 mb-3">
+   832→                      {vendor.verifiedAt && (
+   833→                        <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 text-[10px] px-2 py-0 border-0">
+   834→                          <BadgeCheck className="h-2.5 w-2.5 mr-0.5" />
+   835→                          Verified
+   836→                        </Badge>
+   837→                      )}
+   838→                      {vendor.totalSales > 50 && (
+   839→                        <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 text-[10px] px-2 py-0 border-0">
+   840→                          <TrendingUp className="h-2.5 w-2.5 mr-0.5" />
+   841→                          Top Seller
+   842→                        </Badge>
+   843→                      )}
+   844→                    </div>
+   845→
+   846→                    {/* Description */}
+   847→                    <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-3 flex-1">
+   848→                      {vendor.description || `Welcome to ${vendor.storeName}! Browse our amazing collection of quality products.`}
+   849→                    </p>
+   850→
+   851→                    {/* Stats */}
+   852→                    <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 mb-3">
+   853→                      <span className="flex items-center gap-1">
+   854→                        <Package className="h-3 w-3" />
+   855→                        {vendor.totalProducts} Products
+   856→                      </span>
+   857→                      <span className="flex items-center gap-1">
+   858→                        <ShoppingCart className="h-3 w-3" />
+   859→                        {vendor.totalSales} Sales
+   860→                      </span>
+   861→                    </div>
+   862→
+   863→                    {/* CTA */}
+   864→                    <Button
+   865→                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm h-9 rounded-lg"
+   866→                      onClick={() => viewVendor(vendor.id)}
+   867→                    >
+   868→                      <Store className="h-4 w-4 mr-1.5" />
+   869→                      Visit Store
+   870→                    </Button>
+   871→                  </Card>
+   872→                </motion.div>
+   873→              ))}
+   874→            </motion.div>
+   875→          ) : (
+   876→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+   877→              {['Tech World BD', 'Fashion Hub', 'Home Essentials', 'Gadget Zone'].map((name, i) => (
+   878→                <Card
+   879→                  key={i}
+   880→                  className="p-5 border-0 shadow-sm hover:shadow-lg transition-shadow bg-white dark:bg-gray-900 group cursor-pointer"
+   881→                  onClick={() => navigate('shop')}
+   882→                >
+   883→                  <div className="flex items-center gap-3 mb-3">
+   884→                    <div className="h-12 w-12 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold text-lg">
+   885→                      {name.charAt(0)}
+   886→                    </div>
+   887→                    <div>
+   888→                      <h3 className="font-bold text-gray-900 dark:text-white text-sm">{name}</h3>
+   889→                      <div className="flex items-center gap-1 mt-0.5">
+   890→                        {renderStarRating(4.5 - i * 0.3, 'h-3 w-3')}
+   891→                        <span className="text-xs text-gray-500 ml-1">({120 - i * 25})</span>
+   892→                      </div>
+   893→                    </div>
+   894→                  </div>
+   895→                  <div className="flex flex-wrap gap-1.5 mb-3">
+   896→                    <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 text-[10px] px-2 py-0 border-0">
+   897→                      <BadgeCheck className="h-2.5 w-2.5 mr-0.5" />
+   898→                      Verified
+   899→                    </Badge>
+   900→                    <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 text-[10px] px-2 py-0 border-0">
+   901→                      <TrendingUp className="h-2.5 w-2.5 mr-0.5" />
+   902→                      Top Seller
+   903→                    </Badge>
+   904→                  </div>
+   905→                  <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-3">
+   906→                    Discover amazing products from {name}, one of our trusted marketplace vendors.
+   907→                  </p>
+   908→                  <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 mb-3">
+   909→                    <span className="flex items-center gap-1">
+   910→                      <Package className="h-3 w-3" />
+   911→                      {50 + i * 15} Products
+   912→                    </span>
+   913→                    <span className="flex items-center gap-1">
+   914→                      <ShoppingCart className="h-3 w-3" />
+   915→                      {200 + i * 50} Sales
+   916→                    </span>
+   917→                  </div>
+   918→                  <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm h-9 rounded-lg">
+   919→                    <Store className="h-4 w-4 mr-1.5" />
+   920→                    Visit Store
+   921→                  </Button>
+   922→                </Card>
+   923→              ))}
+   924→            </div>
+   925→          )}
+   926→        </div>
+   927→      </section>
+   928→
+   929→      {/* ============================================================ */}
+   930→      {/* 5. FEATURED PRODUCTS */}
+   931→      {/* ============================================================ */}
+   932→      <section className="bg-white dark:bg-gray-950">
+   933→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+   934→          <SectionHeader
+   935→            title="Featured Products"
+   936→            subtitle="Hand-picked by our vendors, just for you"
+   937→            badge="⭐ Featured"
+   938→            badgeColor="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+   939→            action="View All"
+   940→            onAction={() => navigate('shop')}
+   941→          />
+   942→
+   943→          {loadingFeatured ? (
+   944→            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+   945→              {Array.from({ length: 8 }).map((_, i) => (
+   946→                <ProductSkeleton key={i} />
+   947→              ))}
+   948→            </div>
+   949→          ) : featuredProducts.length > 0 ? (
+   950→            <motion.div
+   951→              variants={staggerContainer}
+   952→              initial="initial"
+   953→              animate="animate"
+   954→              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+   955→            >
+   956→              {featuredProducts.map((product) => (
+   957→                <motion.div key={product.id} variants={staggerItem}>
+   958→                  <ProductCard product={product} />
+   959→                </motion.div>
+   960→              ))}
+   961→            </motion.div>
+   962→          ) : (
+   963→            <div className="text-center py-12">
+   964→              <Package className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
+   965→              <p className="text-gray-500 dark:text-gray-400">No featured products yet. Check back soon!</p>
+   966→            </div>
+   967→          )}
+   968→        </div>
+   969→      </section>
+   970→
+   971→      {/* ============================================================ */}
+   972→      {/* 6. FLASH DEALS */}
+   973→      {/* ============================================================ */}
+   974→      <section className="bg-gradient-to-r from-orange-50 via-amber-50 to-emerald-50 dark:from-orange-950/20 dark:via-amber-950/20 dark:to-emerald-950/20">
+   975→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+   976→          <SectionHeader
+   977→            title="Flash Deals"
+   978→            subtitle="Hurry up! These deals won't last long"
+   979→            badge="⚡ Flash Sale"
+   980→            badgeColor="bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+   981→            action="All Deals"
+   982→            onAction={() => navigate('shop')}
+   983→          />
+   984→
+   985→          {loadingFlashDeals ? (
+   986→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   987→              {Array.from({ length: 4 }).map((_, i) => (
+   988→                <ProductSkeleton key={i} />
+   989→              ))}
+   990→            </div>
+   991→          ) : flashDeals.length > 0 ? (
+   992→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   993→              {flashDeals.slice(0, 8).map((deal) => {
+   994→                const timer = flashTimers[deal.id] || { hours: 0, minutes: 0, seconds: 0 };
+   995→                const soldPercent = deal.maxQuantity
+   996→                  ? Math.min((deal.soldQuantity / deal.maxQuantity) * 100, 100)
+   997→                  : 0;
+   998→                const product = deal.product;
+   999→                const discountedPrice = deal.discountedPrice || (product ? product.price * (1 - deal.discountPercent / 100) : 0);
+  1000→
+  1001→                return (
+  1002→                  <motion.div
+  1003→                    key={deal.id}
+  1004→                    initial={{ opacity: 0, scale: 0.95 }}
+  1005→                    animate={{ opacity: 1, scale: 1 }}
+  1006→                    whileHover={{ y: -4, transition: { type: 'spring', stiffness: 300 } }}
+  1007→                  >
+  1008→                    <Card className="overflow-hidden border-0 shadow-sm hover:shadow-lg transition-shadow bg-white dark:bg-gray-900">
+  1009→                      {/* Countdown Bar */}
+  1010→                      <div className="bg-gradient-to-r from-red-500 via-orange-500 to-amber-500 p-2 text-center">
+  1011→                        <div className="flex items-center justify-center gap-1.5 text-white text-xs font-bold">
+  1012→                          <Clock className="h-3.5 w-3.5" />
+  1013→                          <span>
+  1014→                            {String(timer.hours).padStart(2, '0')}:
+  1015→                            {String(timer.minutes).padStart(2, '0')}:
+  1016→                            {String(timer.seconds).padStart(2, '0')}
+  1017→                          </span>
+  1018→                        </div>
+  1019→                      </div>
+  1020→
+  1021→                      {/* Product Image */}
+  1022→                      {product && (
+  1023→                        <div className="relative aspect-square overflow-hidden bg-gray-100 dark:bg-gray-800">
+  1024→                          <Image
+  1025→                            src={getProductImage(product.mainImage, product.images, product.name.length)}
+  1026→                            alt={product.name}
+  1027→                            fill
+  1028→                            className="object-cover group-hover:scale-105 transition-transform duration-300"
+  1029→                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+  1030→                          />
+  1031→                          <Badge className="absolute top-2 left-2 bg-red-500 hover:bg-red-600 text-white text-xs font-bold border-0">
+  1032→                            -{deal.discountPercent}%
+  1033→                          </Badge>
+  1034→                        </div>
+  1035→                      )}
+  1036→
+  1037→                      <div className="p-3">
+  1038→                        {product && (
+  1039→                          <>
+  1040→                            <h3 className="font-semibold text-sm text-gray-900 dark:text-white line-clamp-1 mb-1">
+  1041→                              {product.name}
+  1042→                            </h3>
+  1043→                            <div className="flex items-center gap-2 mb-2">
+  1044→                              <span className="font-bold text-emerald-600 dark:text-emerald-400">
+  1045→                                {formatPriceShort(discountedPrice)}
+  1046→                              </span>
+  1047→                              {product.comparePrice && (
+  1048→                                <span className="text-xs text-gray-400 line-through">
+  1049→                                  {formatPriceShort(product.comparePrice)}
+  1050→                                </span>
+  1051→                              )}
+  1052→                            </div>
+  1053→                          </>
+  1054→                        )}
+  1055→
+  1056→                        {/* Progress Bar */}
+  1057→                        <div className="space-y-1">
+  1058→                          <div className="flex justify-between text-[10px] text-gray-500 dark:text-gray-400">
+  1059→                            <span>{deal.soldQuantity} sold</span>
+  1060→                            <span>{deal.maxQuantity ? `${deal.maxQuantity - deal.soldQuantity} left` : 'Limited'}</span>
+  1061→                          </div>
+  1062→                          <Progress
+  1063→                            value={soldPercent || 60}
+  1064→                            className="h-2 bg-gray-100 dark:bg-gray-800 [&>div]:bg-gradient-to-r [&>div]:from-orange-500 [&>div]:to-red-500"
+  1065→                          />
+  1066→                        </div>
+  1067→                      </div>
+  1068→                    </Card>
+  1069→                  </motion.div>
+  1070→                );
+  1071→              })}
+  1072→            </div>
+  1073→          ) : (
+  1074→            <div className="text-center py-12">
+  1075→              <Zap className="h-12 w-12 text-orange-300 dark:text-orange-600 mx-auto mb-3" />
+  1076→              <p className="text-gray-500 dark:text-gray-400">No flash deals running right now. Stay tuned!</p>
+  1077→            </div>
+  1078→          )}
+  1079→        </div>
+  1080→      </section>
+  1081→
+  1082→      {/* ============================================================ */}
+  1083→      {/* 7. BEST SELLERS */}
+  1084→      {/* ============================================================ */}
+  1085→      <section className="bg-white dark:bg-gray-950">
+  1086→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+  1087→          <SectionHeader
+  1088→            title="Best Sellers"
+  1089→            subtitle="Our most popular products loved by thousands"
+  1090→            badge="🏆 Best Selling"
+  1091→            badgeColor="bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300"
+  1092→            action="View All"
+  1093→            onAction={() => navigate('shop')}
+  1094→          />
+  1095→
+  1096→          {loadingBestSellers ? (
+  1097→            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+  1098→              {Array.from({ length: 8 }).map((_, i) => (
+  1099→                <ProductSkeleton key={i} />
+  1100→              ))}
+  1101→            </div>
+  1102→          ) : bestSellers.length > 0 ? (
+  1103→            <motion.div
+  1104→              variants={staggerContainer}
+  1105→              initial="initial"
+  1106→              animate="animate"
+  1107→              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+  1108→            >
+  1109→              {bestSellers.map((product) => (
+  1110→                <motion.div key={product.id} variants={staggerItem}>
+  1111→                  <ProductCard product={product} />
+  1112→                </motion.div>
+  1113→              ))}
+  1114→            </motion.div>
+  1115→          ) : (
+  1116→            <div className="text-center py-12">
+  1117→              <TrendingUp className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
+  1118→              <p className="text-gray-500 dark:text-gray-400">Best sellers are being updated. Check back soon!</p>
+  1119→            </div>
+  1120→          )}
+  1121→        </div>
+  1122→      </section>
+  1123→
+  1124→      {/* ============================================================ */}
+  1125→      {/* 8. NEW ARRIVALS */}
+  1126→      {/* ============================================================ */}
+  1127→      <section className="bg-emerald-50/30 dark:bg-emerald-950/20">
+  1128→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+  1129→          <div className="flex items-end justify-between mb-6">
+  1130→            <SectionHeader
+  1131→              title="New Arrivals"
+  1132→              subtitle="Fresh products added by our vendors"
+  1133→              badge="🆕 Just In"
+  1134→              badgeColor="bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300"
+  1135→            />
+  1136→            <div className="hidden sm:flex gap-2 ml-4">
+  1137→              <Button
+  1138→                variant="outline"
+  1139→                size="icon"
+  1140→                className="h-9 w-9 rounded-full border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+  1141→                onClick={() => scrollNewArrivals('left')}
+  1142→              >
+  1143→                <ChevronLeft className="h-4 w-4" />
+  1144→              </Button>
+  1145→              <Button
+  1146→                variant="outline"
+  1147→                size="icon"
+  1148→                className="h-9 w-9 rounded-full border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+  1149→                onClick={() => scrollNewArrivals('right')}
+  1150→              >
+  1151→                <ChevronRight className="h-4 w-4" />
+  1152→              </Button>
+  1153→            </div>
+  1154→          </div>
+  1155→
+  1156→          {loadingNewArrivals ? (
+  1157→            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+  1158→              {Array.from({ length: 8 }).map((_, i) => (
+  1159→                <ProductSkeleton key={i} />
+  1160→              ))}
+  1161→            </div>
+  1162→          ) : newArrivals.length > 0 ? (
+  1163→            <div
+  1164→              ref={newArrivalsRef}
+  1165→              className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-emerald-200 dark:scrollbar-thumb-emerald-800 scrollbar-track-transparent"
+  1166→              style={{ scrollbarWidth: 'thin' }}
+  1167→            >
+  1168→              {newArrivals.map((product) => (
+  1169→                <div key={product.id} className="min-w-[200px] sm:min-w-[240px] flex-shrink-0">
+  1170→                  <ProductCard product={product} />
+  1171→                </div>
+  1172→              ))}
+  1173→            </div>
+  1174→          ) : (
+  1175→            <div className="text-center py-12">
+  1176→              <Sparkles className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
+  1177→              <p className="text-gray-500 dark:text-gray-400">New arrivals coming soon!</p>
+  1178→            </div>
+  1179→          )}
+  1180→        </div>
+  1181→      </section>
+  1182→
+  1183→      {/* ============================================================ */}
+  1184→      {/* 9. BRAND SHOWCASE */}
+  1185→      {/* ============================================================ */}
+  1186→      <section className="bg-white dark:bg-gray-950">
+  1187→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+  1188→          <SectionHeader
+  1189→            title="Popular Brands"
+  1190→            subtitle="Shop from your favorite brands on our marketplace"
+  1191→            badge="🏷️ Brands"
+  1192→            badgeColor="bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
+  1193→            action="All Brands"
+  1194→            onAction={() => navigate('shop')}
+  1195→          />
+  1196→
+  1197→          {loadingBrands ? (
+  1198→            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+  1199→              {Array.from({ length: 6 }).map((_, i) => (
+  1200→                <Card key={i} className="p-4 border-0 shadow-sm">
+  1201→                  <Skeleton className="h-12 w-12 rounded-xl mx-auto mb-2" />
+  1202→                  <Skeleton className="h-4 w-20 mx-auto" />
+  1203→                </Card>
+  1204→              ))}
+  1205→            </div>
+  1206→          ) : brands.length > 0 ? (
+  1207→            <motion.div
+  1208→              variants={staggerContainer}
+  1209→              initial="initial"
+  1210→              animate="animate"
+  1211→              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4"
+  1212→            >
+  1213→              {brands.slice(0, 12).map((brand, i) => {
+  1214→                const gradients = [
+  1215→                  'from-emerald-400 to-teal-500',
+  1216→                  'from-cyan-400 to-blue-500',
+  1217→                  'from-orange-400 to-amber-500',
+  1218→                  'from-rose-400 to-pink-500',
+  1219→                  'from-violet-400 to-purple-500',
+  1220→                  'from-teal-400 to-green-500',
+  1221→                ];
+  1222→                const gradient = gradients[i % gradients.length];
+  1223→
+  1224→                return (
+  1225→                  <motion.div
+  1226→                    key={brand.id}
+  1227→                    variants={staggerItem}
+  1228→                    whileHover={{ y: -4, scale: 1.02, transition: { type: 'spring', stiffness: 300 } }}
+  1229→                  >
+  1230→                    <Card className="p-4 border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer text-center group bg-gradient-to-br from-white to-gray-50/50 dark:from-gray-900 dark:to-gray-800/50">
+  1231→                      <div className="flex items-center justify-center mb-2">
+  1232→                        {brand.logo && brand.logo.startsWith('http') ? (
+  1233→                          <Image
+  1234→                            src={brand.logo}
+  1235→                            alt={brand.name}
+  1236→                            width={48}
+  1237→                            height={48}
+  1238→                            className="h-12 w-12 rounded-xl object-contain"
+  1239→                          />
+  1240→                        ) : (
+  1241→                          <div
+  1242→                            className={`h-12 w-12 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center text-white font-bold text-xl shadow-sm`}
+  1243→                          >
+  1244→                            {brand.name.charAt(0).toUpperCase()}
+  1245→                          </div>
+  1246→                        )}
+  1247→                      </div>
+  1248→                      <h3 className="font-semibold text-sm text-gray-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+  1249→                        {brand.name}
+  1250→                      </h3>
+  1251→                      {brand._count?.products !== undefined && (
+  1252→                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+  1253→                          {brand._count.products} Products
+  1254→                        </p>
+  1255→                      )}
+  1256→                    </Card>
+  1257→                  </motion.div>
+  1258→                );
+  1259→              })}
+  1260→            </motion.div>
+  1261→          ) : (
+  1262→            <motion.div
+  1263→              variants={staggerContainer}
+  1264→              initial="initial"
+  1265→              animate="animate"
+  1266→              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4"
+  1267→            >
+  1268→              {['Samsung', 'Apple', 'Sony', 'Nike', 'Adidas', 'LG'].map((name, i) => {
+  1269→                const gradients = [
+  1270→                  'from-emerald-400 to-teal-500',
+  1271→                  'from-cyan-400 to-blue-500',
+  1272→                  'from-orange-400 to-amber-500',
+  1273→                  'from-rose-400 to-pink-500',
+  1274→                  'from-violet-400 to-purple-500',
+  1275→                  'from-teal-400 to-green-500',
+  1276→                ];
+  1277→                return (
+  1278→                  <motion.div
+  1279→                    key={name}
+  1280→                    variants={staggerItem}
+  1281→                    whileHover={{ y: -4, scale: 1.02, transition: { type: 'spring', stiffness: 300 } }}
+  1282→                  >
+  1283→                    <Card className="p-4 border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer text-center group bg-gradient-to-br from-white to-gray-50/50 dark:from-gray-900 dark:to-gray-800/50">
+  1284→                      <div
+  1285→                        className={`h-12 w-12 rounded-xl bg-gradient-to-br ${gradients[i]} flex items-center justify-center text-white font-bold text-xl shadow-sm mx-auto mb-2`}
+  1286→                      >
+  1287→                        {name.charAt(0)}
+  1288→                      </div>
+  1289→                      <h3 className="font-semibold text-sm text-gray-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+  1290→                        {name}
+  1291→                      </h3>
+  1292→                    </Card>
+  1293→                  </motion.div>
+  1294→                );
+  1295→              })}
+  1296→            </motion.div>
+  1297→          )}
+  1298→        </div>
+  1299→      </section>
+  1300→
+  1301→      {/* ============================================================ */}
+  1302→      {/* 10. BUYER REVIEWS / TESTIMONIALS */}
+  1303→      {/* ============================================================ */}
+  1304→      <section className="bg-emerald-50/30 dark:bg-emerald-950/20">
+  1305→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+  1306→          <SectionHeader
+  1307→            title="Buyer Reviews"
+  1308→            subtitle="What our customers and vendors say about ShopBD Marketplace"
+  1309→            badge="💬 Testimonials"
+  1310→            badgeColor="bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300"
+  1311→          />
+  1312→
+  1313→          {loadingTestimonials ? (
+  1314→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+  1315→              {Array.from({ length: 3 }).map((_, i) => (
+  1316→                <Card key={i} className="p-5 border-0 shadow-sm">
+  1317→                  <Skeleton className="h-4 w-24 mb-3" />
+  1318→                  <Skeleton className="h-3 w-full mb-2" />
+  1319→                  <Skeleton className="h-3 w-3/4 mb-4" />
+  1320→                  <div className="flex items-center gap-2">
+  1321→                    <Skeleton className="h-8 w-8 rounded-full" />
+  1322→                    <Skeleton className="h-3 w-20" />
+  1323→                  </div>
+  1324→                </Card>
+  1325→              ))}
+  1326→            </div>
+  1327→          ) : testimonials.length > 0 ? (
+  1328→            <motion.div
+  1329→              variants={staggerContainer}
+  1330→              initial="initial"
+  1331→              animate="animate"
+  1332→              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
+  1333→            >
+  1334→              {testimonials.slice(0, 6).map((testimonial) => {
+  1335→                const colors = [
+  1336→                  'from-emerald-500 to-teal-500',
+  1337→                  'from-cyan-500 to-blue-500',
+  1338→                  'from-orange-500 to-amber-500',
+  1339→                ];
+  1340→                const colorIndex = testimonials.indexOf(testimonial) % colors.length;
+  1341→
+  1342→                return (
+  1343→                  <motion.div
+  1344→                    key={testimonial.id}
+  1345→                    variants={staggerItem}
+  1346→                    whileHover={{ y: -4, transition: { type: 'spring', stiffness: 300 } }}
+  1347→                  >
+  1348→                    <Card className="p-5 border-0 shadow-sm hover:shadow-lg transition-shadow bg-white dark:bg-gray-900 h-full flex flex-col">
+  1349→                      {/* Stars */}
+  1350→                      <div className="flex items-center gap-0.5 mb-3">
+  1351→                        {renderStarRating(testimonial.rating)}
+  1352→                      </div>
+  1353→
+  1354→                      {/* Quote */}
+  1355→                      <div className="relative mb-4 flex-1">
+  1356→                        <span className="absolute -top-2 -left-1 text-4xl text-emerald-100 dark:text-emerald-900/50 font-serif leading-none">
+  1357→                          &ldquo;
+  1358→                        </span>
+  1359→                        <p className="text-sm text-gray-700 dark:text-gray-300 pl-4 italic leading-relaxed">
+  1360→                          {testimonial.comment}
+  1361→                        </p>
+  1362→                      </div>
+  1363→
+  1364→                      {/* Author */}
+  1365→                      <div className="flex items-center gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+  1366→                        {testimonial.avatar && testimonial.avatar.startsWith('http') ? (
+  1367→                          <Image
+  1368→                            src={testimonial.avatar}
+  1369→                            alt={testimonial.name}
+  1370→                            width={36}
+  1371→                            height={36}
+  1372→                            className="rounded-full object-cover h-9 w-9"
+  1373→                          />
+  1374→                        ) : (
+  1375→                          <div
+  1376→                            className={`h-9 w-9 rounded-full bg-gradient-to-br ${colors[colorIndex]} flex items-center justify-center text-white font-bold text-sm`}
+  1377→                          >
+  1378→                            {testimonial.name.charAt(0).toUpperCase()}
+  1379→                          </div>
+  1380→                        )}
+  1381→                        <div>
+  1382→                          <p className="font-semibold text-sm text-gray-900 dark:text-white">{testimonial.name}</p>
+  1383→                          <p className="text-xs text-gray-500 dark:text-gray-400">
+  1384→                            {testimonial.role}
+  1385→                            {testimonial.company && (
+  1386→                              <span className="text-emerald-600 dark:text-emerald-400"> @ {testimonial.company}</span>
+  1387→                            )}
+  1388→                          </p>
+  1389→                        </div>
+  1390→                      </div>
+  1391→                    </Card>
+  1392→                  </motion.div>
+  1393→                );
+  1394→              })}
+  1395→            </motion.div>
+  1396→          ) : (
+  1397→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+  1398→              {[
+  1399→                {
+  1400→                  name: 'Rahim Ahmed',
+  1401→                  role: 'Verified Buyer',
+  1402→                  company: 'Dhaka',
+  1403→                  rating: 5,
+  1404→                  comment:
+  1405→                    'ShopBD Marketplace has completely changed how I shop online. The variety of vendors means I always find exactly what I need at the best prices!',
+  1406→                },
+  1407→                {
+  1408→                  name: 'Fatima Begum',
+  1409→                  role: 'Vendor',
+  1410→                  company: 'Fashion Hub',
+  1411→                  rating: 5,
+  1412→                  comment:
+  1413→                    'As a vendor, the platform has been incredible for growing my business. The tools and support are top-notch, and I have reached customers I never could before.',
+  1414→                },
+  1415→                {
+  1416→                  name: 'Kamal Hossain',
+  1417→                  role: 'Verified Buyer',
+  1418→                  company: 'Chittagong',
+  1419→                  rating: 4,
+  1420→                  comment:
+  1421→                    'Fast delivery, authentic products, and amazing deals. I love the flash sales and the vendor verification gives me confidence in every purchase.',
+  1422→                },
+  1423→              ].map((t, i) => {
+  1424→                const colors = [
+  1425→                  'from-emerald-500 to-teal-500',
+  1426→                  'from-cyan-500 to-blue-500',
+  1427→                  'from-orange-500 to-amber-500',
+  1428→                ];
+  1429→                return (
+  1430→                  <motion.div
+  1431→                    key={i}
+  1432→                    initial={{ opacity: 0, y: 20 }}
+  1433→                    animate={{ opacity: 1, y: 0 }}
+  1434→                    transition={{ delay: i * 0.1 }}
+  1435→                    whileHover={{ y: -4, transition: { type: 'spring', stiffness: 300 } }}
+  1436→                  >
+  1437→                    <Card className="p-5 border-0 shadow-sm hover:shadow-lg transition-shadow bg-white dark:bg-gray-900 h-full flex flex-col">
+  1438→                      <div className="flex items-center gap-0.5 mb-3">{renderStarRating(t.rating)}</div>
+  1439→                      <div className="relative mb-4 flex-1">
+  1440→                        <span className="absolute -top-2 -left-1 text-4xl text-emerald-100 dark:text-emerald-900/50 font-serif leading-none">
+  1441→                          &ldquo;
+  1442→                        </span>
+  1443→                        <p className="text-sm text-gray-700 dark:text-gray-300 pl-4 italic leading-relaxed">
+  1444→                          {t.comment}
+  1445→                        </p>
+  1446→                      </div>
+  1447→                      <div className="flex items-center gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+  1448→                        <div
+  1449→                          className={`h-9 w-9 rounded-full bg-gradient-to-br ${colors[i]} flex items-center justify-center text-white font-bold text-sm`}
+  1450→                        >
+  1451→                          {t.name.charAt(0)}
+  1452→                        </div>
+  1453→                        <div>
+  1454→                          <p className="font-semibold text-sm text-gray-900 dark:text-white">{t.name}</p>
+  1455→                          <p className="text-xs text-gray-500 dark:text-gray-400">
+  1456→                            {t.role}
+  1457→                            {t.company && (
+  1458→                              <span className="text-emerald-600 dark:text-emerald-400"> @ {t.company}</span>
+  1459→                            )}
+  1460→                          </p>
+  1461→                        </div>
+  1462→                      </div>
+  1463→                    </Card>
+  1464→                  </motion.div>
+  1465→                );
+  1466→              })}
+  1467→            </div>
+  1468→          )}
+  1469→        </div>
+  1470→      </section>
+  1471→
+  1472→      {/* ============================================================ */}
+  1473→      {/* TRUST BADGES */}
+  1474→      {/* ============================================================ */}
+  1475→      <section className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800">
+  1476→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  1477→          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8">
+  1478→            {trustBadges.map((badge, i) => (
+  1479→              <motion.div
+  1480→                key={badge.label}
+  1481→                initial={{ opacity: 0, y: 20 }}
+  1482→                animate={{ opacity: 1, y: 0 }}
+  1483→                transition={{ delay: i * 0.1 }}
+  1484→                className="flex items-center gap-3 justify-center"
+  1485→              >
+  1486→                <div className={`p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 ${badge.color}`}>
+  1487→                  <badge.icon className="h-5 w-5" />
+  1488→                </div>
+  1489→                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{badge.label}</span>
+  1490→              </motion.div>
+  1491→            ))}
+  1492→          </div>
+  1493→        </div>
+  1494→      </section>
+  1495→
+  1496→      {/* ============================================================ */}
+  1497→      {/* 11. NEWSLETTER */}
+  1498→      {/* ============================================================ */}
+  1499→      <section className="bg-gradient-to-r from-emerald-700 via-teal-600 to-cyan-700 relative overflow-hidden">
+  1500→        {/* Decorative Elements */}
+  1501→        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+  1502→          <motion.div
+  1503→            animate={{ rotate: [0, 360] }}
+  1504→            transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+  1505→            className="absolute -top-20 -right-20 w-64 h-64 bg-white/5 rounded-full"
+  1506→          />
+  1507→          <motion.div
+  1508→            animate={{ rotate: [360, 0] }}
+  1509→            transition={{ duration: 25, repeat: Infinity, ease: 'linear' }}
+  1510→            className="absolute -bottom-16 -left-16 w-48 h-48 bg-white/5 rounded-full"
+  1511→          />
+  1512→          <div className="absolute top-1/4 right-1/4 w-3 h-3 bg-white/10 rounded-full" />
+  1513→          <div className="absolute bottom-1/3 left-1/4 w-2 h-2 bg-orange-300/20 rounded-full" />
+  1514→        </div>
+  1515→
+  1516→        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 relative z-10">
+  1517→          <div className="max-w-2xl mx-auto text-center">
+  1518→            <motion.div
+  1519→              initial={{ opacity: 0, y: 20 }}
+  1520→              animate={{ opacity: 1, y: 0 }}
+  1521→              transition={{ duration: 0.5 }}
+  1522→            >
+  1523→              <Badge className="bg-white/20 text-white border-white/30 mb-4 text-sm px-3 py-1 rounded-full backdrop-blur-sm">
+  1524→                <Mail className="h-3.5 w-3.5 mr-1.5" />
+  1525→                Stay Updated
+  1526→              </Badge>
+  1527→
+  1528→              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white mb-3">
+  1529→                Join the ShopBD Marketplace Community
+  1530→              </h2>
+  1531→              <p className="text-white/80 text-sm sm:text-base mb-8 leading-relaxed">
+  1532→                Get exclusive deals, new vendor announcements, and marketplace updates delivered to your inbox.
+  1533→                Be the first to know about flash sales and special offers!
+  1534→              </p>
+  1535→
+  1536→              {subscribed ? (
+  1537→                <motion.div
+  1538→                  initial={{ scale: 0.8, opacity: 0 }}
+  1539→                  animate={{ scale: 1, opacity: 1 }}
+  1540→                  className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-xl px-6 py-3"
+  1541→                >
+  1542→                  <ThumbsUp className="h-5 w-5 text-white" />
+  1543→                  <span className="text-white font-semibold">You&apos;re subscribed! Welcome aboard.</span>
+  1544→                </motion.div>
+  1545→              ) : (
+  1546→                <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+  1547→                  <Input
+  1548→                    type="email"
+  1549→                    placeholder="Enter your email address"
+  1550→                    value={email}
+  1551→                    onChange={(e) => setEmail(e.target.value)}
+  1552→                    onKeyDown={(e) => e.key === 'Enter' && handleSubscribe()}
+  1553→                    className="h-12 rounded-xl bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/60 focus:ring-white/50 focus:border-white/50"
+  1554→                  />
+  1555→                  <Button
+  1556→                    onClick={handleSubscribe}
+  1557→                    className="h-12 px-6 rounded-xl bg-white text-emerald-700 hover:bg-gray-100 font-bold shadow-lg shadow-black/10 shrink-0"
+  1558→                  >
+  1559→                    Subscribe
+  1560→                    <ArrowRight className="h-4 w-4 ml-1.5" />
+  1561→                  </Button>
+  1562→                </div>
+  1563→              )}
+  1564→
+  1565→              <p className="text-white/50 text-xs mt-4">
+  1566→                Join 200,000+ subscribers. No spam, unsubscribe anytime.
+  1567→              </p>
+  1568→            </motion.div>
+  1569→          </div>
+  1570→        </div>
+  1571→      </section>
+  1572→    </div>
+  1573→  );
+  1574→}
+  1575→

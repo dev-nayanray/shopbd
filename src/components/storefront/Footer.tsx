@@ -1,6 +1,6 @@
 'use client';
 
-import { ShoppingBag, Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from 'lucide-react';
+import { ShoppingBag, Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin, ArrowUp, Heart, Shield, Truck, RotateCcw } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useUIStore } from '@/stores/ui-store';
 
@@ -28,13 +28,42 @@ const paymentMethods = [
   { name: 'Rocket', color: 'bg-purple-500' },
   { name: 'Visa', color: 'bg-blue-600' },
   { name: 'Mastercard', color: 'bg-gray-800' },
+  { name: 'SSLCommerz', color: 'bg-teal-600' },
 ];
 
 export default function Footer() {
   const navigate = useUIStore((s) => s.navigate);
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <footer className="bg-gray-900 dark:bg-gray-950 text-gray-300 mt-auto">
+      {/* Trust Strip */}
+      <div className="border-b border-gray-800">
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8">
+            {[
+              { icon: Truck, title: 'Free Shipping', desc: 'On orders ৳2,000+' },
+              { icon: Shield, title: 'Secure Payments', desc: '100% protected' },
+              { icon: RotateCcw, title: 'Easy Returns', desc: '7-day policy' },
+              { icon: Heart, title: 'Quality Guarantee', desc: 'Authentic products' },
+            ].map((item, idx) => (
+              <div key={idx} className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-amber-600/10 flex items-center justify-center shrink-0">
+                  <item.icon className="h-5 w-5 text-amber-500" />
+                </div>
+                <div>
+                  <p className="text-white text-sm font-semibold">{item.title}</p>
+                  <p className="text-xs text-gray-500">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Main Footer */}
       <div className="max-w-7xl mx-auto px-4 py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -58,7 +87,7 @@ export default function Footer() {
               ].map((social) => (
                 <button
                   key={social.label}
-                  className="h-9 w-9 rounded-full bg-gray-800 hover:bg-amber-600 flex items-center justify-center transition-colors"
+                  className="h-9 w-9 rounded-full bg-gray-800 hover:bg-amber-600 flex items-center justify-center transition-colors duration-300"
                   aria-label={social.label}
                 >
                   <social.icon className="h-4 w-4" />
@@ -74,9 +103,10 @@ export default function Footer() {
               {quickLinks.map((link) => (
                 <li key={link.label}>
                   <button
-                    className="text-sm text-gray-400 hover:text-amber-400 transition-colors"
+                    className="text-sm text-gray-400 hover:text-amber-400 transition-colors duration-200 flex items-center gap-1 group"
                     onClick={() => navigate(link.view, link.data)}
                   >
+                    <span className="w-0 group-hover:w-2 h-px bg-amber-400 transition-all duration-200" />
                     {link.label}
                   </button>
                 </li>
@@ -90,7 +120,8 @@ export default function Footer() {
             <ul className="space-y-2">
               {customerService.map((item) => (
                 <li key={item}>
-                  <button className="text-sm text-gray-400 hover:text-amber-400 transition-colors">
+                  <button className="text-sm text-gray-400 hover:text-amber-400 transition-colors duration-200 flex items-center gap-1 group">
+                    <span className="w-0 group-hover:w-2 h-px bg-amber-400 transition-all duration-200" />
                     {item}
                   </button>
                 </li>
@@ -125,7 +156,7 @@ export default function Footer() {
                 {paymentMethods.map((method) => (
                   <div
                     key={method.name}
-                    className={`${method.color} px-2 py-1 rounded text-xs text-white font-medium`}
+                    className={`${method.color} px-2.5 py-1 rounded text-xs text-white font-medium hover:opacity-80 transition-opacity cursor-default`}
                   >
                     {method.name}
                   </div>
@@ -148,6 +179,15 @@ export default function Footer() {
           </div>
         </div>
       </div>
+
+      {/* Back to Top Button */}
+      <button
+        onClick={scrollToTop}
+        className="fixed bottom-6 right-6 z-40 h-10 w-10 rounded-full bg-amber-600 hover:bg-amber-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center"
+        aria-label="Back to top"
+      >
+        <ArrowUp className="h-4 w-4" />
+      </button>
     </footer>
   );
 }
